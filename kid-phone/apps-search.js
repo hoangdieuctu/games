@@ -132,49 +132,119 @@ registerApp('browser', {
       renderResults(q, searchKnow(q));
     }
 
-    function renderResults(q, items) {
+    function renderResults(q, items, tabIdx = 0) {
       page.append(h('div.res-meta', L('Kết quả cho', 'Results for') + ' "' + q + '"'));
-      const tabs = h('div.res-tabs', ...[L('Tất cả', 'All'), L('Hình ảnh', 'Images'), 'Video', L('Tin tức', 'News')].map((t, i) => h('span' + (i === 0 ? '.on' : ''), t)));
-      page.append(tabs);
+      const body = h('div.res-body');
+      const TABS = [L('Tất cả', 'All'), L('Hình ảnh', 'Images'), 'Video', L('Tin tức', 'News')];
+      const tabs = h('div.res-tabs');
+      const paintTabs = () => { tabs.innerHTML = ''; TABS.forEach((t, i) => tabs.appendChild(tap(h('span' + (i === tabIdx ? '.on' : ''), t), () => { if (!items.length || i === tabIdx) return; Snd.click(); tabIdx = i; paintTabs(); show(); }))); };
+      paintTabs();
+      page.append(tabs, body);
       if (!items.length) {
-        page.append(h('div.card.none', h('div.none-e', '🤔'), h('b', L('Không tìm thấy kết quả', 'No results found')), h('p', L('Bé thử tìm những từ này nhé:', 'Try these:'))));
+        body.append(h('div.card.none', h('div.none-e', '🤔'), h('b', L('Không tìm thấy kết quả', 'No results found')), h('p', L('Bé thử tìm những từ này nhé:', 'Try these:'))));
         const tryIt = h('div.br-try');
         [...KNOW].sort(() => Math.random() - 0.5).slice(0, 6).forEach((it) => tryIt.appendChild(tap(h('button', it.e + ' ' + L(it.vi, it.en)), () => nav({ type: 'item', it: it.vi }))));
-        page.append(tryIt);
+        body.append(tryIt);
         Voice.say(L('Không tìm thấy. Bé thử tìm từ khác nhé!', 'Nothing found. Try another word!'));
         return;
       }
       const top = items[0];
+      const name = L(top.vi, top.en);
       const fact = L(top.fv, top.fe);
-      const speak = () => Voice.say(L(top.vi, top.en) + '. ' + fact, { force: true });
-      const card = h('div.card.know',
-        h('div.know-pic', top.e),
-        h('div.know-body',
-          h('div.know-name', L(top.vi, top.en)),
-          h('div.know-en', L(top.en, top.vi)),
-          h('p', fact),
-          tap(h('button.know-say', '🔊 ' + L('Nghe', 'Listen')), speak)));
-      page.append(card);
-      page.append(h('div.res-sec', L('Hình ảnh', 'Images')));
-      const imgs = h('div.res-imgs');
-      top.s.split(' ').forEach((e, i) => imgs.appendChild(tap(h('div.res-img', { style: { background: ['#ffe9c7', '#d8f3ff', '#e5ffd8', '#ffe0ec'][i % 4] } }, e), () => { Snd.pop(); Voice.say(L(top.vi, top.en)); })));
-      page.append(imgs);
-      const site = fold(top.vi).replace(/ /g, '-');
-      [['📚', 'bachkhoa-tre-em.vn', L(top.vi, top.en) + ' – ' + L('Bách khoa cho bé', 'Kids Encyclopedia')],
-        ['🎬', 'video-be-hoc.vn', L('Video: Bé học về ', 'Video: Learn about ') + L(top.vi.toLowerCase(), top.en.toLowerCase())],
-        ['🎨', 'to-mau.vn', L('Tranh tô màu ', 'Coloring page: ') + L(top.vi.toLowerCase(), top.en.toLowerCase())]]
-        .forEach(([ic, host, title]) => page.append(tap(h('div.res-link', h('div.res-host', ic + ' ' + host + ' › ' + site), h('div.res-title', title), h('div.res-desc', fact)), () => article(top, title, ic))));
-      if (items.length > 1) {
-        page.append(h('div.res-sec', L('Mọi người cũng tìm', 'People also search for')));
-        const more = h('div.br-try');
-        items.slice(1, 7).forEach((it) => more.appendChild(tap(h('button', it.e + ' ' + L(it.vi, it.en)), () => nav({ type: 'item', it: it.vi }))));
-        page.append(more);
+      const speak = () => Voice.say(name + '. ' + fact, { force: true });
+      const related = KNOW.filter((x) => x.c === top.c && x !== top);
+      const BG = ['#ffe9c7', '#d8f3ff', '#e5ffd8', '#ffe0ec', '#efe4ff', '#fff6c2'];
+      const lightbox = (e, label) => {
+        Snd.pop();
+        const v = h('div.res-lightbox', h('div', e), h('b', label));
+        tap(v, () => v.remove());
+        root.appendChild(v);
+        Voice.say(label);
+      };
+
+      function all() {
+        body.append(h('div.card.know',
+          h('div.know-pic', top.e),
+          h('div.know-body', h('div.know-name', name), h('div.know-en', L(top.en, top.vi)), h('p', fact), tap(h('button.know-say', '🔊 ' + L('Nghe', 'Listen')), speak))));
+        body.append(tap(h('div.res-sec.link', L('Hình ảnh', 'Images') + ' ›'), () => { tabIdx = 1; paintTabs(); show(); }));
+        const imgs = h('div.res-imgs');
+        top.s.split(' ').forEach((e, i) => imgs.appendChild(tap(h('div.res-img', { style: { background: BG[i % BG.length] } }, e), () => lightbox(e, name))));
+        body.append(imgs);
+        const site = fold(top.vi).replace(/ /g, '-');
+        body.append(tap(h('div.res-link', h('div.res-host', '📚 bachkhoa-tre-em.vn › ' + site), h('div.res-title', name + ' – ' + L('Bách khoa cho bé', 'Kids Encyclopedia')), h('div.res-desc', fact)), () => article(top, name + ' – ' + L('Bách khoa cho bé', 'Kids Encyclopedia'), '📚')));
+        body.append(tap(h('div.res-link', h('div.res-host', '🎬 video-be-hoc.vn › ' + site), h('div.res-title', L('Video: Bé học về ', 'Video: Learn about ') + name.toLowerCase()), h('div.res-desc', L('Xem video vui về ', 'Watch a fun video about ') + name.toLowerCase())), () => player(top)));
+        body.append(tap(h('div.res-link', h('div.res-host', '📰 tin-tuc-be.vn › ' + site), h('div.res-title', L('Tin tức về ', 'News about ') + name.toLowerCase()), h('div.res-desc', newsOf(top)[0].t)), () => { tabIdx = 3; paintTabs(); show(); }));
+        if (items.length > 1 || related.length) {
+          body.append(h('div.res-sec', L('Mọi người cũng tìm', 'People also search for')));
+          const more = h('div.br-try');
+          (items.length > 1 ? items.slice(1, 7) : related.slice(0, 6)).forEach((it) => more.appendChild(tap(h('button', it.e + ' ' + L(it.vi, it.en)), () => nav({ type: 'item', it: it.vi }))));
+          body.append(more);
+        }
+        speak();
       }
-      speak();
+      function images() {
+        const g = h('div.res-gallery');
+        const pics = top.s.split(' ').map((e) => [e, name]).concat([[top.e, name]], related.map((x) => [x.e, L(x.vi, x.en)]));
+        pics.forEach(([e, label], i) => g.appendChild(tap(h('div.res-img' + (i % 5 === 0 ? '.wide' : ''), { style: { background: BG[i % BG.length] } }, e, h('small', label)), () => lightbox(e, label))));
+        body.append(g);
+      }
+      function videos() {
+        const list = [top].concat(related.slice(0, 4));
+        list.forEach((it, i) => body.append(tap(h('div.res-video',
+          h('div.rv-thumb', { style: { background: BG[i % BG.length] } }, it.e, h('i', '▶'), h('small', '0:' + pad2(8 + i * 3))),
+          h('div.rv-info', h('b', L('Bé học về ', 'Learn about ') + L(it.vi, it.en).toLowerCase()), h('small', 'Video Bé Học · ' + (12 + i * 7) + L(' N lượt xem', 'K views')))), () => player(it))));
+      }
+      function newsOf(it) {
+        const n = L(it.vi, it.en).toLowerCase();
+        return S.lang === 'en'
+          ? [{ e: '🏫', t: `Kids at school learn all about the ${n} today`, d: '2h' }, { e: '🎨', t: `Coloring contest: draw your favorite ${n}!`, d: '5h' }, { e: '📖', t: `5 fun facts about the ${n} every kid should know`, d: '1d' }]
+          : [{ e: '🏫', t: `Các bạn nhỏ hôm nay được học về ${n}`, d: '2 giờ' }, { e: '🎨', t: `Cuộc thi vẽ: Bé vẽ ${n} thật đẹp`, d: '5 giờ' }, { e: '📖', t: `5 điều thú vị về ${n} bé nên biết`, d: '1 ngày' }];
+      }
+      function news() {
+        newsOf(top).forEach((n, i) => body.append(tap(h('div.res-news', h('div', h('small', '📰 ' + L('Tin Bé Vui', 'Kids News') + ' · ' + n.d), h('b', n.t)), h('div.rn-pic', { style: { background: BG[i] } }, i ? n.e : top.e)), () => article(top, n.t, n.e))));
+      }
+      function show() {
+        body.innerHTML = '';
+        Voice.stop();
+        [all, images, videos, news][tabIdx]();
+      }
+      show();
+    }
+
+    // trình phát "video": hình động + lời kể + phụ đề
+    function player(it) {
+      Snd.click(); KB.hide();
+      const name = L(it.vi, it.en), fact = L(it.fv, it.fe);
+      const parts = [name + '!'].concat(fact.split(/(?<=[.!?])\s+/));
+      const DUR = 3500 * parts.length;
+      let t0 = performance.now(), acc = 0, playing = true, raf = 0, lastPart = -1;
+      const stage = h('div.vp-stage', h('div.vp-big', it.e), h('div.vp-orbit', ...it.s.split(' ').map((e) => h('span', e))));
+      const sub = h('div.vp-sub');
+      const bar = h('i'), timeEl = h('small');
+      const playBtn = h('button.vp-play', '⏸');
+      const box = h('div.vp', h('div.vp-top', tap(h('button', '✕'), () => close()), h('b', L('Bé học về ', 'Learn about ') + name.toLowerCase())), stage, sub, h('div.vp-ctl', playBtn, h('div.vp-bar', bar), timeEl));
+      tap(playBtn, () => { if (!playing && acc >= DUR) acc = 0; playing = !playing; Snd.click(); if (playing) { t0 = performance.now(); lastPart = -1; } else { acc += performance.now() - t0; Voice.stop(); } playBtn.textContent = playing ? '⏸' : '▶'; stage.classList.toggle('paused', !playing); });
+      function frame() {
+        const el = acc + (playing ? performance.now() - t0 : 0);
+        const p = Math.min(1, el / DUR);
+        bar.style.width = p * 100 + '%';
+        const sec = Math.floor(el / 1000);
+        timeEl.textContent = '0:' + pad2(Math.min(sec, Math.ceil(DUR / 1000)));
+        const part = Math.min(parts.length - 1, Math.floor(el / 3500));
+        if (playing && part !== lastPart) { lastPart = part; sub.textContent = parts[part]; Voice.say(parts[part], { force: true }); }
+        if (p >= 1 && playing) { playing = false; acc = DUR; playBtn.textContent = '↺'; stage.classList.add('paused'); }
+        raf = requestAnimationFrame(frame);
+      }
+      function close() { cancelAnimationFrame(raf); Voice.stop(); box.remove(); Phone.setBack(prevBack); }
+      const prevBack = Phone.back;
+      Phone.setBack(close);
+      root.appendChild(box);
+      frame();
     }
 
     function article(it, title, ic) {
       Snd.click();
+      Voice.stop();
       page.innerHTML = '';
       page.scrollTop = 0;
       Phone.setBack(() => render());

@@ -206,6 +206,7 @@ const Call = {
 
   show({ c, num, em, video, dir }) {
     this.clear();
+    if (typeof Player !== 'undefined') Player.pause();
     KB.hide();
     this.contact = c; this.video = video; this.dir = dir; this.connected = false; this.num = num;
     const el = this.el();
@@ -273,19 +274,20 @@ const Call = {
       tap(b, () => { Snd.click(); b.classList.toggle('on'); if (fn) fn(b.classList.contains('on')); });
       return b;
     };
+    const press = (ic, lb, fn) => tap(h('button.cc-btn', h('span', ic), h('small', lb)), (e) => { Snd.click(); const b = e.currentTarget; b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 250); fn(); });
     const grid = this.video
       ? h('div.call-grid.vc',
         toggle('🔄', L('lật', 'flip'), () => this.flipCamera()),
-        toggle('🎤', L('tắt tiếng', 'mute')),
+        toggle('🎤', L('tắt tiếng', 'mute'), (on) => this.mute(on)),
         toggle('📷', L('tắt cam', 'camera'), (on) => $('.vc-self', el) && $('.vc-self', el).classList.toggle('off', on)),
         toggle('✨', L('hiệu ứng', 'effects'), (on) => { const f = $('.vc-face', el); if (f) f.classList.toggle('fx', on); }))
       : h('div.call-grid',
-        toggle('🎤', L('tắt tiếng', 'mute')),
+        toggle('🎤', L('tắt tiếng', 'mute'), (on) => this.mute(on)),
         toggle('🔢', L('bàn phím', 'keypad'), (on) => { pad.classList.toggle('hidden', !on); grid.classList.toggle('hidden', on); hide.classList.toggle('hidden', !on); }),
-        toggle('🔊', L('loa', 'speaker'), (on) => { S.volume = on ? 1 : 0.8; }),
-        toggle('➕', L('thêm', 'add call')),
+        toggle('🔊', L('loa', 'speaker'), (on) => this.speaker(on)),
+        press('😘', L('hôn gió', 'kiss'), () => this.kiss()),
         toggle('📹', 'video', () => { this.switchToVideo(); }),
-        toggle('👤', L('danh bạ', 'contacts')));
+        press('🎵', L('hát', 'sing'), () => this.sing()));
     const hide = tap(h('button.call-hidepad.hidden', L('Ẩn', 'Hide')), () => { pad.classList.add('hidden'); grid.classList.remove('hidden'); hide.classList.add('hidden'); $$('.cc-btn', grid)[1].classList.remove('on'); });
     const end = tap(h('button.cbtn.red', glyph('phone')), () => this.hangup());
     el.append(pad, grid, h('div.call-end', h('span'), end, hide));
@@ -326,8 +328,52 @@ const Call = {
       if (Date.now() - this.started > 150000 || i >= lines.length) { talk(CALL_BYE[S.lang], () => this.later(() => this.hangup(), 800)); return; }
       this.later(() => talk(lines[i++], loop), 4500 + Math.random() * 3000);
     };
+    this.talk = talk; this.loop = loop; this.fill = fill;
     const greet = c.greet ? (c.greet[S.lang] || c.greet.vi) : [L('A lô, ai đấy ạ? À, chào bạn nhỏ!', 'Hello? Oh, hi there little one!')];
     this.later(() => talk(rand(greet), loop), 400);
+  },
+
+  // người bên kia phản ứng ngay với nút bé bấm, rồi nói chuyện tiếp
+  react(text) {
+    if (!this.connected || !this.talk || !this.contact) return;
+    this.timers.forEach(clearTimeout); this.timers = [];
+    Voice.stop();
+    this.later(() => this.talk(text, this.loop), 250);
+  },
+  mute(on) {
+    this.muted = on;
+    if (on) { this.timers.forEach(clearTimeout); this.timers = []; Voice.stop(); this.later(() => this.react(L('A lô? A lô? Con có nghe {me} nói không?', 'Hello? Hello? Can you hear me?')), 2500); }
+    else this.react(L('À, nghe rồi! Tiếng con rõ lắm!', 'Oh, now I can hear you!'));
+  },
+  speaker(on) {
+    if (on) { this.volBefore = S.volume; S.volume = 1; } else if (this.volBefore != null) { S.volume = this.volBefore; this.volBefore = null; }
+    if (Snd.out) Snd.out.gain.value = S.volume;
+  },
+  floaters(chars) {
+    const el = this.el();
+    for (let i = 0; i < 8; i++) {
+      const f = h('div.call-float', rand(chars));
+      f.style.left = 10 + Math.random() * 80 + '%';
+      f.style.animationDelay = i * 0.12 + 's';
+      el.appendChild(f); setTimeout(() => f.remove(), 2600);
+    }
+  },
+  kiss() {
+    this.floaters(['❤️', '💖', '😘', '💕']);
+    Snd.tone(900, 0.15, { vol: 0.1, slide: 1.6 });
+    this.react(rand(L(['Moa! {me} cũng thơm con một cái thật kêu!', 'Ôi, cảm ơn con! {me} thương con nhiều!'], ['Mwah! A big kiss back to you!', 'Aww, thank you! Love you!'])));
+  },
+  sing() {
+    this.floaters(['🎵', '🎶', '⭐']);
+    if (!this.connected) return;
+    this.timers.forEach(clearTimeout); this.timers = [];
+    Voice.stop();
+    // người bên kia hát một đoạn rồi khen
+    const n = parseSong('C4 C4 G4 G4 A4 A4 G4- F4 F4 E4 E4 D4 D4 C4-');
+    let t = 0;
+    n.forEach((x) => { Snd.note(x.midi, x.beats * 0.3, t, 'sine', 0.14); t += x.beats * 0.32; });
+    this.avEl.classList.add('speaking');
+    this.later(() => this.react(L('Hay không con? Giờ con hát cho {me} nghe đi!', 'Did you like it? Now you sing for me!')), t * 1000 + 300);
   },
 
   // không có người nghe máy: chỉ phát một câu rồi cúp
@@ -362,6 +408,7 @@ const Call = {
   hangup(silent) {
     const el = this.el();
     this.clear();
+    this.speaker(false); this.talk = null; this.muted = false;
     this.connected = false;
     if (!silent) Snd.endCall();
     if (this.statusEl) this.statusEl.textContent = L('Cuộc gọi kết thúc', 'Call ended');

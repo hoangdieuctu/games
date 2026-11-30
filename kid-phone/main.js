@@ -55,19 +55,20 @@ const Home = {
     const track = $('#home-track'); track.innerHTML = '';
     // trang 1: tiện ích đồng hồ + thời tiết, rồi các ứng dụng
     const p1 = h('div.home-page');
-    const clockW = tap(h('div.widget.w-clock', h('div.wc-face', h('i.wc-h'), h('i.wc-m'), h('i.wc-s'), h('i.wc-dot')), h('div.w-label', L('Đồng hồ', 'Clock'))), () => Phone.openApp('clock'));
+    const clockW = tap(h('div.widget.w-clock', { 'data-app': 'clock' }, h('div.wc-face', h('i.wc-h'), h('i.wc-m'), h('i.wc-s'), h('i.wc-dot')), h('div.w-label', L('Đồng hồ', 'Clock'))), () => Phone.openApp('clock'));
     const city = CITIES[S.city % CITIES.length];
-    const weatherW = tap(h('div.widget.w-weather', h('b', L(city.vi, city.en)), h('div.ww-t', city.base + '°'), h('div.ww-e', '⛅'), h('small', L('Có mây', 'Partly cloudy')), h('div.w-label', L('Thời tiết', 'Weather'))), () => Phone.openApp('weather'));
+    const weatherW = tap(h('div.widget.w-weather', { 'data-app': 'weather' }, h('b', L(city.vi, city.en)), h('div.ww-t', city.base + '°'), h('div.ww-e', '⛅'), h('small', L('Có mây', 'Partly cloudy')), h('div.w-label', L('Thời tiết', 'Weather'))), () => Phone.openApp('weather'));
     p1.append(clockW, weatherW, ...PAGE1.map((id) => this.icon(id)));
     // trang 2: ảnh mới nhất, lịch, ghi chú
     const p2 = h('div.home-page');
     const ph = Photos.load()[0];
     const now = new Date();
     p2.append(
-      tap(h('div.widget.w-photo', { style: { backgroundImage: ph ? `url(${ph.src})` : '' } }, h('div.w-label', L('Ảnh', 'Photos'))), () => Phone.openApp('photos')),
-      tap(h('div.widget.w-cal', h('small', DAYS()[now.getDay()].toUpperCase()), h('b', now.getDate()), h('span', tx(VN_HOLIDAYS[now.getDate() + '-' + (now.getMonth() + 1)]) || L('Không có sự kiện', 'No events')), h('div.w-label', L('Lịch', 'Calendar'))), () => Phone.openApp('calendar')),
-      tap(h('div.widget.w-note', h('small', '📝 ' + L('Ghi chú', 'Notes')), h('p', ((S.notes && S.notes[0] && S.notes[0].t) || L('Việc cần làm 🌟\n- Đánh răng 🪥', 'To do 🌟\n- Brush teeth 🪥')).slice(0, 80)), h('div.w-label', L('Ghi chú', 'Notes'))), () => Phone.openApp('notes')),
-      tap(h('div.widget.w-song', h('span', '🎵'), h('b', L('Ngôi Sao Lấp Lánh', 'Twinkle Twinkle')), h('small', L('Nhạc thiếu nhi', 'Kids music')), h('div.w-label', L('Nhạc', 'Music'))), () => Phone.openApp('music')));
+      tap(h('div.widget.w-photo', { 'data-app': 'photos', style: { backgroundImage: ph ? `url(${ph.src})` : '' } }, h('div.w-label', L('Ảnh', 'Photos'))), () => Phone.openApp('photos')),
+      tap(h('div.widget.w-cal', { 'data-app': 'calendar' }, h('small', DAYS()[now.getDay()].toUpperCase()), h('b', now.getDate()), h('span', tx(VN_HOLIDAYS[now.getDate() + '-' + (now.getMonth() + 1)]) || L('Không có sự kiện', 'No events')), h('div.w-label', L('Lịch', 'Calendar'))), () => Phone.openApp('calendar')),
+      tap(h('div.widget.w-note', { 'data-app': 'notes' }, h('small', '📝 ' + L('Ghi chú', 'Notes')), h('p', ((S.notes && S.notes[0] && S.notes[0].t) || L('Việc cần làm 🌟\n- Đánh răng 🪥', 'To do 🌟\n- Brush teeth 🪥')).slice(0, 80)), h('div.w-label', L('Ghi chú', 'Notes'))), () => Phone.openApp('notes')),
+      this.songW = tap(h('div.widget.w-song', { 'data-app': 'music' }), () => Phone.openApp('music')));
+    this.paintSong();
     track.append(p1, p2);
     const dots = $('#home-dots'); dots.innerHTML = '';
     for (let i = 0; i < this.n; i++) dots.appendChild(h('i'));
@@ -76,6 +77,17 @@ const Home = {
     this.page(this.cur, true);
     this.badges();
     this.tickWidget();
+  },
+  // tiện ích nhạc: bài đang phát + nút phát / dừng
+  paintSong() {
+    if (Phone.state === 'lock') Lock.notes();
+    const w = this.songW; if (!w) return;
+    const s = SONGS[Math.max(Player.cur, 0)];
+    w.innerHTML = '';
+    w.style.background = s.bg;
+    const btn = h('button.ws-play', Player.playing ? '⏸' : '▶');
+    btn.addEventListener('click', (e) => { e.stopPropagation(); Snd.click(); Player.toggle(); });
+    w.append(h('div.ws-top', h('span' + (Player.playing ? '.spin' : ''), s.e), btn), h('b', L(s.vi, s.en)), h('small', Player.playing ? L('Đang phát', 'Now playing') : L('Nhạc thiếu nhi', 'Kids music')), h('div.w-label', L('Nhạc', 'Music')));
   },
   tickWidget() {
     const d = new Date(), m = d.getMinutes() + d.getSeconds() / 60, hr = (d.getHours() % 12) + m / 60;
@@ -111,6 +123,7 @@ const Home = {
     const t = $('#home-track'); t.style.transition = 'none';
     t.style.transform = `translateX(${-Home.cur * w + dx * sc}px)`;
   });
+  window.addEventListener('pointercancel', () => { if (sx != null) { sx = null; Home.page(Home.cur); Home.dragged = false; } });
   window.addEventListener('pointerup', () => {
     if (sx == null) return;
     sx = null;
@@ -145,9 +158,16 @@ const Lock = {
   notes() {
     const box = $('#lock-notes'); box.innerHTML = '';
     const missed = S.recents.filter((r) => r.type === 'missed' && r.at > (S.seenCalls || 0));
-    if (missed.length) { const c = findByNum(missed[0].num); box.appendChild(h('div.lk-note', h('span', '📞'), h('div', h('b', L('Cuộc gọi nhỡ', 'Missed call')), h('small', c ? tx(c.name) : missed[0].num)))); }
+    const note = (ic, title, text, app, arg) => box.appendChild(tap(h('div.lk-note', h('span', ic), h('div', h('b', title), h('small', text))), () => { Snd.click(); Lock.unlock(() => Phone.openApp(app, arg)); }));
+    if (Player.cur >= 0) {
+      const s = SONGS[Player.cur];
+      const b = (ic, fn) => tap(h('button', ic), (e) => { e.stopPropagation(); Snd.click(); fn(); });
+      box.appendChild(h('div.lk-note.lk-music', h('span.cc-art', { style: { background: s.bg } }, s.e), h('div', h('b', L(s.vi, s.en)), h('small', L('Nhạc của bé', 'Kids Songs'))),
+        h('div.lk-mctl', b('⏮', () => Player.prev()), b(Player.playing ? '⏸' : '▶', () => Player.toggle()), b('⏭', () => Player.next()))));
+    }
+    if (missed.length) { const c = findByNum(missed[0].num); note('📞', L('Cuộc gọi nhỡ', 'Missed call'), c ? tx(c.name) : missed[0].num, 'phone', { tab: 'recent' }); }
     const un = typeof Chat !== 'undefined' ? Chat.unread() : 0;
-    if (un) box.appendChild(h('div.lk-note', h('span', '💬'), h('div', h('b', L('Tin nhắn', 'Messages')), h('small', un + ' ' + L('tin nhắn mới', 'new messages')))));
+    if (un) note('💬', L('Tin nhắn', 'Messages'), un + ' ' + L('tin nhắn mới', 'new messages'), 'messages');
   },
   unlock(then) {
     if (Phone.state !== 'lock') return;
@@ -173,6 +193,7 @@ const Lock = {
     dy = Math.min(0, (e.clientY - sy) * sc);
     el.style.transform = `translateY(${dy}px)`;
   });
+  window.addEventListener('pointercancel', () => { if (sy != null) { sy = null; el.style.transition = ''; el.style.transform = ''; } });
   window.addEventListener('pointerup', () => {
     if (sy == null) return;
     sy = null; el.style.transition = '';
@@ -188,27 +209,74 @@ const Lock = {
 
 // ── thanh home (dưới đáy): chạm hoặc vuốt lên để về màn hình chính ──
 (function homeBar() {
-  const bar = $('#homebar');
-  let sy = null;
-  bar.addEventListener('pointerdown', (e) => { sy = e.clientY; e.preventDefault(); });
-  bar.addEventListener('pointerup', () => {
-    if (sy == null) return; sy = null;
+  const bar = $('#homebar'), app = $('#app'), home = $('#home');
+  const scr = () => $('#screen').offsetHeight / $('#screen').getBoundingClientRect().height;
+  let sy = null, dy = 0, t0 = 0, dragging = false;
+  bar.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    sy = e.clientY; dy = 0; t0 = Date.now(); dragging = false;
+    try { bar.setPointerCapture(e.pointerId); } catch (er) { /* */ }
+  });
+  bar.addEventListener('pointermove', (e) => {
+    if (sy == null) return;
+    dy = Math.min(0, (e.clientY - sy) * scr());
+    // trong ứng dụng: thu nhỏ ứng dụng theo ngón tay như máy thật
+    if (Phone.state === 'app' && !KB.field && !$('#call').dataset.active && dy < -6) {
+      if (!dragging) { dragging = true; home.style.visibility = ''; clearTimeout(Phone.hideHomeT); app.style.transition = 'none'; app.style.transformOrigin = '50% 100%'; }
+      const p = Math.min(1, -dy / 400);
+      app.style.transform = `translateY(${dy * 0.6}px) scale(${1 - p * 0.45})`;
+      app.style.borderRadius = 20 + p * 30 + 'px';
+      home.classList.remove('behind');
+    }
+  });
+  const end = () => {
+    if (sy == null) return;
+    sy = null;
+    if (dragging) {
+      dragging = false;
+      app.style.transition = ''; app.style.borderRadius = '';
+      const fast = dy < -30 && Date.now() - t0 < 250;
+      if (dy < -90 || fast) { Phone.goHome(); return; }
+      app.style.transform = ''; home.classList.add('behind');
+      Phone.hideHomeT = setTimeout(() => { if (Phone.state === 'app') home.style.visibility = 'hidden'; }, 350);
+      return;
+    }
     if (KB.field) { KB.hide(); return; }
     if (Phone.state === 'lock') Lock.unlock();
     else Phone.goHome();
-  });
-  // vuốt từ mép trái sang phải để quay lại trong ứng dụng
-  const app = $('#app');
-  let ex = null, ey = 0;
+  };
+  bar.addEventListener('pointerup', end);
+  bar.addEventListener('pointercancel', end);
+
+  // vuốt từ mép trái sang phải để quay lại: trang trượt theo ngón tay
+  let ex = null, ey = 0, edx = 0, moving = false;
   app.addEventListener('pointerdown', (e) => {
     const r = app.getBoundingClientRect();
-    if (e.clientX - r.left < r.width * 0.06) { ex = e.clientX; ey = e.clientY; } else ex = null;
+    ex = (Phone.back && e.clientX - r.left < r.width * 0.07) ? e.clientX : null;
+    ey = e.clientY; edx = 0; moving = false;
   });
-  app.addEventListener('pointerup', (e) => {
+  window.addEventListener('pointermove', (e) => {
     if (ex == null) return;
-    const dx = e.clientX - ex, dy = Math.abs(e.clientY - ey); ex = null;
-    if (dx > 60 && dy < 60 && Phone.back) { Snd.click(); KB.hide(); Phone.back(); }
+    edx = Math.max(0, (e.clientX - ex) * scr());
+    if (!moving && edx > 10 && Math.abs(e.clientY - ey) < 40) { moving = true; app.style.transition = 'none'; }
+    if (moving) app.style.transform = `translateX(${edx}px)`;
   });
+  const edgeEnd = () => {
+    if (ex == null) return;
+    ex = null;
+    if (!moving) return;
+    moving = false;
+    if (edx > 80 && Phone.back) {
+      Snd.click(); KB.hide();
+      app.style.transform = '';
+      Phone.back();
+      app.style.transition = 'none'; app.style.transform = 'translateX(-30px)'; app.style.opacity = '.6';
+      void app.offsetWidth;
+      app.style.transition = ''; app.style.transform = ''; app.style.opacity = '';
+    } else { app.style.transition = ''; app.style.transform = ''; }
+  };
+  window.addEventListener('pointerup', edgeEnd);
+  window.addEventListener('pointercancel', edgeEnd);
 })();
 
 // ── trung tâm điều khiển: kéo thanh trạng thái xuống ──
@@ -230,7 +298,7 @@ const CC = {
     const fsOk = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
     el.append(h('div.cc-grid',
       h('div.cc-box.net', tog('plane', '✈️', L('Máy bay', 'Airplane'), '.orange'), tog('wifi', '📶', 'Wi-Fi'), tog('bt', '🅱', 'Bluetooth'), tile('📡', L('Di động', 'Cellular'), !S.plane, () => {}, '.green')),
-      h('div.cc-box.music', h('small', L('Không phát', 'Not Playing')), h('div.cc-mctl', h('span', '⏮'), tap(h('span', '▶'), () => { CC.close(); Phone.openApp('music'); }), h('span', '⏭'))),
+      CC.musicBox(),
       tile('🔒', L('Khoá máy', 'Lock'), false, () => { CC.close(); Lock.show(); }),
       tile('🌙', L('Tập trung', 'Focus'), false, (b) => b.classList.toggle('on')),
       vslider('bright', '☀️', 0.35, applyBright),
@@ -243,7 +311,22 @@ const CC = {
     el.classList.remove('hidden');
     requestAnimationFrame(() => el.classList.add('show'));
   },
-  close() { const el = $('#cc'); if (el.classList.contains('hidden')) return; el.classList.remove('show'); setTimeout(() => el.classList.add('hidden'), 250); },
+  musicBox() {
+    const box = h('div.cc-box.music');
+    const paint = () => {
+      box.innerHTML = '';
+      const s = Player.cur >= 0 ? SONGS[Player.cur] : null;
+      const b = (ic, fn) => tap(h('button', ic), (e) => { e.stopPropagation(); Snd.click(); fn(); });
+      box.append(
+        tap(h('div.cc-song', h('span.cc-art', { style: { background: s ? s.bg : '#555' } }, s ? s.e : '🎵'), h('small', s ? L(s.vi, s.en) : L('Không phát', 'Not Playing'))), () => { CC.close(); Phone.openApp('music'); }),
+        h('div.cc-mctl', b('⏮', () => Player.prev()), b(Player.playing ? '⏸' : '▶', () => Player.toggle()), b('⏭', () => Player.next())));
+    };
+    if (this.offMusic) this.offMusic();
+    this.offMusic = Player.on(paint);
+    paint();
+    return box;
+  },
+  close() { if (this.offMusic) { this.offMusic(); this.offMusic = null; } const el = $('#cc'); if (el.classList.contains('hidden')) return; el.classList.remove('show'); setTimeout(() => el.classList.add('hidden'), 250); },
 };
 (function ccGesture() {
   const st = $('#status');
@@ -265,7 +348,18 @@ $('#app').addEventListener('pointerdown', (e) => {
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 document.addEventListener('dblclick', (e) => e.preventDefault());
 document.addEventListener('contextmenu', (e) => e.preventDefault());
-document.addEventListener('touchmove', (e) => { if (!e.target.closest('.scroll, .chat-msgs, .br-page, .br-sugg, .field.multi, .wx, .wx-hours, .kb-emoji, .sw-laps')) e.preventDefault(); }, { passive: false });
+function canScroll(el) {
+  for (; el && el !== document.body; el = el.parentElement) {
+    if (el.tagName === 'INPUT') return true;
+    const cs = getComputedStyle(el);
+    if (/(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1) return true;
+    if (/(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 1) return true;
+  }
+  return false;
+}
+let touchOk = false;
+document.addEventListener('touchstart', (e) => { touchOk = canScroll(e.target); }, { passive: true });
+document.addEventListener('touchmove', (e) => { if (!touchOk) e.preventDefault(); }, { passive: false });
 
 // ── nhịp đồng hồ ──
 let lastMin = -1;

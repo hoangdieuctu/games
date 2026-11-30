@@ -135,6 +135,11 @@ const Snd = {
   },
 };
 document.addEventListener('pointerdown', () => Snd.ensure(), { capture: true });
+// Safari iOS chỉ cho đọc khi lần đọc đầu tiên nằm trong một lần chạm: đọc một câu rỗng để mở khoá
+document.addEventListener('pointerdown', function unlockVoice() {
+  document.removeEventListener('pointerdown', unlockVoice, true);
+  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) { /* */ }
+}, true);
 
 // ── Giọng đọc ──
 const Voice = {
@@ -172,41 +177,62 @@ const Phone = {
   cleanup: null,
   back: null,          // hàm xử lý "quay lại" của ứng dụng (nếu có)
 
+  // tâm biểu tượng (toạ độ trong màn hình máy) để phóng to / thu nhỏ từ đó
+  originOf(el) {
+    if (!el) return '50% 50%';
+    const r = el.getBoundingClientRect(), s = $('#screen').getBoundingClientRect();
+    if (!r.width) return '50% 50%';
+    const sc = s.width / $('#screen').offsetWidth;
+    return ((r.left + r.width / 2 - s.left) / sc) + 'px ' + ((r.top + r.height / 2 - s.top) / sc) + 'px';
+  },
+  iconOf(id) { return $(`#home .icon[data-app="${id}"] .ic-img`) || $(`#home .widget[data-app="${id}"]`); },
+
   openApp(id, arg, fromEl) {
     const app = APPS[id]; if (!app) return;
     if (this.current) this.closeApp(true);
     Snd.click();
+    clearTimeout(this.hideHomeT);
     const el = $('#app');
     el.innerHTML = '';
     el.removeAttribute('style');
     el.className = 'layer app-' + id + (app.dark ? ' dark' : '');
     this.current = id;
     this.back = null;
-    KB.hide();
-    // hiệu ứng phóng to từ vị trí biểu tượng
-    if (fromEl) {
-      const r = fromEl.getBoundingClientRect(), s = $('#screen').getBoundingClientRect();
-      const sc = s.width / $('#screen').offsetWidth;
-      el.style.transformOrigin = ((r.left + r.width / 2 - s.left) / sc) + 'px ' + ((r.top + r.height / 2 - s.top) / sc) + 'px';
-    } else el.style.transformOrigin = '50% 50%';
+    KB.hide(); CC.close();
+    const home = $('#home');
+    home.style.visibility = '';
+    // hiệu ứng phóng to từ vị trí biểu tượng (khi mở từ màn hình chính)
+    el.style.transformOrigin = this.state === 'home' ? this.originOf(fromEl || this.iconOf(id)) : '50% 50%';
     el.classList.add('opening');
     void el.offsetWidth;
     setTimeout(() => el.classList.remove('opening'), 20);
     this.cleanup = app.open(el, arg) || null;
     this.state = 'app';
-    $('#home').classList.add('behind');
+    home.classList.add('behind');
+    // màn hình chính đã bị che kín: ẩn đi cho máy đỡ phải vẽ
+    this.hideHomeT = setTimeout(() => { if (this.state === 'app') home.style.visibility = 'hidden'; }, 380);
     $('#status').classList.toggle('light', !!app.dark);
   },
 
   closeApp(silent) {
     if (!this.current) return;
+    const id = this.current;
     if (this.cleanup) try { this.cleanup(); } catch (e) { console.error(e); }
     this.cleanup = null; this.current = null; this.back = null;
     KB.hide(); Voice.stop();
     const el = $('#app');
-    if (silent) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+    if (silent) { el.classList.add('hidden'); el.innerHTML = ''; el.removeAttribute('style'); return; }
+    // thu nhỏ về đúng biểu tượng của ứng dụng
+    const keep = el.style.transform;
+    el.style.transition = 'none';
+    el.style.transformOrigin = this.originOf(this.iconOf(id));
+    if (keep) el.style.transform = keep;
+    void el.offsetWidth;
+    el.style.transition = '';
+    el.style.transform = '';
     el.classList.add('closing');
-    setTimeout(() => { el.className = 'layer hidden'; el.innerHTML = ''; }, 260);
+    clearTimeout(this.closeT);
+    this.closeT = setTimeout(() => { if (!this.current) { el.className = 'layer hidden'; el.innerHTML = ''; el.removeAttribute('style'); } }, 300);
   },
 
   goHome() {
@@ -216,6 +242,8 @@ const Phone = {
     if (this.state === 'lock') return;
     if (this.state === 'app') { this.closeApp(); }
     this.state = 'home';
+    clearTimeout(this.hideHomeT);
+    $('#home').style.visibility = '';
     $('#home').classList.remove('hidden', 'behind');
     $('#status').classList.add('light');
     Home.page(0, true);

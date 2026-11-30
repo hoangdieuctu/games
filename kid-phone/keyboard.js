@@ -207,10 +207,19 @@ const EMOJI_KB = ['😀', '😂', '🥰', '😘', '😎', '🤩', '😴', '😢'
     e.preventDefault();
     const k = b.dataset.k;
     b.classList.add('down');
+    // chữ phóng to nổi lên trên phím như máy thật
+    $$('.kb-pop', el).forEach((p) => p.remove());
+    if (!b.classList.contains('fn') && !b.classList.contains('space') && !b.classList.contains('em')) {
+      const kr = b.getBoundingClientRect(), r = el.getBoundingClientRect(), sc = el.offsetWidth / r.width;
+      const pop = h('div.kb-pop', b.textContent);
+      pop.style.left = ((kr.left - r.left) * sc + (kr.width * sc) / 2) + 'px';
+      pop.style.top = ((kr.top - r.top) * sc) + 'px';
+      el.appendChild(pop);
+    }
     KB.press(k);
     if (k === 'back') { clearTimeout(repeat); repeat = setTimeout(function rep() { KB.backspace(); Snd.key(); repeat = setTimeout(rep, 80); }, 450); }
   });
-  const up = () => { clearTimeout(repeat); $$('.key.down', el).forEach((b) => b.classList.remove('down')); };
+  const up = () => { clearTimeout(repeat); $$('.key.down', el).forEach((b) => b.classList.remove('down')); setTimeout(() => $$('.kb-pop', el).forEach((p) => p.remove()), 60); };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up);
   // bàn phím thật (máy tính)
   document.addEventListener('keydown', (e) => {
