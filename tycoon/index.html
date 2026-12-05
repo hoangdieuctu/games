@@ -1796,7 +1796,7 @@ function applyCard(s, c, steps) {
     const pot = G.pot || 0;
     if (pot > 0) { P.cash += pot; G.pot = 0; steps.push({ k: 'pot', s, amt: pot }); } else steps.push({ k: 'nothing', s });
   }
-  else if (a.pick) { const opts = pickOpts(s, a.pick); if (opts.length) setPick(s, a.pick, opts, false); else steps.push({ k: 'nothing', s }); }
+  else if (a.pick) { const opts = pickOpts(s, a.pick); if (opts.length) setPick(s, a.pick, opts, a.pick === 'swapMine'); else steps.push({ k: 'nothing', s }); }
 }
 // khiên chặn thẻ xấu nhắm vào thành phố của o
 function shielded(o, i, steps) {
@@ -1875,7 +1875,7 @@ function doPick(s, i) {
       const opts = pickOpts(s, 'swapTheirs');
       G.pick = null; G.step = 'roll';
       if (!opts.length) { steps.push({ k: 'nothing', s }); break; }
-      setPick(s, 'swapTheirs', opts, false, { mine: i });
+      setPick(s, 'swapTheirs', opts, true, { mine: i });
       steps.push({ k: 'pickCity', s, i });
       break;
     }
@@ -4580,7 +4580,7 @@ function stepText(st) {
     case 'festival': return `🎉 ${w} mở lễ hội ở ${nm(st.i)} — phí tham quan giờ ×${st.mult}${st.prev && st.prev.length ? ` · ${st.prev.map(nm).join(', ')} hết lễ hội, phí về như cũ` : ''}`;
     case 'startUp': return `🏁 ${w} dừng đúng Bắt Đầu — được nâng cấp một thành phố`;
     case 'pickCity': return `${w} chọn ${nm(st.i)}`;
-    case 'pickSkip': return st.kind === 'bus' ? `${w} bỏ vé xe, tung xúc xắc` : st.kind === 'fly' ? `${w} không bay, tung xúc xắc` : `${w} bỏ qua`;
+    case 'pickSkip': return st.kind === 'bus' ? `${w} bỏ vé xe, tung xúc xắc` : st.kind === 'fly' ? `${w} không bay, tung xúc xắc` : st.kind === 'swapMine' || st.kind === 'swapTheirs' ? `${w} không dùng thẻ Đổi thành phố` : `${w} bỏ qua`;
     case 'swap': return `🔁 ${w} đổi ${nm(st.mine)} lấy ${nm(st.theirs)} của ${other(st.o)}`;
     case 'forceSell': return `📉 ${other(st.o)} bị ép bán ${nm(st.i)} (nhận ${fmt(st.amt)})`;
     case 'destroy': if (st.rev) return `🔨 Kẻ Báo Thù ${w} đập ${nm(st.i)} của ${other(st.o)} xuống ${LEVELS[st.lv].name}!`; return `🧨 ${w} phá ${nm(st.i)} của ${other(st.o)} xuống ${LEVELS[st.lv].name}`;
@@ -4899,7 +4899,7 @@ function renderActions() {
       if (P.hold.jail) box.appendChild(btn('🔓 Dùng thẻ ra tù', '', () => act('jailcard')));
     }
   } else if (G.step === 'pick') {
-    if (G.pick.optional) box.appendChild(btn(G.pick.kind === 'bus' ? '🎲 Không đi xe, tung xúc xắc' : G.pick.kind === 'fly' ? '🎲 Không bay, tung xúc xắc' : 'Bỏ qua', '', () => act('pickSkip')));
+    if (G.pick.optional) box.appendChild(btn(G.pick.kind === 'bus' ? '🎲 Không đi xe, tung xúc xắc' : G.pick.kind === 'fly' ? '🎲 Không bay, tung xúc xắc' : G.pick.kind === 'swapMine' || G.pick.kind === 'swapTheirs' ? '✖ Không đổi' : 'Bỏ qua', '', () => act('pickSkip')));
   } else if (G.step === 'casino') {
     box.appendChild(btn(`Chẵn ×${casinoX(2)}`, '', () => act('casino', { choice: 'even' })));
     box.appendChild(btn(`Lẻ ×${casinoX(2)}`, '', () => act('casino', { choice: 'odd' })));
