@@ -1083,6 +1083,7 @@ const phoenixOn = (G, s, worth = v => netWorth(G, v)) => {
 };
 
 // ── thẻ Cơ Hội ──
+const BDAY_GIFT = 100, TREAT_PAY = 100, LOTTO_MULT = 50;
 const CARDS = [
   { text: 'Vé miễn phí tham quan: lần tới vào đất người khác không phải trả tiền.', a: { hold: 'free' }, icon: '🎫' },
   { text: 'Phiếu giảm giá: lần tới vào đất người khác chỉ trả nửa phí.', a: { hold: 'half' }, icon: '🏷️' },
@@ -1101,6 +1102,12 @@ const CARDS = [
   { text: 'Tổ chức lễ hội miễn phí ở một thành phố hoặc điểm du lịch của bạn.', a: { pick: 'festivalFree' }, icon: '🎉' },
   { text: 'Đi đến nơi đang có lễ hội.', a: { go: 'festCity' }, icon: '🎪' },
   { text: 'Quỹ Thuế: nhận toàn bộ tiền thuế mọi người đã nộp.', a: { pot: true }, icon: '💰' },
+  { text: 'Vé máy bay: bay tới một ô bất kỳ trên bàn (bay thẳng, không qua Bắt Đầu nên không nhận lương).', a: { pick: 'flyAny' }, icon: '✈️' },
+  { text: `Sinh nhật: mỗi người chơi tặng bạn ${fmt(BDAY_GIFT)}.`, a: { fn: 'bday' }, icon: '🎂' },
+  { text: `Bao cả bàn: bạn mời mỗi người chơi ${fmt(TREAT_PAY)} (không đủ thì chia đều số tiền đang có).`, a: { fn: 'treat' }, icon: '🍜' },
+  { text: `Xổ số: tung 2 xúc xắc, trúng tổng số nút × ${LOTTO_MULT}.`, a: { fn: 'lotto' }, icon: '🎰' },
+  { text: 'Thêm lượt: xong việc ở ô này, bạn được tung xúc xắc thêm một lần.', a: { fn: 'extra' }, icon: '🎲' },
+  { text: 'Nâng cấp miễn phí: nâng một thành phố của bạn lên một cấp, không mất tiền.', a: { pick: 'upgradeFree' }, icon: '🆙' },
 ];
 const HOLD_INFO = { free: ['🎫', 'Vé miễn phí tham quan'], half: ['🏷️', 'Phiếu giảm nửa phí'], shield: ['🛡️', 'Khiên bảo vệ thành phố'], jail: ['🔓', 'Thẻ ra tù'], parity: ['🎲', 'Thẻ Chẵn/Lẻ'] };
 // ── sự kiện chung cả phòng: đầu các vòng 5, 10, 15... (mỗi EVENT_EVERY vòng) có EVENT_CHANCE xảy ra một sự kiện, kéo dài EV_ROUNDS vòng liền ──
@@ -1315,6 +1322,8 @@ function botPickTarget(G, s, kind, opts) {
       case 'swapTheirs': case 'forceSell': case 'destroy': case 'plague': case 'blackout': if (hasSkill(G, p.owner, 'lawyer')) return 0;
         return rentBase(G, i) + invested(G, i) * 0.2 + netWorth(G, p.owner) * 0.05;
       case 'fly': return p.owner < 0 ? (P.cash >= tourPrice(G, s, i) + 150 ? 50 + 40 * countOwned(G, s, TOURS) : -1) : p.owner === s ? 10 : -1;
+      case 'upgradeFree': return q.base * (LEVELS[p.lv + 1].rent - LEVELS[p.lv].rent) + 1;
+      case 'flyAny': if (!isProp(i)) return q.t === 'chance' ? 5 : -1; // fallthrough: chấm ô đất như bắt xe
       case 'bus': {
         if (i === P.pos || !isProp(i)) return -1;
         if (q.t === 'tour') return p.owner < 0 && P.cash >= tourPrice(G, s, i) + 200 ? 50 + 40 * countOwned(G, s, TOURS) : -1;
@@ -1334,7 +1343,8 @@ function botCardScore(G, s, c) {
   const a = CARDS[c].a, P = G.pl[s];
   if (a.hold) return a.hold === 'parity' && (P.hold.parity || 0) >= PARITY_MAX ? 0 : { free: 6, half: 4, shield: 3, jail: 2, parity: 2 }[a.hold] || 1;
   if (a.pot) return (G.pot || 0) / 50;
-  if (a.pick) return pickOpts(s, a.pick).length ? { forceSell: 8, swapMine: 7, destroy: 6, plague: 6, blackout: 5, festivalFree: 5 }[a.pick] || 3 : 0;
+  if (a.pick) return pickOpts(s, a.pick).length ? { forceSell: 8, swapMine: 7, upgradeFree: 7, destroy: 6, plague: 6, blackout: 5, festivalFree: 5, flyAny: 4 }[a.pick] || 3 : 0;
+  if (a.fn) return { bday: 5, lotto: 5, extra: 4, treat: -3 }[a.fn] || 0;
   return { start: 5, bus: 3, festival: 1, festCity: 1, tax: -4, island: -6 }[a.go] || 0;
 }
 function botSellPick(G, s) {
@@ -1786,7 +1796,7 @@ function insure(s, to, steps, amt, why, at) {
   G.debt = null; G.visit = null; G.pick = null; G.again = false; G.step = 'roll';
   steps.push({ k: 'insure', s, to, cover, gift: INSURE_CASH, keep, tax: to < 0 && why === 'tax' });
 }
-function toIsland(s, steps) { const P = G.pl[s]; P.pos = ISLAND_POS; P.jail = 1; G.again = false; steps.push({ k: 'island', s }); }
+function toIsland(s, steps) { const P = G.pl[s]; P.pos = ISLAND_POS; P.jail = 1; G.again = false; G.extra = false; steps.push({ k: 'island', s }); }
 function pickOpts(s, kind) {
   const P = G.pl[s], others = i => G.props[i].owner >= 0 && G.props[i].owner !== s && !G.pl[G.props[i].owner].out;
   switch (kind) {
@@ -1801,6 +1811,8 @@ function pickOpts(s, kind) {
     case 'lift': return PROPS.filter(i => G.props[i].owner === s && G.lift !== i);
     case 'bus': return ALL.filter(i => i !== P.pos);
     case 'fly': return TOURS.filter(i => i !== P.pos);
+    case 'flyAny': return ALL.filter(i => i !== P.pos);
+    case 'upgradeFree': return CITIES.filter(i => G.props[i].owner === s && G.props[i].lv < maxLevel(G, s, i));
   }
   return [];
 }
@@ -1835,7 +1847,40 @@ function applyCard(s, c, steps) {
     const pot = G.pot || 0;
     if (pot > 0) { P.cash += pot; G.pot = 0; steps.push({ k: 'pot', s, amt: pot }); } else steps.push({ k: 'nothing', s });
   }
-  else if (a.pick) { const opts = pickOpts(s, a.pick); if (opts.length) setPick(s, a.pick, opts, a.pick === 'swapMine'); else steps.push({ k: 'nothing', s }); }
+  else if (a.pick) { const opts = pickOpts(s, a.pick); if (opts.length) setPick(s, a.pick, opts, a.pick === 'swapMine' || a.pick === 'flyAny'); else steps.push({ k: 'nothing', s }); }
+  else if (a.fn) cardFn(s, a.fn, steps);
+}
+// thẻ Sinh nhật / Bao cả bàn / Xổ số / Thêm lượt
+function cardFn(s, fn, steps) {
+  const P = G.pl[s], others = active(G).filter(o => o !== s);
+  switch (fn) {
+    case 'bday': {
+      // ai không đủ tiền thì tặng hết số đang có
+      steps.push({ k: 'bday', s });
+      let got = 0;
+      for (const o of others) {
+        const amt = Math.min(BDAY_GIFT, Math.max(0, G.pl[o].cash));
+        if (amt > 0) { G.pl[o].cash -= amt; P.cash += amt; got++; steps.push({ k: 'gift', s: o, to: s, amt, quick: true }); }
+      }
+      if (!got) steps.push({ k: 'nothing', s });
+      break;
+    }
+    case 'treat': {
+      // không đủ tiền mời mỗi người TREAT_PAY thì chia đều số đang có (làm tròn chục), không rơi vào nợ
+      steps.push({ k: 'treat', s });
+      const per = others.length ? Math.min(TREAT_PAY, Math.floor(Math.max(0, P.cash) / others.length / 10) * 10) : 0;
+      if (per <= 0) { steps.push({ k: 'nothing', s }); break; }
+      for (const o of others) { P.cash -= per; G.pl[o].cash += per; steps.push({ k: 'gift', s, to: o, amt: per, quick: true }); }
+      break;
+    }
+    case 'lotto': {
+      const d = [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)], amt = (d[0] + d[1]) * LOTTO_MULT;
+      P.cash += amt; steps.push({ k: 'lotto', s, d, amt });
+      break;
+    }
+    // xong việc ở ô thì settle() cho tung thêm một lần (vừa ra đôi thì tung tiếp lần đôi trước, rồi mới tới lần thêm)
+    case 'extra': G.extra = true; steps.push({ k: 'extra', s }); break;
+  }
 }
 // khiên chặn thẻ xấu nhắm vào thành phố của o
 function shielded(o, i, steps) {
@@ -1879,7 +1924,9 @@ function checkMonopoly(steps) {
 // không còn gì để làm thì tung tiếp (nếu vừa ra đôi) hoặc chuyển lượt luôn
 function settle(steps) {
   if (G.phase !== 'play' || ['visit', 'pick', 'casino', 'debt', 'spy'].includes(G.step)) return;
-  if (G.again) G.step = 'roll'; else nextTurn(steps);
+  if (G.again) G.step = 'roll';
+  else if (G.extra) { G.extra = false; G.again = true; G.step = 'roll'; }
+  else nextTurn(steps);
 }
 function doPick(s, i) {
   if (!okTurn(s, ['pick']) || !G.pick || !G.pick.opts.includes(i)) return;
@@ -1897,6 +1944,20 @@ function doPick(s, i) {
       P.fly = false; G.pick = null; G.step = 'roll'; G.again = false;
       steps.push({ k: 'flyGo', s, i });
       flyTo(s, i, steps);
+      break;
+    }
+    case 'flyAny': {
+      G.pick = null; G.step = 'roll';
+      steps.push({ k: 'pickCity', s, i });
+      flyTo(s, i, steps);
+      break;
+    }
+    case 'upgradeFree': {
+      const p = G.props[i];
+      G.pick = null; G.step = 'roll';
+      p.lv++;
+      steps.push({ k: 'build', s, i, from: p.lv - 1, to: p.lv, cost: 0, free: true, card: true });
+      if (p.lv === 5 && hasSkill(G, s, 'architect')) magnet(s, i, steps);
       break;
     }
     case 'festival': case 'festivalFree': {
@@ -2063,7 +2124,7 @@ function doEnd(s) {
   commit({ type: 'turn', s, steps, won: G.phase === 'over' });
 }
 function nextTurn(steps) {
-  G.doubles = 0; G.again = false; G.visit = null; G.pick = null; G.debt = null; G.party = null; G.partyGo = false; G.turnNo++;
+  G.doubles = 0; G.again = false; G.extra = false; G.visit = null; G.pick = null; G.debt = null; G.party = null; G.partyGo = false; G.turnNo++;
   const prev = G.turn;
   let t = prev;
   do t = (t + 1) % NS; while (!G.seats[t] || G.pl[t].out);
@@ -3723,7 +3784,7 @@ function moneyDelta(st) {
     case 'bankrupt': if (st.cash !== undefined) out.push([s, -st.cash]); if (st.paid) out.push([st.to, st.paid]); break;
     case 'rob': case 'pull': out.push([s, st.amt], [st.v, -st.amt]); break;
     case 'forceSell': out.push([st.o, st.amt]); break;
-    case 'luck': case 'homePay': case 'interest': case 'pot': case 'bonus': case 'evGift': out.push([s, st.amt]); break;
+    case 'luck': case 'homePay': case 'interest': case 'pot': case 'bonus': case 'evGift': case 'lotto': out.push([s, st.amt]); break;
     case 'gift': out.push([s, -st.amt], [st.to, st.amt]); break;
     case 'collect': case 'scoop': case 'taxCut': case 'news': out.push([s, st.amt]); break;
     case 'premium': out.push([s, st.amt]); for (const [v, a] of st.from) out.push([v, -a]); break;
@@ -4236,7 +4297,8 @@ function stepMs(st) {
     case 'plague': case 'blackout': return 850; case 'cure': return 1000; case 'shield': return 850; case 'taxFree': return 700; case 'afk': return 900; case 'back': return 500; case 'sell': return st.auto ? 500 : 650; case 'tourUp': return 700; case 'bankrupt': return 1000;
     case 'won': case 'timeup': return 900;
     case 'event': return EV_MS; case 'evEnd': return 700; case 'evGift': return 350;
-    case 'chars': return 2600; case 'luck': return 1100; case 'pot': return 1300; case 'gift': return 1000;
+    case 'chars': return 2600; case 'luck': return 1100; case 'pot': return 1300; case 'gift': return st.quick ? 550 : 1000;
+    case 'bday': case 'treat': case 'extra': return 900; case 'lotto': return 1600;
     case 'collect': return 900; case 'flyTicket': return 700; case 'flyGo': return 400; case 'arrest': return 1100; case 'pull': return 1500; case 'scoop': return 1100;
     case 'lawyer': return 1100; case 'insure': return 1400; case 'taxCut': return 800; case 'news': return 800; case 'premium': return 1000;
     default: return 0;
@@ -4568,6 +4630,18 @@ async function animateStep(st, tok) {
       burst(x, y, 10, ['#ffd23f', '#2e9d4f', '#fff'], 45, '$');
       await sleep(ms); return;
     }
+    case 'bday': { const [x, y] = tokenPt(s); pow(x, y - 34, '🎂 SINH NHẬT!', '#ec4899'); playParty(); burst(x, y, 12, ['#ff6fa3', '#ffd23f', '#fff'], 50); await sleep(ms); return; }
+    case 'treat': { const [x, y] = tokenPt(s); pow(x, y - 34, '🍜 BAO CẢ BÀN!', '#ea580c'); playPop(); await sleep(ms); return; }
+    case 'extra': { const [x, y] = tokenPt(s); pow(x, y - 34, '🎲 THÊM LƯỢT!', '#1e6fd8'); playWhoosh(0.3); await sleep(ms); return; }
+    case 'lotto': {
+      const [x, y] = tokenPt(s);
+      pow(x, y - 34, `🎰 ${st.d[0]} + ${st.d[1]}`, '#8e44ad'); playCard();
+      await sleep(700);
+      if (tok !== animTok) return;
+      floatText(x, y - 20, `+${fmt(st.amt)}`, '#2e9d4f', 1000, 22); cardMoney(s, st.amt); playCoin(true, st.amt >= 300);
+      burst(x, y, 10, ['#ffd23f', '#2e9d4f', '#fff'], 45, '$');
+      await sleep(ms - 700); return;
+    }
     case 'gift': {
       const a = tokenPt(s), b = tokenPt(st.to);
       cardMoney(s, -st.amt); playCoin(false);
@@ -4601,6 +4675,10 @@ function stepText(st) {
     case 'chars': { const me = mySeat(); return me >= 0 && G.seats[me] ? `🎲 Nhân vật chia ngẫu nhiên — bạn là ${charOf(G.pl[me].char).name}: ${charOf(G.pl[me].char).skill}` : '🎲 Nhân vật đã được chia ngẫu nhiên'; }
     case 'luck': return `🍀 ${w} may mắn được nhân đôi tiền khởi đầu (+${fmt(st.amt)})!`;
     case 'gift': return `🎁 ${w} tặng ${other(st.to)} ${fmt(st.amt)}`;
+    case 'bday': return `🎂 ${w} có sinh nhật — mọi người tặng quà!`;
+    case 'treat': return `🍜 ${w} bao cả bàn`;
+    case 'lotto': return `🎰 ${w} xổ số ra ${st.d[0]} + ${st.d[1]} — trúng ${fmt(st.amt)}!`;
+    case 'extra': return `🎲 ${w} được tung thêm một lần`;
     case 'boost': return `🏎️ Tay Đua tăng tốc: ${w} đi ${st.n} bước!`;
     case 'reverse': return `💃 Vũ Công lướt lùi: ${w} đi lùi ${st.n} bước!`;
     case 'festJump': return `🎉 Dân Chơi: ${w} bay thẳng tới Đại Nhạc Hội!`;
@@ -4638,7 +4716,7 @@ function stepText(st) {
     case 'card': return `❓ Cơ Hội: ${CARDS[st.c].text}`;
     case 'hold': return st.full ? `${w} đã có đủ ${PARITY_MAX} ${HOLD_INFO[st.h][1].toLowerCase()} — không nhận thêm` : `${w} nhận ${HOLD_INFO[st.h][0]} ${HOLD_INFO[st.h][1].toLowerCase()}`;
     case 'nothing': return `Thẻ không có tác dụng lúc này`;
-    case 'build': if (st.free) return `📈 Nhà Đầu Tư ${w} nâng ${nm(st.i)} lên ${lvName(st.i, st.to)} miễn phí`; return st.from === 0 ? `🏠 ${w} mua ${nm(st.i)} và xây ${lvName(st.i, st.to)} (${fmt(st.cost)})` : `🔨 ${w} nâng ${nm(st.i)} lên ${lvName(st.i, st.to)} (${fmt(st.cost)})`;
+    case 'build': if (st.free && st.card) return `🆙 ${w} nâng ${nm(st.i)} lên ${lvName(st.i, st.to)} miễn phí`; if (st.free) return `📈 Nhà Đầu Tư ${w} nâng ${nm(st.i)} lên ${lvName(st.i, st.to)} miễn phí`; return st.from === 0 ? `🏠 ${w} mua ${nm(st.i)} và xây ${lvName(st.i, st.to)} (${fmt(st.cost)})` : `🔨 ${w} nâng ${nm(st.i)} lên ${lvName(st.i, st.to)} (${fmt(st.cost)})`;
     case 'buyTour': return `${tourIcon(st.i)} ${w} mua điểm du lịch ${nm(st.i)} (${fmt(st.cost)}) · đã có ${st.n}/5`;
     case 'takeover': return `💰 ${w} mua lại ${nm(st.i)} từ ${other(st.o)} với giá ${fmt(st.price)}!`;
     case 'noCash': return `💸 ${w} không đủ tiền ${st.mode === 'takeover' ? 'mua lại' : st.mode === 'upgrade' ? 'nâng cấp' : 'mua'} ${nm(st.i)} (cần ${fmt(st.need)}, có ${fmt(G.pl[s].cash)})`;
@@ -4655,7 +4733,7 @@ function stepText(st) {
     case 'festival': return `🎉 ${w} mở lễ hội ở ${nm(st.i)} — phí tham quan giờ ×${st.mult}${st.prev && st.prev.length ? ` · ${st.prev.map(nm).join(', ')} hết lễ hội, phí về như cũ` : ''}`;
     case 'startUp': return `🏁 ${w} dừng đúng Bắt Đầu — được nâng cấp một thành phố`;
     case 'pickCity': return `${w} chọn ${nm(st.i)}`;
-    case 'pickSkip': return st.kind === 'bus' ? `${w} bỏ vé xe, tung xúc xắc` : st.kind === 'fly' ? `${w} không bay, tung xúc xắc` : st.kind === 'swapMine' || st.kind === 'swapTheirs' ? `${w} không dùng thẻ Đổi thành phố` : `${w} bỏ qua`;
+    case 'pickSkip': return st.kind === 'bus' ? `${w} bỏ vé xe, tung xúc xắc` : st.kind === 'fly' ? `${w} không bay, tung xúc xắc` : st.kind === 'swapMine' || st.kind === 'swapTheirs' ? `${w} không dùng thẻ Đổi thành phố` : st.kind === 'flyAny' ? `${w} không dùng vé máy bay` : `${w} bỏ qua`;
     case 'swap': return `🔁 ${w} đổi ${nm(st.mine)} lấy ${nm(st.theirs)} của ${other(st.o)}`;
     case 'forceSell': return `📉 ${other(st.o)} bị ép bán ${nm(st.i)} (nhận ${fmt(st.amt)})`;
     case 'destroy': if (st.rev) return `🔨 Kẻ Báo Thù ${w} đập ${nm(st.i)} của ${other(st.o)} xuống ${LEVELS[st.lv].name}!`; return `🧨 ${w} phá ${nm(st.i)} của ${other(st.o)} xuống ${LEVELS[st.lv].name}`;
@@ -4906,7 +4984,7 @@ const DOTS = '<span class="dots"><span>.</span><span>.</span><span>.</span></spa
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const PICK_TEXT = {
   bus: 'Chọn ô muốn bắt xe tới', fly: 'Chọn điểm du lịch muốn bay tới ✈️ (miễn phí)', festival: 'Chọn thành phố hoặc điểm du lịch của bạn để mở lễ hội', festivalFree: 'Chọn thành phố hoặc điểm du lịch của bạn để mở lễ hội miễn phí',
-  upgrade: 'Chọn thành phố muốn nâng cấp', swapMine: 'Chọn thành phố của bạn đem đổi', swapTheirs: 'Chọn thành phố của đối thủ muốn lấy',
+  upgrade: 'Chọn thành phố muốn nâng cấp', upgradeFree: 'Chọn thành phố muốn nâng cấp miễn phí 🆙', flyAny: 'Chọn ô bất kỳ muốn bay tới ✈️', swapMine: 'Chọn thành phố của bạn đem đổi', swapTheirs: 'Chọn thành phố của đối thủ muốn lấy',
   forceSell: 'Chọn thành phố đối thủ phải bán', destroy: 'Chọn thành phố đối thủ để phá một cấp', plague: 'Chọn thành phố đối thủ để gây dịch bệnh', blackout: 'Chọn thành phố đối thủ để cắt điện',
   lift: `Chọn ô đất của bạn để nhắc lên 🏗️ — phí ×${LIFT_MULT}, ô đang được nhắc sẽ hạ xuống`,
 };
@@ -4976,7 +5054,7 @@ function renderActions() {
       if (P.hold.jail) box.appendChild(btn('🔓 Dùng thẻ ra tù', '', () => act('jailcard')));
     }
   } else if (G.step === 'pick') {
-    if (G.pick.optional) box.appendChild(btn(G.pick.kind === 'bus' ? '🎲 Không đi xe, tung xúc xắc' : G.pick.kind === 'fly' ? '🎲 Không bay, tung xúc xắc' : G.pick.kind === 'swapMine' || G.pick.kind === 'swapTheirs' ? '✖ Không đổi' : 'Bỏ qua', '', () => act('pickSkip')));
+    if (G.pick.optional) box.appendChild(btn(G.pick.kind === 'bus' ? '🎲 Không đi xe, tung xúc xắc' : G.pick.kind === 'fly' ? '🎲 Không bay, tung xúc xắc' : G.pick.kind === 'swapMine' || G.pick.kind === 'swapTheirs' ? '✖ Không đổi' : G.pick.kind === 'flyAny' ? '✖ Không bay' : 'Bỏ qua', '', () => act('pickSkip')));
   } else if (G.step === 'casino') {
     box.appendChild(btn(`Chẵn ×${casinoX(2)}`, '', () => act('casino', { choice: 'even' })));
     box.appendChild(btn(`Lẻ ×${casinoX(2)}`, '', () => act('casino', { choice: 'odd' })));
