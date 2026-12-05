@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-CBV0HJRM37"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-CBV0HJRM37');
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Săn Ma Toà Nhà">
+<meta name="theme-color" content="#05070d">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<title>Săn Ma Toà Nhà</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<!-- nút góc trên -->
+<div class="corner">
+  <a class="rb" id="bBack" href="../index.html" title="Back">‹</a>
+  <button class="rb" id="bVoice" hidden>🎤</button>
+  <button class="rb" id="bSound">🔊</button>
+  <button class="rb" id="bFull" title="Fullscreen">⛶</button>
+  <button class="rb lang" id="bLang">EN</button>
+</div>
+
+<!-- menu -->
+<section class="scr" id="scrMenu">
+  <div class="menu-box">
+    <div class="logo">👻</div>
+    <h1 id="mTitle">Săn Ma Toà Nhà</h1>
+    <p class="sub" id="mSub"></p>
+    <label class="lbl" id="mNameLbl" for="mName"></label>
+    <input class="name-in" id="mName" maxlength="14" autocomplete="off" spellcheck="false">
+    <button class="btn go wide" id="mOnline"></button>
+    <button class="btn wide" id="mBots"></button>
+    <button class="btn ghost wide" id="mHelp"></button>
+  </div>
+</section>
+
+<!-- chơi với máy -->
+<section class="scr" id="scrSetup" hidden>
+  <div class="menu-box">
+    <h2 id="suTitle"></h2>
+    <div class="lbl" id="suRoleLbl"></div>
+    <div class="seg" id="suRole"><button data-v="h"></button><button data-v="g"></button><button data-v="r"></button></div>
+    <div class="opt"><span id="suNLbl"></span><div class="step"><button id="suNm">−</button><b id="suN">8</b><button id="suNp">+</button></div></div>
+    <div class="opt"><span id="suGLbl"></span><div class="step"><button id="suGm">−</button><b id="suG">2</b><button id="suGp">+</button></div></div>
+    <div class="opt"><span id="suTLbl"></span><div class="step"><button id="suTm">−</button><b id="suT">7</b><button id="suTp">+</button></div></div>
+    <button class="btn go wide" id="suStart"></button>
+    <button class="btn ghost wide" id="suBack"></button>
+  </div>
+</section>
+
+<!-- cách chơi -->
+<section class="scr" id="scrHelp" hidden>
+  <div class="menu-box help">
+    <h2 id="hpTitle"></h2>
+    <div id="hpList"></div>
+    <p class="keys" id="hpKeysH"></p>
+    <p class="keys" id="hpKeysG"></p>
+    <button class="btn wide" id="hpBack"></button>
+  </div>
+</section>
+
+<!-- phòng chờ online -->
+<section class="scr" id="scrLobby" hidden>
+  <div class="menu-box lobby">
+    <div id="lbHostBox">
+      <button class="code" id="lbCode"><b id="lbCodeTxt"></b><small id="lbCodeTip"></small></button>
+      <div class="linkrow"><input id="lbLink" readonly><button class="btn sm" id="lbCopy"></button><button class="btn sm" id="lbShare"></button></div>
+      <p class="note" id="lbNote" hidden></p>
+    </div>
+    <label class="lbl" id="lbNameLbl" for="lbName"></label>
+    <input class="name-in" id="lbName" maxlength="14" autocomplete="off" spellcheck="false">
+    <div class="seg" id="lbPref"><button data-v="h"></button><button data-v="">🎲</button><button data-v="g"></button></div>
+    <div class="opt"><span id="lbNLbl"></span><div class="step"><button id="lbNm">−</button><b id="lbN">8</b><button id="lbNp">+</button></div></div>
+    <div class="opt"><span id="lbGLbl"></span><div class="step"><button id="lbGm">−</button><b id="lbG">2</b><button id="lbGp">+</button></div></div>
+    <div class="opt"><span id="lbTLbl"></span><div class="step"><button id="lbTm">−</button><b id="lbT">7</b><button id="lbTp">+</button></div></div>
+    <div class="count" id="lbCount"></div>
+    <div class="members" id="lbMembers"></div>
+    <p class="hint" id="lbHint"></p>
+    <button class="btn go wide" id="lbStart"></button>
+    <button class="btn go wide" id="lbReady"></button>
+    <button class="btn ghost wide" id="lbLeave"></button>
+  </div>
+</section>
+
+<!-- giao diện trong ván -->
+<section id="hud" hidden>
+  <div class="vig" id="vig"></div>
+  <div class="hTop">
+    <div class="chip" id="hTime">🌙 7:00</div>
+    <div class="chip" id="hLights">💡 0/11</div>
+    <div class="chip" id="hTals">📜 0/5</div>
+  </div>
+  <div class="hRitual" id="hRitual" hidden><span id="hRitualLbl"></span><div class="bar"><i id="hRitualBar"></i></div></div>
+  <div class="hRoom" id="hRoom"></div>
+  <div class="hTalk" id="hTalk"></div>
+  <canvas class="hMini" id="hMini"></canvas>
+  <div class="feed" id="feed"></div>
+  <div class="cross" id="cross"></div>
+  <div class="prompt" id="prompt" hidden><kbd id="promptKey">E</kbd><span id="promptTxt"></span><div class="pbar"><i id="promptBar"></i></div></div>
+  <div class="carry" id="hCarry" hidden></div>
+  <div class="bars" id="hBars">
+    <div class="b" id="bFear"><span id="bFearLbl"></span><div class="bar"><i id="bFearI"></i></div></div>
+    <div class="b" id="bBat"><span id="bBatLbl"></span><div class="bar"><i id="bBatI"></i></div></div>
+    <div class="b" id="bHp"><span id="bHpLbl"></span><div class="bar"><i id="bHpI"></i></div></div>
+    <div class="inv" id="hInv"></div>
+  </div>
+  <div class="acts" id="acts"></div>
+  <div class="joy" id="joy" hidden><div></div></div>
+  <div class="afk" id="afk" hidden></div>
+  <div class="state" id="stateOv" hidden><div class="big" id="stateBig"></div><div id="stateTxt"></div></div>
+  <div class="tip" id="lockTip" hidden></div>
+  <canvas class="mapOv" id="mapOv" hidden></canvas>
+</section>
+
+<div class="jump" id="jump" hidden>
+  <svg viewBox="0 0 200 220" aria-hidden="true"><defs><radialGradient id="jg" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#9bb8d8"/></radialGradient></defs>
+    <path d="M30 210 Q20 60 100 20 Q180 60 170 210 L150 190 L130 212 L100 188 L70 212 L50 190 Z" fill="url(#jg)"/>
+    <ellipse cx="72" cy="95" rx="20" ry="30" fill="#000"/><ellipse cx="128" cy="95" rx="20" ry="30" fill="#000"/>
+    <circle cx="76" cy="100" r="5" fill="#f22"/><circle cx="124" cy="100" r="5" fill="#f22"/>
+    <ellipse cx="100" cy="160" rx="26" ry="34" fill="#000"/></svg>
+</div>
+<div class="wflash" id="wflash"></div>
+
+<!-- mini-game -->
+<div class="sheet" id="mini" hidden><div class="mbox"><h3 id="miniTtl"></h3><div id="miniBody"></div><button class="btn ghost" id="miniClose"></button></div></div>
+
+<!-- vai lúc vào ván -->
+<div class="intro" id="intro" hidden><div class="ibox"><div class="iemo" id="introEmo"></div><h2 id="introTtl"></h2><p id="introGoal"></p><p class="keys" id="introKeys"></p></div></div>
+
+<!-- hết ván -->
+<div class="sheet" id="over" hidden><div class="obox"><h2 id="overTtl"></h2><p id="overWhy"></p><div class="stats" id="overStats"></div><div class="obtn" id="overBtns"></div></div></div>
+
+<!-- hộp thoại -->
+<div class="sheet" id="dlg" hidden><div class="dbox"><div class="demo" id="dlgEmo"></div><h3 id="dlgTtl"></h3><p id="dlgMsg"></p><div id="dlgExtra"></div><div class="dbtn" id="dlgBtns"></div></div></div>
+<div class="toasts" id="toasts"></div>
+
+<script src="i18n.js"></script>
+<script src="map.js"></script>
+<script src="engine.js"></script>
+<script src="audio.js"></script>
+<script src="view.js"></script>
+<script src="ui.js"></script>
+<script src="net.js"></script>
+<script>UI.boot();</script>
+</body>
+</html>
