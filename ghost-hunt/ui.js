@@ -33,11 +33,6 @@ const UI = (() => {
     const d = document.createElement('div'); d.innerHTML = msg; $('toasts').appendChild(d);
     setTimeout(() => d.remove(), ms);
   }
-  function feed(msg) {
-    const f = $('feed'), d = document.createElement('div'); d.innerHTML = msg; f.prepend(d);
-    while (f.children.length > 5) f.lastChild.remove();
-    setTimeout(() => d.remove(), 5500);
-  }
 
   // ── menu ──
   function applyLang() {
@@ -291,12 +286,12 @@ const UI = (() => {
     const pr = $('prompt');
     if (!cur || mini) { pr.hidden = true; } else {
       pr.hidden = false; pr.classList.toggle('need', cur.kind === 'need');
-      const txt = cur.tg === 'brk' ? t('pBrk') : cur.kind === 'need' ? t('pNeed') : cur.tg.startsWith('sw') ? t('pSw') : cur.tg === 'alt' ? t('pAlt') : cur.tg.startsWith('rev') ? t('pRev')
+      const txt = cur.tg === 'brk' ? t('pBrk') : cur.kind === 'need' ? t('pNeed') : cur.tg.startsWith('sw') ? t('pSw') : cur.tg === 'alt' ? t('pAlt') : cur.tg.startsWith('rev') ? t('pRev') : cur.tg.startsWith('sp') ? t('pSearch')
         : cur.tg.startsWith('tal') ? (cur.tal === 'puz' ? t('pPuz') : cur.tal === 'duo' ? t('pDuo') : t('pTal')) : cur.ab === 'sabo' ? t('pSabo') : cur.ab === 'door' ? t('pDoor') : cur.ab === 'hide' ? t('pHide') : '';
       $('promptTxt').textContent = txt;
       $('promptKey').textContent = TOUCH ? '✋' : 'E';
       $('promptKey').hidden = cur.kind === 'need' || (cur.kind === 'ghost' && P.cd[cur.ab] > 0);
-      const need = cur.kind === 'hold' ? (cur.tg.startsWith('rev') ? C.HOLD.rev : cur.tal === 'duo' ? C.HOLD.duo : C.HOLD.tal) : 0;
+      const need = cur.kind === 'hold' ? (cur.tg.startsWith('rev') ? C.HOLD.rev : cur.tg.startsWith('sp') ? C.HOLD.sp : cur.tal === 'duo' ? C.HOLD.duo : C.HOLD.tal) : 0;
       pr.querySelector('.pbar').hidden = !(need && P.ho === cur.tg);
       $('promptBar').style.width = need ? Math.min(100, P.hp2 / need * 100) + '%' : '0';
       if (cur.kind === 'ghost' && P.cd[cur.ab] > 0) $('promptTxt').textContent = txt + ` (${Math.ceil(P.cd[cur.ab])}s)`;
@@ -341,7 +336,7 @@ const UI = (() => {
       u.addEventListener('pointerup', useUp); u.addEventListener('pointercancel', useUp); u.addEventListener('pointerleave', useUp);
       tapBtn(mk('aFlash', '📷', t('camera'), 'Q'), () => abil('flash'));
       tapBtn(mk('aFl', '🔦', t('flashlight'), 'F'), () => abil('fl'));
-      tapBtn(mk('aJump', '⤴️', t('jump'), 'Space'), jump);
+      if (TOUCH) tapBtn(mk('aJump', '⤴️', t('jump'), 'Space'), jump); // máy tính nhảy bằng Space, không cần nút
     } else {
       tapBtn(mk('aScare', '😱', t('scare'), 'Space', 'main'), () => abil('scare'));
       tapBtn(mk('aUse', '⚡', t('use'), 'E', 'use'), useDown);
@@ -399,12 +394,9 @@ const UI = (() => {
       else if (P.stn > 0) { big = '📸'; txt = t('stunMsg'); }
     }
     put('stateOv', 'hidden', !big); put('stateOv', 'cls', 'state' + (g ? ' ghost' : '')); put('stateBig', 'textContent', big); put('stateTxt', 'textContent', txt);
-    if (P.st === 'lost' && !hudLostShown) { hudLostShown = true; feed(t('lostMsg')); }
-    if (P.st !== 'lost') hudLostShown = false;
     put('lockTip', 'hidden', TOUCH || !!document.pointerLockElement || !!mini || mapOpen || S.ph !== 'play' || !$('intro').hidden); put('lockTip', 'textContent', t('clickToPlay'));
     if (mapOpen) drawMap(P, $('mapOv'), false); else drawMap(P, $('hMini'), true);
   }
-  let hudLostShown = false;
   function paintTalk(names) { $('hTalk').textContent = names.length ? '🎙️ ' + names.join(', ') : ''; }
 
   // ── âm thanh trong ván ──
@@ -433,40 +425,39 @@ const UI = (() => {
   }
 
   // ── sự kiện ──
-  const nameOf = id => { const p = S && S.P[id]; return p ? esc(p.n) : '?'; };
   function onEv(e) {
     const P = myP(); if (!P) return;
     const H = P.tm === 'h';
     switch (e.k) {
       case 'scare':
         if (e.v === myId) { jumpscare(e.big); mini && closeMini(); useUp(); }
-        else if (e.g === myId) { Sound.play('gScare'); feed(t('gWhoScare', { name: nameOf(e.v) })); }
+        else if (e.g === myId) Sound.play('gScare');
         else Sound.play('scare', e.x, e.z);
         break;
-      case 'down': feed(t('evDown', { name: nameOf(e.v) })); if (e.v !== myId) Sound.play('down', e.x, e.z); break;
-      case 'rev': feed(t('evRev', { name: nameOf(e.v), by: nameOf(e.by) })); if (e.v === myId || e.by === myId) Sound.play('rev'); break;
-      case 'lost': feed(t('evLost', { name: nameOf(e.v) })); break;
-      case 'lit': { feed(t('evLit', { room: t('rooms')[e.r] })); const s = M.SWITCHES[e.r]; Sound.play('lit', s.x, s.z); if (e.by === myId) Sound.play('good'); break; }
-      case 'sabo': { feed(t('evSabo', { room: t('rooms')[e.r] })); const s = M.SWITCHES[e.r]; Sound.play('sabo', s.x, s.z); break; }
-      case 'brk': feed(t('evBrk')); Sound.play('breaker'); break;
+      case 'down': if (e.v !== myId) Sound.play('down', e.x, e.z); break;
+      case 'rev': if (e.v === myId || e.by === myId) Sound.play('rev'); break;
+      case 'lit': { const s = M.SWITCHES[e.r]; Sound.play('lit', s.x, s.z); if (e.by === myId) Sound.play('good'); break; }
+      case 'sabo': { const s = M.SWITCHES[e.r]; Sound.play('sabo', s.x, s.z); break; }
+      case 'brk': Sound.play('breaker'); break;
       case 'door': { const [x, y] = M.DOORS[e.d], c = M.center(x, y); Sound.play('door', c.x, c.z); break; }
       case 'fake': if (H || e.g === myId) Sound.play('fake', e.x, e.z); break;
       case 'flash': {
         const d = Math.hypot(e.x - me.x, e.z - me.z);
-        if (e.by === myId) { whiteFlash(); feed(e.hit ? t('evFlashHit') : t('evFlashMiss')); }
+        if (e.by === myId) whiteFlash();
         if (d < 25) { Sound.play('flash'); View.flashAt(e.x, e.z); }
         break;
       }
       case 'ban':
         if (e.g === myId) Sound.play('banMe'); else Sound.play('ban', e.x, e.z);
-        feed(e.by >= 0 ? t('evBan', { by: nameOf(e.by) }) : t('evBanSelf'));
         break;
-      case 'back': if (e.g === myId) Sound.play('back'); if (H) feed(t('evBack')); break;
-      case 'tal': feed(t('evTal', { name: nameOf(e.by) })); if (H) Sound.play('tal'); break;
-      case 'place': feed(t('evPlace', { n: e.n })); Sound.play('place'); if (e.n >= 5) Sound.play('ritual'); break;
-      case 'pick': if (e.by === myId) { feed(t('evPick')[e.it]); Sound.play('pick'); } break;
+      case 'back': if (e.g === myId) Sound.play('back'); break;
+      case 'found': if (H) Sound.play(e.by === myId ? 'tal' : 'good'); break;
+      case 'empty': if (e.by === myId) Sound.play(e.it ? 'pick' : 'tick'); break;
+      case 'tal': if (H) Sound.play('tal'); break;
+      case 'place': Sound.play('place'); if (e.n >= 5) Sound.play('ritual'); break;
+      case 'pick': if (e.by === myId) Sound.play('pick'); break;
       case 'phase': if (e.g === myId) Sound.play('phase'); break;
-      case 'hide': Sound.play('hide', e.x, e.z); if (H) feed(t('evHide')); break;
+      case 'hide': Sound.play('hide', e.x, e.z); break;
       case 'narr': Sound.narrate(e.key); break;
       case 'over': {
         const win = (e.w === 'h') === H; setTimeout(() => Sound.play(win ? 'win' : 'lose'), 600);
@@ -496,7 +487,9 @@ const UI = (() => {
     else { $('miniTtl').textContent = '📜 ' + t('mSimon'); simon(body, done); }
     $('mini').hidden = false;
   }
-  function closeMini() { if (!mini) return; mini = null; $('mini').hidden = true; $('miniBody').innerHTML = ''; }
+  function closeMini() { if (!mini) return; mini = null; $('mini').hidden = true; $('miniBody').innerHTML = ''; refocus(); }
+  // xong nhiệm vụ / đóng bản đồ: quay lại điều khiển game ngay (khoá chuột lại, bỏ focus khỏi nút vừa bấm), khỏi phải bấm vào màn hình
+  function refocus() { const el = document.activeElement; if (el && el !== document.body && el.blur) el.blur(); lockMouse(); }
   $('miniClose').onclick = () => { Sound.play('click'); closeMini(); };
   function wires(body, done) {
     const cols = ['#ff3b3b', '#3b8bff', '#ffd23f', '#3ccf6a'], right = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
@@ -554,7 +547,7 @@ const UI = (() => {
   }
 
   // ── bản đồ ──
-  function toggleMap() { mapOpen = !mapOpen; $('mapOv').hidden = !mapOpen; if (mapOpen && document.pointerLockElement) document.exitPointerLock(); Sound.play('click'); put('hMini', 'hidden', mapOpen); if (mapOpen) drawMap(myP(), $('mapOv'), false); }
+  function toggleMap() { mapOpen = !mapOpen; $('mapOv').hidden = !mapOpen; if (mapOpen && document.pointerLockElement) document.exitPointerLock(); Sound.play('click'); put('hMini', 'hidden', mapOpen); if (mapOpen) drawMap(myP(), $('mapOv'), false); else refocus(); }
   // small: bản đồ nhỏ ở góc (không ghi tên phòng, chấm to hơn). Phần nền (phòng, đèn, cửa) chỉ vẽ lại khi có thay đổi.
   const mapBg = new Map(); // canvas → { key, bg }
   function drawMap(P, cv, small) {
@@ -591,7 +584,22 @@ const UI = (() => {
     }
     g.clearRect(0, 0, cv.width, cv.height); g.drawImage(c.bg, 0, 0);
     const dot = (x, z, col, rad) => { g.fillStyle = col; g.beginPath(); g.arc(x / M.TILE * s, z / M.TILE * s, rad * s * k, 0, 7); g.fill(); };
-    for (const q of S.P) if (q.tm === P.tm && q.id !== myId) dot(q.x, q.z, P.tm === 'h' ? View.HUE[q.ci % View.HUE.length] : '#bfe6ff', 0.4);
+    for (const q of S.P) if (q.tm === P.tm && q.id !== myId && (q.tm !== 'h' || q.st === 'ok')) dot(q.x, q.z, P.tm === 'h' ? View.HUE[q.ci % View.HUE.length] : '#bfe6ff', 0.4);
+    // đồng đội ngất (đỏ, gấp) / thành hồn lạc (cam): vòng nhấp nháy + dấu chấm than để có người tới lay dậy
+    let alarm = false;
+    if (P.tm === 'h') {
+      const now = performance.now() / 1000, pulse = (now * 1.6) % 1;
+      for (const q of S.P) {
+        if (q.tm !== 'h' || q.id === myId || q.st === 'ok') continue;
+        const down = q.st === 'down', col = down ? '255,60,60' : '255,170,40', x = q.x / M.TILE * s, y = q.z / M.TILE * s;
+        if (down) alarm = true;
+        g.lineWidth = Math.max(1.5, s * 0.3 * k);
+        g.strokeStyle = `rgba(${col},${(1 - pulse).toFixed(2)})`; g.beginPath(); g.arc(x, y, s * k * (0.6 + pulse * 2.2), 0, 7); g.stroke();
+        g.fillStyle = `rgb(${col})`; g.beginPath(); g.arc(x, y, s * k * 0.75, 0, 7); g.fill();
+        g.fillStyle = '#fff'; g.font = `bold ${Math.round(s * k * 1.2)}px system-ui, sans-serif`; g.textAlign = 'center'; g.fillText('!', x, y + s * k * 0.42);
+      }
+    }
+    if (small) put('hMini', 'cls', 'hMini' + (alarm ? ' alarm' : ''));
     // mình: mũi tên chỉ hướng đang nhìn
     const mx = me.x / M.TILE * s, mz = me.z / M.TILE * s, f = E.fwd(me.yaw), a = s * k;
     g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = Math.max(1, a * 0.15);

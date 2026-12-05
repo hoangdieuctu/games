@@ -6,9 +6,9 @@
   const C = {
     TAL_N: 5, H_SPEED: 3.6, LOST_SPEED: 2.8, G_SPEED: 4.3, G_LIT_SPEED: 3.0, G_BEAM_SPEED: 1.7, RAD: 0.32,
     BEAM_RANGE: 9.5, BEAM_COS: Math.cos(0.42), BEAM_DPS: 13, LIT_DPS: 4, FLASH_RANGE: 8, FLASH_COS: Math.cos(0.65),
-    BAT_DRAIN: 1.1, SCARE_RANGE: 2.4, SCARE: 37, SCARE_ALONE: 2, ALONE_R: 6, DOWN_LOST: 30, REVIVE: 3, BANISH: 15, G_HP: 100,
+    BAT_DRAIN: 1.1, SCARE_RANGE: 2.4, SCARE: 34, SCARE_ALONE: 2, ALONE_R: 6, DOWN_LOST: 30, REVIVE: 3, BANISH: 15, G_HP: 100,
     CD: { scare: 5, sabo: 20, door: 25, fake: 12, phase: 25, hide: 40 }, PHASE_T: 3, DOOR_T: 6, STUN: 2.2,
-    RITUAL: 22, HOLD: { tal: 2.5, duo: 3, rev: 3 }, BOT_WORK: { sw: 4, brk: 5, puz: 5 }, USE_R: 1.9, AFK: 30,
+    RITUAL: 20, HOLD: { tal: 2.5, duo: 3, rev: 3, sp: 1.3 }, BOT_WORK: { sw: 4, brk: 5, puz: 5 }, USE_R: 1.9, AFK: 30,
   };
   const rnd = (a, b) => a + Math.random() * (b - a);
   const pick = a => a[(Math.random() * a.length) | 0];
@@ -44,10 +44,15 @@
       breaker: false, rooms: M.ROOM_DEFS.map(() => ({ lit: false, flick: 0 })),
       doors: M.DOORS.map(() => ({ closed: 0 })), tals: [], items: [], altar: { n: 0, prog: 0 }, itemId: 0, narrT: {},
     };
-    // 5 lá bùa ở 5 phòng khác nhau (không ở sảnh, phòng thờ): 2 lá giữ thường, 2 lá câu đố, 1 lá cần 2 người
+    // 5 lá bùa giấu trong 5 chỗ giấu (hộp, thùng rác, chậu cây, tủ hồ sơ) ở 5 phòng khác nhau, không ở sảnh / phòng thờ.
+    // Phải lục đúng chỗ thì bùa mới lộ ra (hid = false). 2 lá giữ thường, 2 lá câu đố, 1 lá cần 2 người.
+    G.spots = M.SPOTS.map(() => 0); // 1 = đã lục
     const rooms = shuffle(M.ROOM_DEFS.map((d, r) => r).filter(r => r !== M.HUNTER_SPAWN && r !== M.ROOM_ID.shrine));
     const kinds = shuffle(['tal', 'tal', 'puz', 'puz', 'duo']);
-    for (let i = 0; i < C.TAL_N; i++) { const sp = pick(M.roomTiles(rooms[i])), c = M.center(sp[0], sp[1]); G.tals.push({ x: c.x, z: c.z, st: 'ground', by: -1, kind: kinds[i], prog: 0 }); }
+    for (let i = 0; i < C.TAL_N; i++) {
+      const si = pick(M.SPOTS.map((s, k) => k).filter(k => M.SPOTS[k].r === rooms[i])), s = M.SPOTS[si];
+      G.tals.push({ x: s.x - s.wx * 0.5, z: s.z - s.wz * 0.5, st: 'ground', by: -1, kind: kinds[i], prog: 0, hid: true, spot: si });
+    }
     // đồ dùng: pin, máy ảnh
     const spots = shuffle([...M.ROOM_DEFS.flatMap((d, r) => (r === M.HUNTER_SPAWN ? [] : M.roomTiles(r))), ...M.CORRIDOR]);
     const counts = { bat: 8, cam: 5 }; let k = 0;
@@ -78,8 +83,9 @@
       if (!G.breaker && dist(p, M.BREAKER) < C.USE_R) out.push({ tg: 'brk', kind: 'mini', game: 'levers', d: dist(p, M.BREAKER) });
       M.SWITCHES.forEach((s, r) => { if (!G.rooms[r].lit && dist(p, s) < C.USE_R) out.push({ tg: 'sw' + r, kind: G.breaker ? 'mini' : 'need', game: 'wires', d: dist(p, s) }); });
       if (ok) {
+        M.SPOTS.forEach((s, i) => { if (!G.spots[i] && dist(p, s) < 1.5) out.push({ tg: 'sp' + i, kind: 'hold', d: dist(p, s) + 0.2 }); });
         G.tals.forEach((t, i) => {
-          if (t.st !== 'ground' || p.carry >= 0 || dist(p, t) > 1.7) return;
+          if (t.st !== 'ground' || t.hid || p.carry >= 0 || dist(p, t) > 1.7) return;
           out.push({ tg: 'tal' + i, kind: t.kind === 'puz' ? 'mini' : 'hold', game: 'simon', tal: t.kind, d: dist(p, t) });
         });
         if (p.carry >= 0 && dist(p, M.ALTAR) < 2.6) out.push({ tg: 'alt', kind: 'tap', d: 0 });
@@ -126,7 +132,7 @@
         cds[a.k] = C.CD[a.k];
         if (a.k === 'sabo') { G.rooms[i].lit = false; p.st8.sabo++; ev(G, { k: 'sabo', r: i, g: p.id }); if (i === M.ROOM_ID.shrine && G.altar.n >= C.TAL_N) narr(G, 'shrine_dark', 20); }
         else if (a.k === 'door') { G.doors[i].closed = C.DOOR_T; ev(G, { k: 'door', d: i }); }
-        else { const t2 = G.tals[i], r = pick(M.ROOM_DEFS.map((d, k) => k).filter(k => k !== M.ROOM_ID.shrine && k !== M.roomAt(t2.x, t2.z))), sp = pick(M.roomTiles(r)), c = M.center(sp[0], sp[1]); ev(G, { k: 'hide', i, x: t2.x, z: t2.z }); t2.x = c.x; t2.z = c.z; t2.prog = 0; }
+        else hideTal(G, i);
         return true;
       }
       case 'fake': {
@@ -171,18 +177,37 @@
     }
     return false;
   }
+  // ma giấu bùa: nhét vào một chỗ giấu ở phòng khác (ưu tiên chỗ chưa ai lục; hết thì chỗ đó coi như chưa lục)
+  function hideTal(G, i) {
+    const t = G.tals[i], here = M.roomAt(t.x, t.z), used = new Set(G.tals.filter(q => q !== t && q.hid).map(q => q.spot));
+    const ok = k => !used.has(k) && M.SPOTS[k].r !== here && M.SPOTS[k].r !== M.ROOM_ID.shrine && M.SPOTS[k].r !== M.HUNTER_SPAWN;
+    const all = M.SPOTS.map((s, k) => k).filter(ok), fresh = all.filter(k => !G.spots[k]);
+    const si = pick(fresh.length ? fresh : all), s = M.SPOTS[si];
+    ev(G, { k: 'hide', i, x: t.x, z: t.z });
+    G.spots[si] = 0; t.x = s.x - s.wx * 0.5; t.z = s.z - s.wz * 0.5; t.prog = 0; t.hid = true; t.spot = si;
+  }
   // làm xong một việc (mini-game / máy làm xong)
   function finishTask(G, p, tg) {
     const t = targets(G, p).find(x => x.tg === tg && (x.kind === 'mini' || x.kind === 'hold')); if (!t) return false;
     if (tg === 'brk') { G.breaker = true; p.st8.lights++; ev(G, { k: 'brk', by: p.id }); narr(G, 'breaker'); return true; }
     if (tg.startsWith('sw')) { const r = +tg.slice(2); G.rooms[r].lit = true; p.st8.lights++; ev(G, { k: 'lit', r, by: p.id }); if (G.rooms.every(x => x.lit)) narr(G, 'all_lit', 30); return true; }
-    if (tg.startsWith('tal')) { const i = +tg.slice(3), tl = G.tals[i]; if (tl.st !== 'ground' || p.carry >= 0) return false; tl.st = 'carried'; tl.by = p.id; p.carry = i; p.st8.tals++; ev(G, { k: 'tal', i, by: p.id }); narr(G, 'tal', 6); return true; }
+    if (tg.startsWith('sp')) { // lục một chỗ giấu
+      const i = +tg.slice(2); G.spots[i] = 1;
+      const ti = G.tals.findIndex(q => q.hid && q.st === 'ground' && q.spot === i);
+      if (ti >= 0) { G.tals[ti].hid = false; ev(G, { k: 'found', i: ti, by: p.id }); return true; }
+      // chỗ trống: thỉnh thoảng có cục pin / máy ảnh
+      const s = M.SPOTS[i]; let it = null;
+      if (Math.random() < 0.18) { it = Math.random() < 0.6 ? 'bat' : 'cam'; G.items.push({ id: G.itemId++, k: it, x: s.x - s.wx * 0.9, z: s.z - s.wz * 0.9 }); }
+      ev(G, { k: 'empty', by: p.id, it });
+      return true;
+    }
+    if (tg.startsWith('tal')) { const i = +tg.slice(3), tl = G.tals[i]; if (tl.st !== 'ground' || tl.hid || p.carry >= 0) return false; tl.st = 'carried'; tl.by = p.id; p.carry = i; p.st8.tals++; ev(G, { k: 'tal', i, by: p.id }); narr(G, 'tal', 6); return true; }
     if (tg.startsWith('rev')) { const q = G.players[+tg.slice(3)]; if (!q) return false; q.st = 'ok'; q.fear = 40; q.downT = 0; p.st8.revives++; ev(G, { k: 'rev', v: q.id, by: p.id }); return true; }
     return false;
   }
   function faint(G, v, g) {
     v.st = 'down'; v.jy = 0; v.downT = 0; v.fear = 100; v.hold = null; v.holdP = 0; v.ai.work = null; v.ai.path = null;
-    if (v.carry >= 0) { const t = G.tals[v.carry]; t.st = 'ground'; t.by = -1; t.x = v.x; t.z = v.z; t.prog = 0; v.carry = -1; }
+    if (v.carry >= 0) { const t = G.tals[v.carry]; t.st = 'ground'; t.by = -1; t.x = v.x; t.z = v.z; t.prog = 0; t.hid = false; v.carry = -1; }
     if (g) g.st8.faints++;
     ev(G, { k: 'down', v: v.id, x: v.x, z: v.z });
   }
@@ -263,7 +288,7 @@
     // xong việc giữ nút
     for (const h of H) {
       if (!h.hold) continue;
-      const need = h.hold.startsWith('rev') ? C.HOLD.rev : G.tals[+h.hold.slice(3)] && G.tals[+h.hold.slice(3)].kind === 'duo' ? C.HOLD.duo : C.HOLD.tal;
+      const need = h.hold.startsWith('rev') ? C.HOLD.rev : h.hold.startsWith('sp') ? C.HOLD.sp : G.tals[+h.hold.slice(3)] && G.tals[+h.hold.slice(3)].kind === 'duo' ? C.HOLD.duo : C.HOLD.tal;
       if (h.holdP >= need) {
         const tg = h.hold;
         const ok = finishTask(G, h, tg);
@@ -386,8 +411,10 @@
     }
     const T = targets(G, p);
     // việc ngay trước mặt
-    const here = T.find(t => t.kind !== 'need' && t.tg !== skip);
-    if (here && (!ai.job || here.tg === ai.job || here.tg.startsWith('rev') || here.tg === 'alt')) {
+    // (việc đang định làm → cứu người / đặt bùa → tiện tay lục chỗ giấu ngay cạnh → chưa có việc thì làm việc gần nhất)
+    const usable = T.filter(t => t.kind !== 'need' && t.tg !== skip);
+    const here = usable.find(t => t.tg === ai.job) || usable.find(t => t.tg.startsWith('rev') || t.tg === 'alt') || usable.find(t => t.tg.startsWith('sp') && t.d < 1.3) || (!ai.job ? usable[0] : null);
+    if (here) {
       if (here.kind === 'tap') { act(G, p.id, { k: 'place' }); ai.job = null; return; }
       if (here.kind === 'mini') { ai.work = { tg: here.tg, t: 0, kind: here.tg === 'brk' ? 'brk' : here.tg.startsWith('sw') ? 'sw' : 'puz' }; ai.job = here.tg; return; }
       if (here.kind === 'hold') { act(G, p.id, { k: 'hold', tg: here.tg }); ai.job = here.tg; ai.holdAt = G.t; return; }
@@ -415,8 +442,8 @@
     }
     // 5. bùa: biết chỗ (đã thấy / phòng sáng) thì đi lấy
     if (p.st === 'ok') {
-      G.tals.forEach((t, i) => { if (t.st === 'ground' && (roomLit(G, t.x, t.z) || (dist(p, t) < 7 && M.los(p.x, p.z, t.x, t.z, closed)) || (t.kind === 'duo' && H.some(q => q.hold === 'tal' + i)))) ai.seen.add(i); });
-      const known = [...ai.seen].filter(i => G.tals[i].st === 'ground').sort((a, b) => dist(p, G.tals[a]) - dist(p, G.tals[b]));
+      G.tals.forEach((t, i) => { if (t.st === 'ground' && !t.hid && (roomLit(G, t.x, t.z) || (dist(p, t) < 7 && M.los(p.x, p.z, t.x, t.z, closed)) || (t.kind === 'duo' && H.some(q => q.hold === 'tal' + i)))) ai.seen.add(i); });
+      const known = [...ai.seen].filter(i => G.tals[i].st === 'ground' && !G.tals[i].hid).sort((a, b) => dist(p, G.tals[a]) - dist(p, G.tals[b]));
       for (const i of known) {
         const t = G.tals[i], key = 'tal' + i;
         if (key === skip) continue;
@@ -425,15 +452,27 @@
         ai.job = key; goTo(G, p, t.x, t.z); return;
       }
     }
-    // 6. bật đèn phòng
+    // 6. lục chỗ giấu tìm bùa (xen kẽ với bật đèn; đèn xong hết thì chỉ còn lục)
+    const searching = () => {
+      if (p.st !== 'ok' || !G.tals.some(t => t.hid && t.st === 'ground')) return false;
+      let best = -1, bd = 1e9;
+      M.SPOTS.forEach((s, i) => { if (G.spots[i] || 'sp' + i === skip || claimed(G, p, 'sp' + i)) return; const d = dist(p, s) + (ai.job === 'sp' + i ? -6 : 0); if (d < bd) { bd = d; best = i; } });
+      if (best < 0) return false;
+      const s = M.SPOTS[best]; ai.job = 'sp' + best; goTo(G, p, s.x - s.wx * 0.6, s.z - s.wz * 0.6); return true;
+    };
+    if (ai.job && ai.job.startsWith('sp') && searching()) return;
+    const preferSearch = (p.id + Math.floor(G.t / 25)) % 2 === 0;
+    if (G.breaker && preferSearch && searching()) return;
+    // 7. bật đèn phòng
     if (G.breaker) {
       const dark = G.rooms.map((r, i) => i).filter(i => !G.rooms[i].lit && !claimed(G, p, 'sw' + i)).sort((a, b) => dist(p, M.SWITCHES[a]) - dist(p, M.SWITCHES[b]));
       if (dark.length) { const r = dark[Math.random() < 0.8 ? 0 : Math.min(1, dark.length - 1)]; ai.job = 'sw' + r; goTo(G, p, M.SWITCHES[r].x, M.SWITCHES[r].z); return; }
     }
-    // 7. đồ gần
+    if (searching()) return;
+    // 8. đồ gần
     const it = G.items.filter(x => dist(x, p) < 9 && ((x.k === 'bat' && p.bat < 70) || (x.k === 'cam' && p.cam < 2))).sort((a, b) => dist(p, a) - dist(p, b))[0];
     if (it && p.st === 'ok') { ai.job = 'item'; goTo(G, p, it.x, it.z); return; }
-    // 8. đi lùng phòng chưa xem
+    // 9. đi lùng phòng chưa xem
     if (!ai.path || !ai.path.length || ai.job !== 'explore') {
       ai.visited = ai.visited || {};
       const r0 = M.roomAt(p.x, p.z); if (r0 >= 0) ai.visited[r0] = G.t;
@@ -471,7 +510,8 @@
       const s = T.find(t => t.ab === 'sabo');
       if (s) { act(G, p.id, { k: 'sabo', tg: s.tg }); return; }
     }
-    if (p.cds.hide <= 0) { const s = T.find(t => t.ab === 'hide'); if (s && Math.random() < 0.6) { act(G, p.id, { k: 'hide', tg: s.tg }); return; } }
+    // giấu lại bùa: lá đã lộ thì giấu ngay; lá còn giấu kín thì chỉ dời khi thợ săn sắp lục tới
+    if (p.cds.hide <= 0) { const s = T.find(t => t.ab === 'hide' && (!G.tals[+t.tg.slice(4)].hid || H.some(h => dist(h, G.tals[+t.tg.slice(4)]) < 7))); if (s && Math.random() < 0.6) { act(G, p.id, { k: 'hide', tg: s.tg }); return; } }
     ai.fakeT -= 0.3;
     if (ai.fakeT <= 0 && p.cds.fake <= 0) { ai.fakeT = rnd(10, 20); p.yaw = rnd(0, 6.28); act(G, p.id, { k: 'fake' }); }
     if (G.altar.n >= C.TAL_N) {
@@ -507,7 +547,7 @@
     return {
       t: r2(G.t), dur: G.dur, ph: G.phase, w: G.winner, why: G.why, br: G.breaker ? 1 : 0,
       lit: G.rooms.map(r => (r.lit ? 1 : 0) + (r.flick > 0 ? 2 : 0)), dr: G.doors.map(d => (d.closed > 0 ? 1 : 0)),
-      tal: G.tals.map(t => [r2(t.x), r2(t.z), t.st, t.by, t.kind]), it: G.items.map(i => [i.id, i.k, r2(i.x), r2(i.z)]),
+      tal: G.tals.map(t => [r2(t.x), r2(t.z), t.st, t.by, t.kind, t.hid ? 1 : 0]), sp: G.spots.join(''), it: G.items.map(i => [i.id, i.k, r2(i.x), r2(i.z)]),
       alt: [G.altar.n, r2(G.altar.prog)],
       P: G.players.map(p => ({
         id: p.id, n: p.name, cid: p.cid, tm: p.team, ci: p.ci, b: isBot(p) ? 1 : 0, afk: p.afk ? 1 : 0, x: r2(p.x), z: r2(p.z), jy: r2(p.jy), y: r2(p.yaw), pi: r2(p.pitch), st: p.st, f: Math.round(p.fear), dT: r2(p.downT),
@@ -521,7 +561,7 @@
   function fromSnap(s) {
     return {
       phase: s.ph, breaker: !!s.br, rooms: s.lit.map(v => ({ lit: !!(v & 1) })), doors: s.dr.map(v => ({ closed: v })),
-      tals: s.tal.map(t => ({ x: t[0], z: t[1], st: t[2], by: t[3], kind: t[4] })),
+      tals: s.tal.map(t => ({ x: t[0], z: t[1], st: t[2], by: t[3], kind: t[4], hid: !!t[5] })), spots: Array.from(s.sp || '', Number),
       players: s.P.map(p => ({ id: p.id, team: p.tm, st: p.st, x: p.x, z: p.z, carry: p.c, banT: p.ban, stunT: p.stn, inLit: false })),
     };
   }

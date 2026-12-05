@@ -30,8 +30,17 @@
     [35, 14, 40, 14, 'counter'], [27, 15, 27, 15, 'altar'],
     [3, 24, 6, 24, 'desk'], [12, 27, 13, 27, 'stall'], [16, 27, 17, 27, 'stall'],
     [24, 24, 24, 27, 'shelf'], [30, 24, 30, 27, 'shelf'], [35, 25, 36, 26, 'generator'],
+    [27, 25, 27, 27, 'shelf'],
+    // tủ sắt dọc hành lang: cao, chắn tầm đèn — ma núp sau / trong tủ
+    [7, 10, 7, 10, 'locker'], [30, 11, 30, 11, 'locker'], [13, 21, 13, 21, 'locker'], [34, 20, 34, 20, 'locker'], [20, 6, 20, 6, 'locker'], [21, 24, 21, 24, 'locker'], [41, 10, 41, 10, 'locker'], [2, 21, 2, 21, 'locker'],
   ];
-  const PROP_H = { table: 0.78, desk: 0.78, rack: 2.2, printer: 1.1, counter: 0.95, altar: 1.3, stall: 1.9, shelf: 2.1, generator: 1.4 };
+  // vách ngăn / cột trong phòng (tường thật): tạo góc khuất
+  const PARTITIONS = [
+    [7, 1, 7, 2], [16, 6, 17, 6], [37, 1, 37, 2], [10, 16, 10, 18], [13, 13, 13, 14], [5, 17, 5, 18],
+    [24, 17, 24, 17], [30, 14, 30, 14], [36, 17, 36, 18], [7, 26, 7, 26], [40, 23, 40, 24], [26, 5, 26, 5],
+  ];
+  const PROP_H = { table: 0.78, desk: 0.78, rack: 2.2, printer: 1.1, counter: 0.95, altar: 1.3, stall: 1.9, shelf: 2.1, generator: 1.4, locker: 2.0 };
+  const TALL = 1.8; // đồ cao từ mức này trở lên thì chắn tầm nhìn / tia đèn
   const grid = new Uint8Array(W * H).fill(WALL);
   const roomOf = new Int8Array(W * H).fill(-1); // -1: hành lang / tường
   const propOf = new Array(W * H).fill(null);
@@ -40,6 +49,7 @@
   ROOM_DEFS.forEach(([, x0, y0, x1, y1], r) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { grid[idx(x, y)] = FLOOR; roomOf[idx(x, y)] = r; } });
   // phòng làm việc chung rộng: bỏ bức tường giữa
   for (let y = 13; y <= 18; y++) { grid[idx(10, y)] = FLOOR; roomOf[idx(10, y)] = 4; }
+  for (const [x0, y0, x1, y1] of PARTITIONS) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) grid[idx(x, y)] = WALL;
   const carve = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (roomOf[idx(x, y)] < 0) grid[idx(x, y)] = FLOOR; };
   carve(1, 10, 42, 11); carve(1, 20, 42, 21); carve(20, 1, 21, 28);
   const doorAt = new Int16Array(W * H).fill(-1);
@@ -94,6 +104,32 @@
     tilesMemo.set(key, out);
     return out;
   }
+  // ── chỗ giấu bùa: hộp, thùng rác, chậu cây, tủ hồ sơ kê sát tường. Chọn cố định (ngẫu nhiên có hạt giống) để máy nào cũng giống nhau ──
+  const SPOT_KINDS = ['box', 'bin', 'plant', 'drawer'];
+  const SPOTS = (() => {
+    let seed = 20261205; const rand = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+    const out = [];
+    const solid = (x, y) => { const c = cell(x, y); return c === WALL || (c === PROP && PROP_H[propOf[idx(x, y)]] >= TALL); };
+    ROOM_DEFS.forEach(([key, x0, y0, x1, y1], r) => {
+      const quota = key === 'office' ? 7 : key === 'lobby' || key === 'shrine' ? 2 : 4;
+      const cand = [];
+      for (const [x, y] of roomTiles(r)) {
+        if (Math.hypot((x + 0.5) * TILE - ALTAR.x, (y + 0.5) * TILE - ALTAR.z) < ALTAR.r + 0.8) continue;
+        const side = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([a, b]) => solid(x + a, y + b));
+        if (side) cand.push([x, y, side, rand()]);
+      }
+      cand.sort((a, b) => a[3] - b[3]);
+      const mine = [];
+      for (const [x, y, side] of cand) {
+        if (mine.length >= quota) break;
+        if (mine.some(m => Math.max(Math.abs(m[0] - x), Math.abs(m[1] - y)) < 3)) continue;
+        mine.push([x, y]);
+        const c = center(x, y);
+        out.push({ r, tx: x, ty: y, x: c.x + side[0] * 0.42, z: c.z + side[1] * 0.42, wx: side[0], wz: side[1], kind: SPOT_KINDS[out.length % SPOT_KINDS.length] });
+      }
+    });
+    return out;
+  })();
   const CORRIDOR = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (grid[idx(x, y)] === FLOOR && roomOf[idx(x, y)] < 0) CORRIDOR.push([x, y]);
 
@@ -127,12 +163,12 @@
     }
     return h;
   }
-  // nhìn thấy nhau không (tường và cửa đóng chắn; đồ đạc thấp không chắn)
+  // nhìn thấy nhau không (tường, cửa đóng và đồ cao chắn; đồ thấp không chắn)
   function los(ax, az, bx, bz, closed) {
     const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / (TILE * 0.25));
     for (let i = 1; i < n; i++) {
       const t = i / n, tx = tileOf(ax + (bx - ax) * t), ty = tileOf(az + (bz - az) * t), c = cell(tx, ty);
-      if (c === WALL) return false;
+      if (c === WALL || (c === PROP && PROP_H[propOf[idx(tx, ty)]] >= TALL)) return false;
       if (c === DOOR && closed && closed(doorAt[idx(tx, ty)])) return false;
     }
     return true;
@@ -191,7 +227,7 @@
   }
 
   root.GHMap = {
-    TILE, W, H, FLOOR, WALL, DOOR, PROP, ROOM_DEFS, DOORS, PROPS, PROP_H, SWITCHES, BREAKER, ALTAR, ROOM_ID, HUNTER_SPAWN, GHOST_SPAWN, CORRIDOR,
+    TILE, W, H, FLOOR, WALL, DOOR, PROP, ROOM_DEFS, DOORS, PROPS, PROP_H, SWITCHES, BREAKER, ALTAR, ROOM_ID, HUNTER_SPAWN, GHOST_SPAWN, CORRIDOR, SPOTS, PARTITIONS,
     cell, roomAtTile, roomAt, tileOf, center, roomTiles, passable, move, groundAt, los, rayEnd, path, nearestOpen, doorRooms, propOf: (x, y) => (inb(x, y) ? propOf[idx(x, y)] : null),
   };
 })(typeof window !== 'undefined' ? window : globalThis);

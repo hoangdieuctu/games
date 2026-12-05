@@ -109,7 +109,7 @@ const View = (() => {
     instanced(new THREE.PlaneGeometry(TL, TL), litMaterial({ map: floorTex }), floors, it => keyAt(it.x, it.y), it => roomCol(it.x, it.y, 6));
     instanced(new THREE.PlaneGeometry(TL, TL), litMaterial({ map: ceilTex, color: 0x888888 }), ceils, it => keyAt(it.x, it.y));
     instanced(new THREE.PlaneGeometry(TL, WALL_H), litMaterial({ map: wallTex }), walls, it => keyAt(it.x, it.y), it => roomCol(it.x, it.y, 5));
-    const propCol = { table: '#6b4a32', desk: '#8a6a4a', rack: '#2a2f36', printer: '#c8c8c0', counter: '#b0a898', stall: '#9ab0b8', shelf: '#5a4a3a', generator: '#4a5a4a' };
+    const propCol = { table: '#6b4a32', desk: '#8a6a4a', rack: '#2a2f36', printer: '#c8c8c0', counter: '#b0a898', stall: '#9ab0b8', shelf: '#5a4a3a', generator: '#4a5a4a', locker: '#4a5870' };
     instanced(new THREE.BoxGeometry(1, 1, 1), litMaterial({}), props, it => keyAt(it.x, it.y), it => propCol[it.k] || '#777');
     instanced(new THREE.BoxGeometry(1, 1, 1), litMaterial({ map: wallTex }), lintels, it => M.ROOM_DEFS.length, () => '#6a6e78');
     // đèn trần mỗi phòng (sáng trắng khi có điện)
@@ -146,9 +146,13 @@ const View = (() => {
     const incense = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.2, 12), new THREE.MeshLambertMaterial({ color: 0xb08a30, emissive: 0x2a1a00 })); incense.position.set(A.x, 1.1, A.z); scene.add(incense);
     altarRing = new THREE.Mesh(new THREE.RingGeometry(A.r - 0.12, A.r, 48), new THREE.MeshBasicMaterial({ color: 0xff3020, transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false }));
     altarRing.rotation.x = -Math.PI / 2; altarRing.position.set(A.x, 0.02, A.z); scene.add(altarRing);
+    // chỗ giấu bùa: hộp giấy, thùng rác, chậu cây, tủ hồ sơ — lục rồi thì xẹp xuống và sẫm màu
+    spotMesh = instanced(new THREE.BoxGeometry(1, 1, 1), litMaterial({}), M.SPOTS.map((s, i) => ({ m: spotMat(i, 0), s })), it => keyAt(it.s.tx, it.s.ty), it => SPOT_LOOK[it.s.kind][3]);
     talTex = canvasTex(64, 128, (g, w, h) => { g.fillStyle = '#f2d24a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#b01010'; g.lineWidth = 4; g.strokeRect(5, 5, w - 10, h - 10); g.fillStyle = '#b01010'; g.font = 'bold 34px serif'; g.textAlign = 'center'; g.fillText('敕', w / 2, 46); g.fillText('令', w / 2, 92); g.fillRect(w / 2 - 2, 98, 4, 22); });
   }
-  let talTex = null;
+  let talTex = null, spotMesh = null, spotSent = '';
+  const SPOT_LOOK = { box: [0.55, 0.45, 0.55, '#a07a4a'], bin: [0.38, 0.55, 0.38, '#5a6068'], plant: [0.42, 0.95, 0.42, '#3f7a3a'], drawer: [0.5, 1.0, 0.42, '#8a9098'] };
+  function spotMat(i, searched) { const s = M.SPOTS[i], [w, h, d] = SPOT_LOOK[s.kind], hh = h * (searched ? 0.55 : 1); return mat4(s.x, hh / 2, s.z, s.wx ? Math.PI / 2 : 0, 0, w, hh, d); }
 
   function talMesh(kind) {
     const g = new THREE.Group();
@@ -238,11 +242,20 @@ const View = (() => {
     altarRing.material.color.set(S.alt[0] >= 5 ? 0xffc040 : 0xff3020);
     // bùa
     while (talObjs.length < S.tal.length) talObjs.push(talMesh(S.tal[talObjs.length][4]));
+    if (S.sp !== spotSent) {
+      spotSent = S.sp;
+      for (let i = 0; i < M.SPOTS.length; i++) { const on = S.sp[i] === '1'; spotMesh.setMatrixAt(i, spotMat(i, on)); tmpCol.set(SPOT_LOOK[M.SPOTS[i].kind][3]); if (on) tmpCol.multiplyScalar(0.35); spotMesh.setColorAt(i, tmpCol); }
+      spotMesh.instanceMatrix.needsUpdate = true; spotMesh.instanceColor.needsUpdate = true;
+    }
     S.tal.forEach((tl, i) => {
       const o = talObjs[i]; let x = tl[0], z = tl[1], y = 1.0 + Math.sin(now * 2 + i) * 0.08;
       if (tl[2] === 'carried') { const c = S.P.find(p => p.id === tl[3]); if (c) { if (me && c.id === me.id) { o.visible = false; return; } x = c.x + 0.3; z = c.z; y = 2.0; } }
       if (tl[2] === 'placed') { const k = S.tal.slice(0, i).filter(q => q[2] === 'placed').length, a = now * 0.6 + k * Math.PI * 2 / 5; x = M.ALTAR.x + Math.cos(a) * 0.9; z = M.ALTAR.z + Math.sin(a) * 0.9; y = 1.5; }
-      o.visible = true; o.position.set(x, y, z); o.rotation.y = now * 0.8 + i;
+      // bùa còn giấu kín: thợ săn không thấy; ma thì cảm nhận được (hiện nhỏ, chập chờn) để biết đường canh giữ / dời đi
+      const hid = tl[2] === 'ground' && tl[5];
+      if (hid && !ghostView) { o.visible = false; return; }
+      o.scale.setScalar(hid ? 0.55 + Math.sin(now * 5 + i) * 0.08 : 1);
+      o.visible = true; o.position.set(x, hid ? 0.7 : y, z); o.rotation.y = now * 0.8 + i;
       if (o.userData.ring) o.userData.ring.rotation.z = now;
     });
     // đồ
@@ -316,7 +329,7 @@ const View = (() => {
     for (const o of avatars.values()) { scene.remove(o.g); o.tag.material.map.dispose(); o.tag.material.dispose(); } avatars.clear();
     for (const o of talObjs) scene.remove(o); talObjs = [];
     for (const o of itemObjs.values()) scene.remove(o); itemObjs.clear();
-    level.fill(0); sent.fill(-1); flashLight.intensity = 0;
+    level.fill(0); sent.fill(-1); flashLight.intensity = 0; spotSent = '';
   }
   function flashAt(x, z) { if (!ready) return; flashLight.position.set(x, 1.6, z); flashLight.intensity = 250; }
 
