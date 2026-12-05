@@ -2813,8 +2813,6 @@ function drawCenter() {
   el('circle', { cx: c, cy: c, r: 170, fill: 'rgba(0,0,0,.14)', stroke: 'rgba(255,255,255,.14)', 'stroke-width': 3 }, g);
   el('circle', { cx: c, cy: c, r: 146, fill: 'none', stroke: 'rgba(255,255,255,.08)', 'stroke-width': 10 }, g);
   el('circle', { cx: c, cy: c, r: 136, fill: 'none', stroke: 'rgba(255,210,63,.3)', 'stroke-width': 2, 'stroke-dasharray': '14 8' }, g);
-  txt(c, c - 14, 'center-title', 'CỜ TỶ PHÚ', g);
-  txt(c, c + 34, 'center-sub', 'LỤC GIÁC · 6 NGƯỜI', g);
   potBox = drawPotBox(c + 175, c - 205); // góc đối diện bộ thẻ Cơ Hội, chừa giữa bàn cho xúc xắc
   const deck = (x, y, rot, col, icon, label) => {
     const d = el('g', { transform: `translate(${x} ${y}) rotate(${rot})` }, g);

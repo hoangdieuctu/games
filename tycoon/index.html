@@ -2745,7 +2745,6 @@ function drawCenter() {
   el('circle', { cx: c, cy: c, r: 150, fill: 'rgba(0,0,0,.14)', stroke: 'rgba(255,255,255,.14)', 'stroke-width': 3 }, g);
   el('circle', { cx: c, cy: c, r: 128, fill: 'none', stroke: 'rgba(255,255,255,.08)', 'stroke-width': 10 }, g);
   el('circle', { cx: c, cy: c, r: 118, fill: 'none', stroke: 'rgba(255,210,63,.3)', 'stroke-width': 2, 'stroke-dasharray': '14 8' }, g);
-  txt(c, c, 'center-title', 'CỜ TỶ PHÚ', g);
   potBox = drawPotBox(c + 140, c - 170); // góc đối diện bộ thẻ Cơ Hội, chừa giữa bàn cho xúc xắc
   const deck = (x, y, rot, col, icon, label) => {
     const d = el('g', { transform: `translate(${x} ${y}) rotate(${rot})` }, g);
