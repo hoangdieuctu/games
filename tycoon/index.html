@@ -355,6 +355,8 @@ button:disabled { opacity: .4; cursor: default; }
 .actions button.warn { background: linear-gradient(180deg, #3b4b5e, #23324a); color: #fff; border-color: #6b7a90; }
 .actions button small { font-weight: 700; opacity: .8; font-size: 12px; }
 .actions button.lv { flex-direction: column; gap: 0; line-height: 1.15; padding: 6px 12px; }
+/* lời nhắc đang chọn ô để làm gì (dòng trạng thái đã ẩn nên nhắc ngay trên nút) */
+.actions .act-hint { flex: 0 0 100%; text-align: center; font-weight: 800; font-size: 14px; line-height: 1.3; color: #fff; background: rgba(15,23,42,.82); border: 2px solid #ffd23f; border-radius: 12px; padding: 5px 12px; box-shadow: 0 3px 10px rgba(0,0,0,.35); }
 
 .dock { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; padding: 6px 8px 10px; }
 .dock button {
@@ -571,9 +573,6 @@ button:disabled { opacity: .4; cursor: default; }
 .pick-dim { pointer-events: none; animation: fade .25s ease-out; }
 .pick-ring { fill: rgba(255,210,63,.22); stroke: #ffb020; stroke-width: 5; pointer-events: none; animation: pickpulse 1s ease-in-out infinite; }
 @keyframes pickpulse { 50% { stroke: #ffd23f; stroke-width: 8; fill: rgba(255,210,63,.42); } }
-.pick-hand { pointer-events: none; animation: handbob .75s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-@keyframes handbob { 50% { transform: translate(var(--dx, 0), var(--dy, -6px)); } }
-.pick-hand text { font-size: 20px; text-anchor: middle; dominant-baseline: central; }
 .lvl-ico { text-anchor: middle; dominant-baseline: central; pointer-events: none; font-size: 15px; }
 .fx-ico { text-anchor: middle; dominant-baseline: central; pointer-events: none; font-size: 13px; }
 .fx-tag { text-anchor: middle; dominant-baseline: central; pointer-events: none; font: 900 13px 'Baloo 2', system-ui, sans-serif; }
@@ -650,7 +649,7 @@ button:disabled { opacity: .4; cursor: default; }
 
 @media (prefers-reduced-motion: reduce) {
   .token { transition: none; }
-  .ev-tag, .token .ring, .token .halo, .roll-lbl, .roll-sum, .roll-sum::before, .dots span, .panel, .overlay, .cardpop, .actions button.primary::after, #board.shake, .pick-ring, .pick-hand, .chars button.on, .tour-flag, .tour-warn, .fx-badge, .fx-edge { animation: none; }
+  .ev-tag, .token .ring, .token .halo, .roll-lbl, .roll-sum, .roll-sum::before, .dots span, .panel, .overlay, .cardpop, .actions button.primary::after, #board.shake, .pick-ring, .chars button.on, .tour-flag, .tour-warn, .fx-badge, .fx-edge { animation: none; }
   .fw-burst, .token .tname, .pl.turn, .pl.turn .ava, .pl.turn .pl-top::before, .pl.turn .pl-top::after { animation: none; }
   .pl.turn { box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 40%, transparent), 0 0 24px color-mix(in srgb, var(--c) 60%, transparent), 0 6px 18px rgba(0,0,0,.35); }
 }
@@ -4711,12 +4710,6 @@ function paintPicks() {
   opts.forEach((i, k) => {
     const r = rectOf(i);
     el('rect', { x: r.x + TI, y: r.y + TI, width: r.w - 2 * TI, height: r.h - 2 * TI, rx: 5, class: 'pick-ring', style: `animation-delay:${(k % 5) * .12}s` }, tileG(g, i));
-    if (opts.length > 10) return; // bến xe: quá nhiều ô, chỉ cần viền
-    // bàn tay chỉ vào ô từ phía trong bàn (xoay theo ô, bàn tay 👇 chỉ ra phía ngoài)
-    const [HX, HY] = proj(...toB(i, 0, r.y)), at = el('g', { transform: `translate(${HX} ${HY}) rotate(${FRAMES[i].rot})` }, gb);
-    const hand = el('g', { class: 'pick-hand', style: `--dx:0;--dy:6px;animation-delay:${(k % 5) * .1}s` }, at);
-    el('circle', { cx: 0, cy: 0, r: 14, fill: '#fff', stroke: '#ffb020', 'stroke-width': 2.5 }, hand);
-    txt(0, 1, '', '👇', hand);
   });
 }
 // tới lượt mình tung: đánh số 1–12 ở mép ngoài 12 ô phía trước (số = tổng xúc xắc cần ra để dừng ở ô đó),
@@ -4892,6 +4885,8 @@ const PICK_TEXT = {
   forceSell: 'Chọn thành phố đối thủ phải bán', destroy: 'Chọn thành phố đối thủ để phá một cấp', plague: 'Chọn thành phố đối thủ để gây dịch bệnh', blackout: 'Chọn thành phố đối thủ để cắt điện',
   lift: `Chọn ô đất của bạn để nhắc lên 🏗️ — phí ×${LIFT_MULT}, ô đang được nhắc sẽ hạ xuống`,
 };
+// đang chọn ô trên bàn để làm gì (kèm phí nếu có)
+const pickText = t => (PICK_TEXT[G.pick.kind] || 'Chọn một ô đang sáng trên bàn') + (G.pick.kind === 'bus' && busFee(t) ? ` (vé ${fmt(busFee(t))})` : G.pick.kind === 'festival' && festFee(t) ? ` (${fmt(festFee(t))})` : '');
 function renderStatus() {
   const st = $('status');
   let main = '';
@@ -4908,7 +4903,7 @@ function renderStatus() {
       const v = G.visit, q = SQ[v.i];
       main = v.mode === 'buy' ? `Mua ${q.name}? Chọn cấp nhà — xây cao thì thu phí khách càng nhiều` : v.mode === 'upgrade' ? `Nâng cấp ${q.name}? Chọn cấp mới` : v.mode === 'tour' ? `Mua điểm du lịch ${q.name}?` : `Mua lại ${q.name} của ${who(G.props[v.i].owner)} với giá ${fmt(takeoverPrice(G, v.i, t))}?`;
     }
-    else if (G.step === 'pick') main = PICK_TEXT[G.pick.kind] + (G.pick.kind === 'bus' && busFee(t) ? ` (vé ${fmt(busFee(t))})` : G.pick.kind === 'festival' && festFee(t) ? ` (${fmt(festFee(t))})` : '');
+    else if (G.step === 'pick') main = pickText(t);
     else if (G.step === 'casino') main = `Đặt ${fmt(CASINO_BET)}: Chẵn hay Lẻ (×${casinoX(2)}), hay Đôi (×${casinoX(6)})?`;
     else if (G.step === 'spy') main = `🕵️ ${cap(nm)} lật được 2 thẻ Cơ Hội — chạm vào thẻ muốn dùng`;
     else if (G.step === 'debt') main = `${cap(nm)} cần ${fmt(G.debt.amt)} — chạm vào thành phố của mình để bán, hoặc chọn phá sản`;
@@ -4958,6 +4953,7 @@ function renderActions() {
       if (P.hold.jail) box.appendChild(btn('🔓 Dùng thẻ ra tù', '', () => act('jailcard')));
     }
   } else if (G.step === 'pick') {
+    const h = document.createElement('div'); h.className = 'act-hint'; h.textContent = pickText(t); box.appendChild(h);
     if (G.pick.optional) box.appendChild(btn(G.pick.kind === 'bus' ? '🎲 Không đi xe, tung xúc xắc' : G.pick.kind === 'fly' ? '🎲 Không bay, tung xúc xắc' : G.pick.kind === 'swapMine' || G.pick.kind === 'swapTheirs' ? '✖ Không đổi' : G.pick.kind === 'flyAny' ? '✖ Không bay' : 'Bỏ qua', '', () => act('pickSkip')));
   } else if (G.step === 'casino') {
     box.appendChild(btn(`Chẵn ×${casinoX(2)}`, '', () => act('casino', { choice: 'even' })));
