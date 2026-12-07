@@ -1083,7 +1083,7 @@ const phoenixOn = (G, s, worth = v => netWorth(G, v)) => {
 };
 
 // ── thẻ Cơ Hội ──
-const BDAY_GIFT = 100, TREAT_PAY = 100, LOTTO_MULT = 50;
+const BDAY_GIFT = 100, TREAT_PAY = 100;
 const CARDS = [
   { text: 'Vé miễn phí tham quan: lần tới vào đất người khác không phải trả tiền.', a: { hold: 'free' }, icon: '🎫' },
   { text: 'Phiếu giảm giá: lần tới vào đất người khác chỉ trả nửa phí.', a: { hold: 'half' }, icon: '🏷️' },
@@ -1342,7 +1342,7 @@ function botCardScore(G, s, c) {
   if (a.hold) return a.hold === 'parity' && (P.hold.parity || 0) >= PARITY_MAX ? 0 : { free: 6, half: 4, shield: 3, jail: 2, parity: 2 }[a.hold] || 1;
   if (a.pot) return (G.pot || 0) / 50;
   if (a.pick) return pickOpts(s, a.pick).length ? { forceSell: 8, swapMine: 7, upgradeFree: 7, destroy: 6, plague: 6, blackout: 5, festivalFree: 5, flyAny: 4 }[a.pick] || 3 : 0;
-  if (a.fn) return { bday: 5, lotto: 5, extra: 4, treat: -3 }[a.fn] || 0;
+  if (a.fn) return { bday: 5, treat: -3 }[a.fn] || 0;
   return { start: 5, bus: 3, festival: 1, festCity: 1, tax: -4, island: -6 }[a.go] || 0;
 }
 function botSellPick(G, s) {
@@ -1794,7 +1794,7 @@ function insure(s, to, steps, amt, why, at) {
   G.debt = null; G.visit = null; G.pick = null; G.again = false; G.step = 'roll';
   steps.push({ k: 'insure', s, to, cover, gift: INSURE_CASH, keep, tax: to < 0 && why === 'tax' });
 }
-function toIsland(s, steps) { const P = G.pl[s]; P.pos = ISLAND_POS; P.jail = 1; G.again = false; G.extra = false; steps.push({ k: 'island', s }); }
+function toIsland(s, steps) { const P = G.pl[s]; P.pos = ISLAND_POS; P.jail = 1; G.again = false; steps.push({ k: 'island', s }); }
 function pickOpts(s, kind) {
   const P = G.pl[s], others = i => G.props[i].owner >= 0 && G.props[i].owner !== s && !G.pl[G.props[i].owner].out;
   switch (kind) {
@@ -1848,7 +1848,7 @@ function applyCard(s, c, steps) {
   else if (a.pick) { const opts = pickOpts(s, a.pick); if (opts.length) setPick(s, a.pick, opts, a.pick === 'swapMine' || a.pick === 'flyAny'); else steps.push({ k: 'nothing', s }); }
   else if (a.fn) cardFn(s, a.fn, steps);
 }
-// thẻ Sinh nhật / Bao cả bàn / Xổ số / Thêm lượt
+// thẻ Sinh nhật / Bao cả bàn
 function cardFn(s, fn, steps) {
   const P = G.pl[s], others = active(G).filter(o => o !== s);
   switch (fn) {
@@ -1871,13 +1871,6 @@ function cardFn(s, fn, steps) {
       for (const o of others) { P.cash -= per; G.pl[o].cash += per; steps.push({ k: 'gift', s, to: o, amt: per, quick: true }); }
       break;
     }
-    case 'lotto': {
-      const d = [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)], amt = (d[0] + d[1]) * LOTTO_MULT;
-      P.cash += amt; steps.push({ k: 'lotto', s, d, amt });
-      break;
-    }
-    // xong việc ở ô thì settle() cho tung thêm một lần (vừa ra đôi thì tung tiếp lần đôi trước, rồi mới tới lần thêm)
-    case 'extra': G.extra = true; steps.push({ k: 'extra', s }); break;
   }
 }
 // khiên chặn thẻ xấu nhắm vào thành phố của o
@@ -1923,7 +1916,6 @@ function checkMonopoly(steps) {
 function settle(steps) {
   if (G.phase !== 'play' || ['visit', 'pick', 'casino', 'debt', 'spy'].includes(G.step)) return;
   if (G.again) G.step = 'roll';
-  else if (G.extra) { G.extra = false; G.again = true; G.step = 'roll'; }
   else nextTurn(steps);
 }
 function doPick(s, i) {
@@ -2122,7 +2114,7 @@ function doEnd(s) {
   commit({ type: 'turn', s, steps, won: G.phase === 'over' });
 }
 function nextTurn(steps) {
-  G.doubles = 0; G.again = false; G.extra = false; G.visit = null; G.pick = null; G.debt = null; G.party = null; G.partyGo = false; G.turnNo++;
+  G.doubles = 0; G.again = false; G.visit = null; G.pick = null; G.debt = null; G.party = null; G.partyGo = false; G.turnNo++;
   const prev = G.turn;
   let t = prev;
   do t = (t + 1) % NS; while (!G.seats[t] || G.pl[t].out);
@@ -3782,7 +3774,7 @@ function moneyDelta(st) {
     case 'bankrupt': if (st.cash !== undefined) out.push([s, -st.cash]); if (st.paid) out.push([st.to, st.paid]); break;
     case 'rob': case 'pull': out.push([s, st.amt], [st.v, -st.amt]); break;
     case 'forceSell': out.push([st.o, st.amt]); break;
-    case 'luck': case 'homePay': case 'interest': case 'pot': case 'bonus': case 'evGift': case 'lotto': out.push([s, st.amt]); break;
+    case 'luck': case 'homePay': case 'interest': case 'pot': case 'bonus': case 'evGift': out.push([s, st.amt]); break;
     case 'gift': out.push([s, -st.amt], [st.to, st.amt]); break;
     case 'collect': case 'scoop': case 'taxCut': case 'news': out.push([s, st.amt]); break;
     case 'premium': out.push([s, st.amt]); for (const [v, a] of st.from) out.push([v, -a]); break;
@@ -4296,7 +4288,7 @@ function stepMs(st) {
     case 'won': case 'timeup': return 900;
     case 'event': return EV_MS; case 'evEnd': return 700; case 'evGift': return 350;
     case 'chars': return 2600; case 'luck': return 1100; case 'pot': return 1300; case 'gift': return st.quick ? 550 : 1000;
-    case 'bday': case 'treat': case 'extra': return 900; case 'lotto': return 1600;
+    case 'bday': case 'treat': return 900;
     case 'collect': return 900; case 'flyTicket': return 700; case 'flyGo': return 400; case 'arrest': return 1100; case 'pull': return 1500; case 'scoop': return 1100;
     case 'lawyer': return 1100; case 'insure': return 1400; case 'taxCut': return 800; case 'news': return 800; case 'premium': return 1000;
     default: return 0;
@@ -4630,16 +4622,6 @@ async function animateStep(st, tok) {
     }
     case 'bday': { const [x, y] = tokenPt(s); pow(x, y - 34, '🎂 SINH NHẬT!', '#ec4899'); playParty(); burst(x, y, 12, ['#ff6fa3', '#ffd23f', '#fff'], 50); await sleep(ms); return; }
     case 'treat': { const [x, y] = tokenPt(s); pow(x, y - 34, '🍜 BAO CẢ BÀN!', '#ea580c'); playPop(); await sleep(ms); return; }
-    case 'extra': { const [x, y] = tokenPt(s); pow(x, y - 34, '🎲 THÊM LƯỢT!', '#1e6fd8'); playWhoosh(0.3); await sleep(ms); return; }
-    case 'lotto': {
-      const [x, y] = tokenPt(s);
-      pow(x, y - 34, `🎰 ${st.d[0]} + ${st.d[1]}`, '#8e44ad'); playCard();
-      await sleep(700);
-      if (tok !== animTok) return;
-      floatText(x, y - 20, `+${fmt(st.amt)}`, '#2e9d4f', 1000, 22); cardMoney(s, st.amt); playCoin(true, st.amt >= 300);
-      burst(x, y, 10, ['#ffd23f', '#2e9d4f', '#fff'], 45, '$');
-      await sleep(ms - 700); return;
-    }
     case 'gift': {
       const a = tokenPt(s), b = tokenPt(st.to);
       cardMoney(s, -st.amt); playCoin(false);
@@ -4675,8 +4657,6 @@ function stepText(st) {
     case 'gift': return `🎁 ${w} tặng ${other(st.to)} ${fmt(st.amt)}`;
     case 'bday': return `🎂 ${w} có sinh nhật — mọi người tặng quà!`;
     case 'treat': return `🍜 ${w} bao cả bàn`;
-    case 'lotto': return `🎰 ${w} xổ số ra ${st.d[0]} + ${st.d[1]} — trúng ${fmt(st.amt)}!`;
-    case 'extra': return `🎲 ${w} được tung thêm một lần`;
     case 'boost': return `🏎️ Tay Đua tăng tốc: ${w} đi ${st.n} bước!`;
     case 'reverse': return `💃 Vũ Công lướt lùi: ${w} đi lùi ${st.n} bước!`;
     case 'festJump': return `🎉 Dân Chơi: ${w} bay thẳng tới Đại Nhạc Hội!`;
