@@ -1692,11 +1692,12 @@ function payRent(s, i, steps) {
   if (amt <= 0) { steps.push({ k: 'norent', s, i, o }); return; }
   // Lãng Tử: 25% được miễn phí tham quan
   if (hasSkill(G, s, 'charmer') && Math.random() < CHARM_CHANCE) { steps.push({ k: 'charmFree', s, i, o, amt }); return; }
-  if (H.free > 0 && (amt >= 100 || amt > G.pl[s].cash)) { H.free--; steps.push({ k: 'useFree', s, i, o, amt }); return; }
   // Thần Bài: 25% khách phải trả gấp đôi
   if (hasSkill(G, o, 'gambler') && Math.random() < GAMBLER_CHANCE) { amt *= 2; steps.push({ k: 'rentX2', s: o, i, payer: s }); }
-  // Phượng Hoàng đang nghèo nhất bàn: khách trả phí ×2
+  // Phượng Hoàng đang nghèo nhất bàn: khách trả phí ×1,5 (PHOENIX_MULT)
   if (phoenixOn(G, o)) { amt = r10(amt * PHOENIX_MULT); steps.push({ k: 'phoenix', s: o, i, payer: s, why: 'rent' }); }
+  // vé miễn phí xét trên phí đã nhân (Thần Bài, Phượng Hoàng): tránh giữ vé rồi vẫn phải trả phí nhân lên tới mức thiếu tiền
+  if (H.free > 0 && (amt >= 100 || amt > G.pl[s].cash)) { H.free--; steps.push({ k: 'useFree', s, i, o, amt }); return; }
   if (H.half > 0 && amt >= 100) { H.half--; amt = r10(amt / 2); steps.push({ k: 'useHalf', s, i }); }
   charge(s, o, amt, 'rent', steps, i);
 }
