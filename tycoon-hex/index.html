@@ -1530,7 +1530,7 @@ function moveBy(s, n, steps, how) {
   let salary = 0;
   const fire = passGo && phoenixOn(G, s); // xét trước khi cộng lương
   if (passGo) { P.laps++; salary = r10(SALARY * (hasSkill(G, s, 'mc') ? MC_MULT : 1) * (evOn(G, 'tet') ? 2 : 1) * (fire ? PHOENIX_MULT : 1)); P.cash += salary; }
-  steps.push({ k: 'move', s, from, to, n, passGo, salary, how, fly: how === 'fly', plane: how === 'fly' && hasSkill(G, s, 'pilot') });
+  steps.push({ k: 'move', s, from, to, n, passGo, salary, fire, how, fly: how === 'fly', plane: how === 'fly' && hasSkill(G, s, 'pilot') });
   if (fire) steps.push({ k: 'phoenix', s, why: 'salary' });
   if (passGo && hasSkill(G, s, 'wizard') && Math.random() < WIZARD_CHANCE) for (let k = 0; k < WIZARD_HITS; k++) hex(s, steps);
   if (passGo && hasSkill(G, s, 'robin')) robin(s, steps);
@@ -4279,7 +4279,7 @@ function stepMs(st) {
     case 'move': return st.how === 'bus' ? busMs(st.n) + 350 : st.plane ? PLANE_MS + 250 : st.fly ? FLY_MS + 150 : Math.abs(st.n) * STEP_MS + (st.passGo ? 300 : 100);
     case 'boost': case 'reverse': case 'festJump': return 600; case 'island': return 800; case 'free': return 450; case 'stay': return 350; case 'triple': return 600; case 'released': return 400;
     case 'busStop': return 600; case 'busGo': return 300; case 'busNoCash': return 300;
-    case 'home': return st.can ? 0 : 300; case 'homePay': return 1000; case 'interest': return 900; case 'bonus': return 700; case 'rentX2': return 900; case 'phoenix': return 900; case 'norent': return 350; case 'useFree': return 800; case 'charmFree': return 900; case 'useHalf': return 600;
+    case 'home': return st.can ? 0 : 300; case 'homePay': return 1000; case 'interest': return 900; case 'bonus': return 700; case 'rentX2': return 900; case 'phoenix': return st.why === 'rent' ? 900 : 0; case 'norent': return 350; case 'useFree': return 800; case 'charmFree': return 900; case 'useHalf': return 600;
     case 'pay': return 800; case 'rob': return 1100; case 'debt': return 600; case 'card': return 2700; case 'spyDraw': return 700; case 'hold': return 600; case 'nothing': return 400;
     case 'build': return st.to === 5 ? LM_MS : 850; case 'buyTour': return 750; case 'takeover': case 'hack': return 1000; case 'skip': return 250;
     case 'liftOffer': return 500; case 'liftNone': return 300; case 'lift': return 1500; case 'noCash': return 1100; case 'festNone': return 300; case 'festival': return 1000;
@@ -4314,11 +4314,12 @@ const colorOf = s => col(s).main;
 const bandPt = i => { const b = bandOf(i); return proj(...toB(i, b.x + b.w / 2, b.y + b.h / 2)); }; // giữa dải nhà, đã chiếu ra màn hình
 // qua Bắt Đầu: hiện số tiền lương ngay trên ô Bắt Đầu (và trên thẻ người chơi)
 // (lương cộng vào số dư trên thẻ đúng lúc này, không cộng sẵn từ đầu bước đi)
-function passGoFx(s, salary) {
+// fire: Phượng Hoàng được lương ×PHOENIX_MULT — hiện ngay trên ô Bắt Đầu (hiện trên quân sau khi đi xong dễ tưởng là bị nhân phí ở ô vừa tới)
+function passGoFx(s, salary, fire) {
   if (viewCash) { viewCash[s] += salary; cashFx[s] = { v: salary, t: Date.now() }; renderPlayers(); }
   const [x, y] = centerOf(START_POS);
   flashSquare(START_POS, '#2e9d4f');
-  floatText(x, y - 24, `💰 +${fmt(salary)}`, '#2e9d4f', 1600, 22);
+  floatText(x, y - 24, `💰 +${fmt(salary)}${fire ? ` 🔥×${String(PHOENIX_MULT).replace('.', ',')}` : ''}`, fire ? '#ea580c' : '#2e9d4f', 1600, 22);
   cardMoney(s, salary); playCoin(true);
 }
 async function animateStep(st, tok) {
@@ -4331,19 +4332,19 @@ async function animateStep(st, tok) {
     }
     case 'move': {
       if (st.how === 'bus') {
-        await rideBus(s, st.from, st.n, tok, st.passGo ? () => passGoFx(s, st.salary) : null);
+        await rideBus(s, st.from, st.n, tok, st.passGo ? () => passGoFx(s, st.salary, st.fire) : null);
         await sleep(350);
         return;
       }
       if (st.plane) {
-        await ridePlane(s, st.from, st.to, tok, st.passGo ? () => passGoFx(s, st.salary) : null);
+        await ridePlane(s, st.from, st.to, tok, st.passGo ? () => passGoFx(s, st.salary, st.fire) : null);
         await sleep(250);
         return;
       }
       if (st.fly) {
         const from = tokenXY(st.from, s, false), to = tokenXY(st.to, s, false);
         playWhoosh(0.6);
-        if (st.passGo) setTimeout(() => { if (tok === animTok) passGoFx(s, st.salary); }, FLY_MS / 2);
+        if (st.passGo) setTimeout(() => { if (tok === animTok) passGoFx(s, st.salary, st.fire); }, FLY_MS / 2);
         await flyToken(s, from, to, { ms: FLY_MS, height: 160, spin: 360 });
         fx('circle', { cx: to[0], cy: to[1] + 8, r: 16, fill: 'rgba(120,110,95,.35)', class: 'fx puff' }, 550);
         await sleep(150);
@@ -4355,7 +4356,7 @@ async function animateStep(st, tok) {
         if (tok !== animTok) return;
         pos = ((pos + dir) % N + N) % N;
         placeToken(s, pos, false); hopToken(s); playStep(i);
-        if (st.passGo && pos === (dir > 0 ? 0 : N - 1)) passGoFx(s, st.salary);
+        if (st.passGo && pos === (dir > 0 ? 0 : N - 1)) passGoFx(s, st.salary, st.fire);
         await sleep(STEP_MS);
       }
       await sleep(st.passGo ? 300 : 100);
@@ -4401,7 +4402,8 @@ async function animateStep(st, tok) {
     case 'interest': { const [x, y] = tokenPt(s); floatText(x, y - 24, `🏦 lãi${st.ev ? ' sự kiện' : ''} +${fmt(st.amt)}`, '#2e9d4f', 1000, 20); cardMoney(s, st.amt); playCoin(true); await sleep(ms); return; }
     case 'homePay': { const [x, y] = centerOf(st.i); floatText(x, y - 20, `🔑 +${fmt(st.amt)}`, '#2e9d4f', 1000, 20); flashSquare(st.i, '#2e9d4f'); cardMoney(s, st.amt); playCoin(true); await sleep(ms); return; }
     case 'phoenix': {
-      const [x, y] = st.why === 'rent' ? centerOf(st.i) : tokenPt(s);
+      if (st.why !== 'rent') return; // lương ×1,5 đã hiện trên ô Bắt Đầu lúc đi qua (passGoFx); bước này chỉ để ghi nhật ký
+      const [x, y] = centerOf(st.i);
       pow(x, y - 30, `🔥 ×${String(PHOENIX_MULT).replace('.', ',')}!`, '#ea580c'); if (st.why === 'rent') flashSquare(st.i, '#ea580c'); playWhoosh(0.3); await sleep(ms); return;
     }
     case 'rentX2': { const [x, y] = centerOf(st.i); pow(x, y - 30, '🃏 ×2!', '#e8323c'); flashSquare(st.i, '#e8323c'); playWhoosh(0.3); await sleep(ms); return; }
