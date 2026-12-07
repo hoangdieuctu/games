@@ -2923,12 +2923,12 @@ function drawMonopoly(g, i, owner) {
   el('rect', { x: r.x + TI + 2, y: r.y + TI + 2, width: r.w - 2 * TI - 4, height: r.h - 2 * TI - 4, fill: 'none', stroke: '#fff', 'stroke-width': 2, 'stroke-linecap': 'round', class: 'mono-shine' }, mg);
   el('rect', { x: b.x + 1, y: b.y + 1, width: b.w - 2, height: b.h - 2, fill: 'url(#monoShine)', class: 'mono-glow', style: 'animation-delay:-1s' }, mg);
 }
-// điểm du lịch đã có chủ: dải biểu tượng tô đặc màu chủ, trên đó dựng huy hiệu (biểu tượng riêng từng nơi) viền màu chủ, dưới là phí hiện tại
+// điểm du lịch đã có chủ: trên dải biểu tượng dựng huy hiệu (biểu tượng riêng từng nơi) viền màu chủ, dưới là phí hiện tại
 // cắm lá cờ phấp phới cùng màu, nhìn từ xa vẫn biết của ai
 function drawTourOwned(g, i, owner) {
   const G = viewG(); // đang hoạt hoạ: vẽ theo trạng thái đang hiển thị
   const b = bandOf(i), C = col(owner);
-  el('rect', { x: b.x + 1, y: b.y + 1, width: b.w - 2, height: b.h - 2, fill: C.main, stroke: '#fff', 'stroke-width': 1.5 }, g);
+  // dải biểu tượng giữ màu gốc (không tô màu chủ); chủ nhận ra qua huy hiệu, cờ, nền và viền ô
   const [X, Y] = proj(...toB(i, b.x + b.w / 2, b.y + b.h / 2)), t = el('g', { transform: `translate(${X} ${Y})` }, $('gOwnB'));
   if (MODE !== 'flat') { // bàn phẳng trên điện thoại: cờ dựng đứng sẽ đè lên tên ô bên cạnh nên bỏ
     el('line', { x1: 7, y1: -10, x2: 7, y2: -38, stroke: '#5a4632', 'stroke-width': 2, 'stroke-linecap': 'round' }, t);
