@@ -572,6 +572,12 @@ button:disabled { opacity: .4; cursor: default; }
 .fx-edge { animation: fxedge 1.2s linear infinite; }
 @keyframes fxedge { to { stroke-dashoffset: -24; } }
 .mort-ico { text-anchor: middle; dominant-baseline: central; pointer-events: none; font-size: 19px; filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.45)); }
+/* Biểu tượng đang thế chấp: viền đỏ nét đứt chạy quanh ô + biển 🔒 số vòng còn lại để chuộc */
+.mort-edge { pointer-events: none; animation: fxedge 1.2s linear infinite; }
+.mort-badge { filter: drop-shadow(0 2px 4px rgba(0,0,0,.55)); }
+.mort-badge.urgent { animation: mortpulse .9s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes mortpulse { 50% { transform: scale(1.18); } }
+.mort-num { text-anchor: middle; dominant-baseline: central; pointer-events: none; font: 900 15px 'Baloo 2', system-ui, sans-serif; fill: #fff; }
 /* lời mời cho vay thế chấp: hiện cho mọi người đủ tiền, ai bấm trước thì được */
 .loan-box { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); z-index: 40; width: min(92vw, 430px); background: rgba(16,32,58,.96); color: #fff; border: 2px solid #ffd23f; border-radius: 16px; padding: 12px 14px 10px; box-shadow: 0 10px 30px rgba(0,0,0,.45); text-align: center; font-weight: 700; font-size: 14.5px; line-height: 1.35; }
 .loan-box[hidden] { display: none; }
@@ -650,7 +656,7 @@ button:disabled { opacity: .4; cursor: default; }
 
 @media (prefers-reduced-motion: reduce) {
   .token { transition: none; }
-  .ev-tag, .token .ring, .token .halo, .roll-lbl, .roll-sum, .roll-sum::before, .dots span, .panel, .overlay, .cardpop, .actions button.primary::after, #board.shake, .pick-ring, .chars button.on, .tour-flag, .tour-warn, .fx-badge, .fx-edge { animation: none; }
+  .ev-tag, .token .ring, .token .halo, .roll-lbl, .roll-sum, .roll-sum::before, .dots span, .panel, .overlay, .cardpop, .actions button.primary::after, #board.shake, .pick-ring, .chars button.on, .tour-flag, .tour-warn, .fx-badge, .fx-edge, .mort-edge, .mort-badge.urgent { animation: none; }
   .fw-burst, .token .tname, .pl.turn, .pl.turn .ava, .pl.turn .pl-top::before, .pl.turn .pl-top::after { animation: none; }
   .pl.turn { box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 40%, transparent), 0 0 24px color-mix(in srgb, var(--c) 60%, transparent), 0 6px 18px rgba(0,0,0,.35); }
 }
@@ -720,6 +726,7 @@ html.is-phone body{overflow:hidden}
     <g id="gPickB"></g>
     <g id="gSteps"></g>
     <g id="gBuild"></g>
+    <g id="gMort"></g>
     <g id="gTokens"></g>
     <g id="gFx"></g>
     <g id="gCard"></g>
@@ -3036,11 +3043,11 @@ function renderCenter() {
 // chỉ vẽ lại khi trạng thái đất thật sự đổi (paint() gọi rất thường xuyên)
 function drawOwnership() {
   const G = viewG(); // đang hoạt hoạ: vẽ theo trạng thái đang hiển thị
-  const g = $('gOwn'), gb = $('gOwnB');
-  const key = G ? JSON.stringify([G.pl.map(p => p.char), SEATS.map(colIdx), G.gold, G.lift, G.ev && G.ev.id, PROPS.map(i => { const p = shownProp(i); return [p.owner, p.lv, p.fest, p.visits, effectOn(G, i, 'plague'), effectOn(G, i, 'blackout')]; })]) : '';
+  const g = $('gOwn'), gb = $('gOwnB'), gm = $('gMort'); // gMort: biển thế chấp, nằm trên toà nhà
+  const key = G ? JSON.stringify([G.pl.map(p => p.char), SEATS.map(colIdx), G.gold, G.lift, G.ev && G.ev.id, PROPS.map(i => { const p = shownProp(i); return [p.owner, p.lv, p.fest, p.visits, effectOn(G, i, 'plague'), effectOn(G, i, 'blackout'), p.mort ? p.mort.due - G.round : null]; })]) : '';
   if (key === ownKey) return;
   ownKey = key;
-  g.innerHTML = ''; gb.innerHTML = '';
+  g.innerHTML = ''; gb.innerHTML = ''; gm.innerHTML = '';
   if (!G) { for (const i of PROPS) sqEls[i].querySelector('.bg').style.fill = ''; drawLift(-1); return; }
   drawLift(G.lift >= 0 ? G.lift : -1);
   for (const i of PROPS) {
@@ -3057,7 +3064,8 @@ function drawOwnership() {
       if (mono) drawMonopoly(tg, i, p.owner);
       if (q.t === 'tour') drawTourOwned(tg, i, p.owner);
     } else bg.style.fill = '';
-    if (p.mort) bill(...toB(i, r.x + 12, r.y + r.h - 12), 'mort-ico', '🔒', gb, {}, G.lift === i ? -LIFT_H : 0);
+    // đang thế chấp: phủ đỏ nhạt + viền đỏ nét đứt chạy quanh ô
+    if (p.mort) el('rect', { class: 'mort-edge', x: r.x + TI + 7, y: r.y + TI + 7, width: r.w - 2 * TI - 14, height: r.h - 2 * TI - 14, rx: 4, fill: 'rgba(232,50,60,.16)', stroke: '#e8323c', 'stroke-width': 3.5, 'stroke-dasharray': '9 6' }, tg);
     if (q.t === 'city' && G.gold.includes(i)) {
       // góc phía ngoài ô (không trùng tên, quân, dải nhà)
       bill(...toB(i, r.x + r.w - 12, r.y + r.h - 12), 'gold-ico', '⭐', gb, {}, G.lift === i ? -LIFT_H : 0);
@@ -3066,9 +3074,18 @@ function drawOwnership() {
     const fx = [...FX.filter(f => effectOn(G, i, f.key)), ...(G.lift === i ? [LIFT_FX] : [])];
     fx.forEach(f => { if (!f.pinOnly) drawEffect(tg, i, f); });
     // biển hiệu lơ lửng trên ô: tròn màu riêng + biểu tượng + chữ ngắn, hai hiệu ứng thì xếp chồng
+    // thế chấp: biển đỏ 🔒 + số vòng còn lại để chuộc, nằm dưới cùng chồng biển hiệu; còn ≤ 1 vòng thì đập nhịp
+    const mk = p.mort ? 1 : 0;
+    if (p.mort) {
+      const left = Math.max(0, p.mort.due - G.round), [X, Y] = proj(...flatCenter(i), (MODE === 'flat' ? 0 : -44) + (G.lift === i ? -LIFT_H : 0));
+      const pin = el('g', { transform: `translate(${X} ${Y}) scale(1.3)` }, gm), in_ = el('g', { class: 'mort-badge' + (left <= 1 ? ' urgent' : '') }, pin);
+      el('rect', { x: -21, y: -14, width: 42, height: 28, rx: 14, fill: left <= 1 ? '#e8323c' : '#8f1d26', stroke: '#ffd23f', 'stroke-width': 2.5 }, in_);
+      txt(-8, 0, 'fx-ico', '🔒', in_, { style: 'font-size:14px' });
+      txt(9, .5, 'mort-num', left, in_);
+    }
     fx.forEach((f, k) => {
       const [X, Y] = proj(...flatCenter(i), (MODE === 'flat' ? 0 : -44) + (G.lift === i ? -LIFT_H : 0));
-      const pin = el('g', { transform: `translate(${X} ${Y - k * 29})` }, gb), in_ = el('g', { class: 'fx-badge' }, pin);
+      const pin = el('g', { transform: `translate(${X} ${Y - (k + mk) * 29})` }, gb), in_ = el('g', { class: 'fx-badge' }, pin);
       el('rect', { x: -17, y: -13, width: 34, height: 26, rx: 13, fill: f.bg, stroke: f.ring, 'stroke-width': 2.5 }, in_);
       txt(-6, 0, 'fx-ico', f.ico, in_, { style: 'font-size:13px' });
       txt(8, .5, 'fx-tag', f.tag, in_, { fill: f.ring });
