@@ -2983,7 +2983,7 @@ function renderCenter() {
 function drawOwnership() {
   const G = viewG(); // đang hoạt hoạ: vẽ theo trạng thái đang hiển thị
   const g = $('gOwn'), gb = $('gOwnB'), gm = $('gMort'); // gMort: biển thế chấp, nằm trên toà nhà
-  const key = G ? JSON.stringify([G.pl.map(p => p.char), SEATS.map(colIdx), G.gold, G.lift, G.ev && G.ev.id, PROPS.map(i => { const p = shownProp(i); return [p.owner, p.lv, p.fest, p.visits, effectOn(G, i, 'plague'), effectOn(G, i, 'blackout'), p.mort ? p.mort.due - G.round : null]; })]) : '';
+  const key = G ? JSON.stringify([G.pl.map(p => p.char), SEATS.map(colIdx), G.gold, G.lift, G.ev && G.ev.id, PROPS.map(i => { const p = shownProp(i); return [p.owner, p.lv, p.fest, p.visits, effectOn(G, i, 'plague'), effectOn(G, i, 'blackout'), p.mort ? [p.mort.due - G.round, p.mort.by] : null]; })]) : '';
   if (key === ownKey) return;
   ownKey = key;
   g.innerHTML = ''; gb.innerHTML = ''; gm.innerHTML = '';
@@ -3014,14 +3014,8 @@ function drawOwnership() {
     fx.forEach(f => { if (!f.pinOnly) drawEffect(tg, i, f); });
     // biển hiệu lơ lửng trên ô: tròn màu riêng + biểu tượng + chữ ngắn, hai hiệu ứng thì xếp chồng
     // thế chấp: biển đỏ 🔒 + số vòng còn lại để chuộc, nằm dưới cùng chồng biển hiệu; còn ≤ 1 vòng thì đập nhịp
-    const mk = p.mort ? 1 : 0;
-    if (p.mort) {
-      const left = Math.max(0, p.mort.due - G.round), [X, Y] = proj(...flatCenter(i), (MODE === 'flat' ? 0 : -44) + (G.lift === i ? -LIFT_H : 0));
-      const pin = el('g', { transform: `translate(${X} ${Y})` }, gm), in_ = el('g', { class: 'mort-badge' + (left <= 1 ? ' urgent' : '') }, pin);
-      el('rect', { x: -21, y: -14, width: 42, height: 28, rx: 14, fill: left <= 1 ? '#e8323c' : '#8f1d26', stroke: '#ffd23f', 'stroke-width': 2.5 }, in_);
-      txt(-8, 0, 'fx-ico', '🔒', in_, { style: 'font-size:14px' });
-      txt(9, .5, 'mort-num', left, in_);
-    }
+    const mk = 0;
+    if (p.mort) drawMortTag(gm, i, p.mort, G);
     fx.forEach((f, k) => {
       const [X, Y] = proj(...flatCenter(i), (MODE === 'flat' ? 0 : -44) + (G.lift === i ? -LIFT_H : 0));
       const pin = el('g', { transform: `translate(${X} ${Y - (k + mk) * 29})` }, gb), in_ = el('g', { class: 'fx-badge' }, pin);
@@ -3032,6 +3026,34 @@ function drawOwnership() {
   }
   if (G.lift >= 0) { const t = g.querySelector(`[data-i="${G.lift}"]`); if (t) g.appendChild(t); } // lớp chủ đất của ô nhắc lên cũng vẽ đè
   drawTourWarn(g, gb);
+}
+// biển thế chấp treo ngoài mép ngoài của ô (không che ô nào): mặt người cho vay (🏦 nếu ngân hàng) + 🔒 + số vòng còn lại;
+// nối với ô bằng một sợi dây màu người cho vay; còn ≤ 1 vòng thì đỏ tươi và đập nhịp
+function drawMortTag(gm, i, m, G) {
+  const left = Math.max(0, m.due - G.round), dz = G.lift === i ? -LIFT_H : 0;
+  const [cx, cy] = proj(...toB(i, 0, 0), dz), [ox, oy] = proj(...toB(i, 0, CORNER / 2 - 2), dz);
+  let dx = ox - cx, dy = oy - cy; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
+  // bàn phẳng (điện thoại), cột trái / phải sát mép màn hình: biển dựng đứng cho hẹp
+  const tall = MODE === 'flat' && Math.abs(dx) > .5, R = 13;
+  const W = tall ? 2 * R + 2 : 62, H = tall ? 58 : 28, gap = tall ? 3 : 7 + (dy > .2 && MODE !== 'flat' ? SLAB : 0); // phía gần người xem: treo dưới thành ô
+  const off = Math.abs(dx) * W / 2 + Math.abs(dy) * H / 2 + gap;
+  const X = Math.min(VW - W / 2 - 2, Math.max(W / 2 + 2, ox + dx * off)), Y = Math.min(VH - H / 2 - 2, Math.max(H / 2 + 2, oy + dy * off));
+  const C = m.by >= 0 ? col(m.by).main : '#64748b';
+  el('line', { x1: ox, y1: oy, x2: X - dx * (off - gap), y2: Y - dy * (off - gap), stroke: C, 'stroke-width': 3, 'stroke-linecap': 'round', class: 'mort-rope' }, gm);
+  const pin = el('g', { transform: `translate(${X.toFixed(1)} ${Y.toFixed(1)})` }, gm), in_ = el('g', { class: 'mort-badge' + (left <= 1 ? ' urgent' : '') }, pin);
+  el('rect', { x: -W / 2, y: -H / 2, width: W, height: H, rx: Math.min(W, H) / 2, fill: left <= 1 ? '#e8323c' : '#8f1d26', stroke: '#ffd23f', 'stroke-width': 2.5 }, in_);
+  // mặt người cho vay trong vòng tròn màu của họ
+  const fx = tall ? 0 : -W / 2 + R + 1, fy = tall ? -H / 2 + R + 1 : 0;
+  el('circle', { cx: fx, cy: fy, r: R + 1, fill: C, stroke: '#fff', 'stroke-width': 2 }, in_);
+  if (m.by >= 0) {
+    const ch = charOf(G.pl[m.by].char), fg = el('g', { transform: `translate(${fx} ${fy + 4}) scale(.5)` }, in_);
+    el('circle', { cx: 0, cy: -5, r: 25, fill: ch.bg }, fg); chibiInto(fg, ch);
+    el('clipPath', { id: 'mortClip' + i }, in_).appendChild(el('circle', { cx: 0, cy: -8, r: (R - 1) * 2 }));
+    fg.setAttribute('clip-path', `url(#mortClip${i})`);
+  } else txt(fx, fy, 'fx-ico', '🏦', in_, { style: 'font-size:14px' });
+  if (tall) { txt(0, 6, 'fx-ico', '🔒', in_, { style: 'font-size:10px' }); txt(0, 20.5, 'mort-num', left, in_); }
+  else { txt(fx + 23, 0, 'fx-ico', '🔒', in_, { style: 'font-size:13px' }); txt(fx + 40, .5, 'mort-num', left, in_); }
+  el('title', {}, pin).textContent = `Thế chấp cho ${m.by >= 0 ? who(m.by) : 'ngân hàng'} · còn ${left} vòng để chuộc`;
 }
 // dịch bệnh: phủ sọc chéo xanh độc + viền xanh đứt; mất điện: phủ tối cả ô + viền vàng đứt (như ô tắt đèn)
 const FX = [
