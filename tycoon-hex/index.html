@@ -577,9 +577,9 @@ button:disabled { opacity: .4; cursor: default; }
 @keyframes fxedge { to { stroke-dashoffset: -24; } }
 .mort-ico { text-anchor: middle; dominant-baseline: central; pointer-events: none; font-size: 19px; filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.45)); }
 /* Biểu tượng đang thế chấp: viền đỏ nét đứt chạy quanh ô + biển 🔒 số vòng còn lại để chuộc */
-.mort-edge { pointer-events: none; animation: fxedge 1.2s linear infinite; }
-.mort-badge { filter: drop-shadow(0 2px 4px rgba(0,0,0,.55)); }
-.mort-badge.urgent { animation: mortpulse .9s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+/* để tĩnh, không filter: animation lặp vô hạn / drop-shadow trên SVG làm cả bàn vẽ lại mỗi khung hình (lag, nhất là iPad) */
+.mort-edge { pointer-events: none; }
+.mort-badge.urgent { animation: mortpulse .9s ease-in-out 3; transform-box: fill-box; transform-origin: center; }
 @keyframes mortpulse { 50% { transform: scale(1.18); } }
 .mort-num { text-anchor: middle; dominant-baseline: central; pointer-events: none; font: 900 15px 'Baloo 2', system-ui, sans-serif; fill: #fff; }
 /* lời mời cho vay thế chấp: hiện cho mọi người đủ tiền, ai bấm trước thì được */
@@ -3109,6 +3109,7 @@ function drawMortTag(gm, i, m, G) {
   const C = m.by >= 0 ? col(m.by).main : '#64748b';
   el('line', { x1: ox, y1: oy, x2: X - dx * (off - gap), y2: Y - dy * (off - gap), stroke: C, 'stroke-width': 3, 'stroke-linecap': 'round', class: 'mort-rope' }, gm);
   const pin = el('g', { transform: `translate(${X.toFixed(1)} ${Y.toFixed(1)})` }, gm), in_ = el('g', { class: 'mort-badge' + (left <= 1 ? ' urgent' : '') }, pin);
+  el('rect', { x: -W / 2 + 1, y: -H / 2 + 3, width: W, height: H, rx: Math.min(W, H) / 2, fill: 'rgba(0,0,0,.35)' }, in_); // bóng giả (thay drop-shadow)
   el('rect', { x: -W / 2, y: -H / 2, width: W, height: H, rx: Math.min(W, H) / 2, fill: left <= 1 ? '#e8323c' : '#8f1d26', stroke: '#ffd23f', 'stroke-width': 2.5 }, in_);
   // mặt người cho vay trong vòng tròn màu của họ
   const fx = tall ? 0 : -W / 2 + R + 1, fy = tall ? -H / 2 + R + 1 : 0;
