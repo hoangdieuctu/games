@@ -1224,10 +1224,13 @@ const invested = (G, i) => (SQ[i].t === 'tour' ? SQ[i].price : cumCost(i, 0, G.p
 // mua lại đúng bằng số vốn chủ đã bỏ ra; Nhà Đầu Tư (người mua s) chỉ trả INVESTOR_RATE
 const takeoverPrice = (G, i, s) => (s !== undefined && s >= 0 && hasSkill(G, s, 'investor') ? r10(invested(G, i) * INVESTOR_RATE) : invested(G, i));
 const sellValue = (G, i) => invested(G, i) / 2;
-// thế chấp Biểu tượng cho người chơi khác (bật khi tạo ván: G.mortOn). props[i].mort = { by: người cho vay (-1 = ngân hàng), amt: tiền vay, due: vòng hết hạn }
-const MORT_RATE = 0.5, MORT_INT = 0.2, MORT_ROUNDS = 5, MORT_WAIT = 20000, MORT_SELL = 0.5, MORT_KEEP = 400;
+// thế chấp Biểu tượng cho người chơi khác (bật khi tạo ván: G.mortOn). props[i].mort = { by: người cho vay (-1 = ngân hàng), amt: tiền vay, from: vòng vay, due: vòng hết hạn }
+const MORT_RATE = 0.5, MORT_INT = 0.05, MORT_ROUNDS = 5, MORT_WAIT = 20000, MORT_SELL = 0.5, MORT_KEEP = 400;
 const mortAmt = (G, i) => r10(invested(G, i) * MORT_RATE); // nhận ngay 50% vốn đã đầu tư
-const mortBack = m => r10(m.amt * (1 + MORT_INT)); // chuộc lại: gốc + lãi
+// lãi bắt đầu 5%, mỗi vòng trôi qua tăng thêm 5% (vòng cuối 25%) — chuộc sớm thì đỡ tốn
+const mortRate = (m, round) => MORT_INT * (1 + Math.max(0, Math.min(MORT_ROUNDS - 1, round - (m.from != null ? m.from : m.due - MORT_ROUNDS))));
+const mortBack = (m, round) => r10(m.amt * (1 + mortRate(m, round))); // chuộc lại: gốc + lãi
+const mortPct = x => Math.round(x * 100) + '%';
 const mortSellAmt = m => r10(m.amt * MORT_SELL); // người cho vay bán khoản nợ cho ngân hàng
 const loansOf = (G, s) => CITIES.filter(i => G.props[i].mort && G.props[i].mort.by === s); // các khoản s đang cho vay
 const canMortgage = (G, s, i) => !!G.mortOn && SQ[i].t === 'city' && G.props[i].owner === s && G.props[i].lv === 5 && !G.props[i].mort;
@@ -1377,7 +1380,7 @@ function botMortPick(G, s) {
 // máy chuộc lại: dư tiền, hoặc sắp hết hạn mà đủ tiền
 function botRedeemPick(G, s) {
   const P = G.pl[s];
-  for (const i of CITIES) { const m = G.props[i].mort; if (!m || G.props[i].owner !== s) continue; const back = mortBack(m); if (P.cash >= back + 600 || (m.due - G.round <= 1 && P.cash >= back)) return i; }
+  for (const i of CITIES) { const m = G.props[i].mort; if (!m || G.props[i].owner !== s) continue; const back = mortBack(m, G.round); if (P.cash >= back + 600 || (m.due - G.round <= 1 && P.cash >= back)) return i; }
   return -1;
 }
 function botParity(G, s) {
@@ -1432,7 +1435,7 @@ const EV_MODES = [{ key: 'on', label: '📢 Bật', hint: `Đầu các vòng ${E
 const evHint = k => (EV_MODES.find(x => x.key === k) || EV_MODES[0]).hint;
 // thế chấp Biểu tượng: bật / tắt khi tạo ván (G.mortOn)
 let mortMode = store.get('typhu.mort', 'off');
-const MORT_MODES = [{ key: 'on', label: '🔒 Bật', hint: `Thiếu tiền có thể thế chấp Biểu tượng cho người chơi khác: nhận ngay ${MORT_RATE * 100}% vốn đã xây, chuộc lại gốc + ${MORT_INT * 100}% lãi trong ${MORT_ROUNDS} vòng. Ai đủ tiền đều được mời, người đồng ý trước là người cho vay. Quá hạn thì Biểu tượng thuộc về người cho vay.` }, { key: 'off', label: 'Tắt', hint: 'Chơi như thường, không có thế chấp.' }];
+const MORT_MODES = [{ key: 'on', label: '🔒 Bật', hint: `Thiếu tiền có thể thế chấp Biểu tượng cho người chơi khác: nhận ngay ${MORT_RATE * 100}% vốn đã xây, chuộc lại trong ${MORT_ROUNDS} vòng, lãi bắt đầu ${MORT_INT * 100}% và mỗi vòng tăng thêm ${MORT_INT * 100}% — chuộc càng sớm càng rẻ. Ai đủ tiền đều được mời, người đồng ý trước là người cho vay. Quá hạn thì Biểu tượng thuộc về người cho vay.` }, { key: 'off', label: 'Tắt', hint: 'Chơi như thường, không có thế chấp.' }];
 const mortHint = k => (MORT_MODES.find(x => x.key === k) || MORT_MODES[1]).hint;
 // chơi online: chủ phòng cho mỗi người tự chọn nhân vật, hoặc chia ngẫu nhiên (G.charRand) — vào ván mới biết mình là ai
 let charMode = store.get('typhu.charmode', 'pick');
@@ -2151,7 +2154,7 @@ function doLend(v, id) {
   const O = G && G.phase === 'play' && G.offer;
   if (!O || O.id !== id || v === O.s || !G.seats[v] || G.pl[v].out || G.pl[v].cash < O.amt || !canMortgage(G, O.s, O.i)) return;
   G.pl[v].cash -= O.amt; G.pl[O.s].cash += O.amt;
-  G.props[O.i].mort = { by: v, amt: O.amt, due: G.round + MORT_ROUNDS };
+  G.props[O.i].mort = { by: v, amt: O.amt, from: G.round, due: G.round + MORT_ROUNDS };
   G.offer = null;
   commit({ type: 'turn', s: O.s, steps: [{ k: 'loan', s: O.s, to: v, i: O.i, amt: O.amt }] });
 }
@@ -2167,7 +2170,7 @@ function doRedeem(s, i) {
   if (!okTurn(s, ['roll', 'end']) || !PROPS.includes(i)) return;
   const p = G.props[i], m = p.mort;
   if (!m || p.owner !== s) return;
-  const amt = mortBack(m);
+  const amt = mortBack(m, G.round);
   if (G.pl[s].cash < amt) return;
   G.pl[s].cash -= amt; if (m.by >= 0) G.pl[m.by].cash += amt;
   delete p.mort;
@@ -4756,7 +4759,7 @@ function stepText(st) {
     case 'luck': return `🍀 ${w} may mắn được nhân đôi tiền khởi đầu (+${fmt(st.amt)})!`;
     case 'gift': return `🎁 ${w} tặng ${other(st.to)} ${fmt(st.amt)}`;
     case 'loanAsk': return `🔒 ${w} muốn thế chấp ${nm(st.i)} lấy ${fmt(st.amt)} — ai cho vay?`;
-    case 'loan': return `🤝 ${cap(other(st.to))} cho ${w === 'Bạn' ? 'bạn' : w} vay ${fmt(st.amt)}, thế chấp ${nm(st.i)} — chuộc lại ${fmt(mortBack(st))} trong ${MORT_ROUNDS} vòng`;
+    case 'loan': return `🤝 ${cap(other(st.to))} cho ${w === 'Bạn' ? 'bạn' : w} vay ${fmt(st.amt)}, thế chấp ${nm(st.i)} — chuộc trong ${MORT_ROUNDS} vòng, lãi ${mortPct(MORT_INT)} rồi mỗi vòng +${mortPct(MORT_INT)}`;
     case 'loanNone': return st.why === 'cancel' ? `${w} thôi không thế chấp ${nm(st.i)}` : `Không ai cho ${w === 'Bạn' ? 'bạn' : w} vay — ${nm(st.i)} không thế chấp được`;
     case 'redeem': return `🔓 ${w} chuộc lại ${nm(st.i)}, trả ${fmt(st.amt)} cho ${st.to >= 0 ? other(st.to) : 'ngân hàng'}`;
     case 'loanSell': return `📜 ${w} bán khoản cho vay ở ${nm(st.i)} cho ngân hàng, nhận ${fmt(st.amt)}`;
@@ -4882,7 +4885,7 @@ function renderLoan() {
   loanShown = O.id; box.innerHTML = ''; box.hidden = false;
   const t = document.createElement('div');
   t.textContent = `🔒 ${who(O.s)} muốn thế chấp 🗼 ${SQ[O.i].name} để vay ${fmt(O.amt)}`;
-  const sm = document.createElement('small'); sm.textContent = `Chuộc lại ${fmt(r10(O.amt * (1 + MORT_INT)))} trong ${MORT_ROUNDS} vòng · không chuộc thì Biểu tượng thuộc về người cho vay · ai đồng ý trước thì được`; t.appendChild(sm);
+  const sm = document.createElement('small'); sm.textContent = `Chuộc trong ${MORT_ROUNDS} vòng: lãi ${mortPct(MORT_INT)} (${fmt(r10(O.amt * (1 + MORT_INT)))}), mỗi vòng tăng thêm ${mortPct(MORT_INT)} · không chuộc thì Biểu tượng thuộc về người cho vay · ai đồng ý trước thì được`; t.appendChild(sm);
   box.appendChild(t);
   const row = document.createElement('div'); row.className = 'row';
   for (const v of mine) row.appendChild(btn(`🤝 ${mine.length > 1 || !net.on && G.seats.filter(x => x && x.type === 'human').length > 1 ? who(v) + ' cho vay' : 'Cho vay'} ${fmt(O.amt)}`, 'primary', () => { lendAct(v, O.id); }));
@@ -5276,7 +5279,7 @@ function renderProp() {
     if (effectOn(G, i, 'plague')) flags.insertAdjacentHTML('beforeend', '<span class="bad">☣️ dịch bệnh · không thu phí</span>');
     if (effectOn(G, i, 'blackout')) flags.insertAdjacentHTML('beforeend', '<span class="bad">🔌 mất điện · phí còn nửa</span>');
     if (p.lv === 5) flags.insertAdjacentHTML('beforeend', '<span>🗼 Biểu tượng · không bị mua lại, ép bán, phá cấp hay đổi</span>');
-    if (p.mort) { const sp = document.createElement('span'); sp.className = 'bad'; sp.textContent = `🔒 đang thế chấp cho ${p.mort.by >= 0 ? who(p.mort.by) : 'ngân hàng'} · chuộc lại ${fmt(mortBack(p.mort))} · còn ${Math.max(0, p.mort.due - G.round)} vòng`; flags.appendChild(sp); }
+    if (p.mort) { const sp = document.createElement('span'); sp.className = 'bad'; sp.textContent = `🔒 đang thế chấp cho ${p.mort.by >= 0 ? who(p.mort.by) : 'ngân hàng'} · chuộc lại ${fmt(mortBack(p.mort, G.round))} (lãi ${mortPct(mortRate(p.mort, G.round))}${p.mort.due - G.round > 1 ? ', vòng sau ' + mortPct(mortRate(p.mort, G.round + 1)) : ''}) · còn ${Math.max(0, p.mort.due - G.round)} vòng`; flags.appendChild(sp); }
   }
   if (flags.children.length) panel.appendChild(flags);
   const tb = document.createElement('table'); tb.className = 'rent-table lv-table';
@@ -5296,8 +5299,8 @@ function renderProp() {
   const s = G.turn;
   if (G.phase === 'play' && canAct(s) && !busy() && !pending && !G.offer) {
     const acts = document.createElement('div'); acts.className = 'prop-actions';
-    if (canMortgage(G, s, i) && ['roll', 'end', 'debt'].includes(G.step)) { const a = mortAmt(G, i); acts.appendChild(btn(`🔒 Thế chấp · +${fmt(a)}`, '', () => { $('propSheet').hidden = true; act('loanAsk', { i }); }, !lendersFor(G, s, a).length, lendersFor(G, s, a).length ? `chuộc ${fmt(r10(a * (1 + MORT_INT)))} trong ${MORT_ROUNDS} vòng` : 'không ai đủ tiền cho vay')); }
-    if (p.mort && p.owner === s && ['roll', 'end'].includes(G.step)) acts.appendChild(btn(`🔓 Chuộc lại · −${fmt(mortBack(p.mort))}`, 'primary', () => { $('propSheet').hidden = true; act('redeem', { i }); }, G.pl[s].cash < mortBack(p.mort)));
+    if (canMortgage(G, s, i) && ['roll', 'end', 'debt'].includes(G.step)) { const a = mortAmt(G, i); acts.appendChild(btn(`🔒 Thế chấp · +${fmt(a)}`, '', () => { $('propSheet').hidden = true; act('loanAsk', { i }); }, !lendersFor(G, s, a).length, lendersFor(G, s, a).length ? `lãi ${mortPct(MORT_INT)}, mỗi vòng +${mortPct(MORT_INT)} · ${MORT_ROUNDS} vòng` : 'không ai đủ tiền cho vay')); }
+    if (p.mort && p.owner === s && ['roll', 'end'].includes(G.step)) acts.appendChild(btn(`🔓 Chuộc lại · −${fmt(mortBack(p.mort, G.round))}`, 'primary', () => { $('propSheet').hidden = true; act('redeem', { i }); }, G.pl[s].cash < mortBack(p.mort, G.round), `lãi ${mortPct(mortRate(p.mort, G.round))}${p.mort.due - G.round > 1 ? ' · vòng sau ' + mortPct(mortRate(p.mort, G.round + 1)) : ''}`));
     if (p.mort && p.mort.by === s && G.step === 'debt') acts.appendChild(btn(`📜 Bán khoản nợ · +${fmt(mortSellAmt(p.mort))}`, 'warn', () => { $('propSheet').hidden = true; act('loanSell', { i }); }));
     if (acts.children.length) panel.appendChild(acts);
   }
