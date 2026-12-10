@@ -582,6 +582,21 @@ button:disabled { opacity: .4; cursor: default; }
 .mort-badge.urgent { animation: mortpulse .9s ease-in-out 3; transform-box: fill-box; transform-origin: center; }
 @keyframes mortpulse { 50% { transform: scale(1.18); } }
 .mort-num { text-anchor: middle; dominant-baseline: central; pointer-events: none; font: 900 15px 'Baloo 2', system-ui, sans-serif; fill: #fff; }
+/* phiên đấu giá Biểu tượng: ai cũng thấy, ghế không phải người bán thì trả giá */
+.auc-box { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); z-index: 40; width: min(94vw, 440px); background: rgba(16,32,58,.96); color: #fff; border: 2px solid #ffd23f; border-radius: 16px; padding: 12px 14px 10px; box-shadow: 0 10px 30px rgba(0,0,0,.45); text-align: center; font-weight: 700; font-size: 14.5px; line-height: 1.35; }
+.auc-box[hidden] { display: none; }
+.auc-box small { display: block; font-weight: 600; opacity: .8; font-size: 12.5px; margin-top: 3px; }
+.auc-box .lead { margin-top: 8px; font-size: 16px; color: #ffd23f; }
+.auc-box .lead.me { color: #7ee2a0; }
+.auc-box .row { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+.auc-box button { min-height: 36px; padding: 3px 12px; border-radius: 999px; font-weight: 800; font-size: 14px; border: 2px solid rgba(255,255,255,.25); background: #e2e8f0; color: #1e293b; cursor: pointer; }
+.auc-box button small { margin-top: 0; font-size: 11.5px; opacity: .75; }
+.auc-box button.on { background: #ffd23f; border-color: #fff; }
+.auc-box button.primary { background: linear-gradient(180deg, #4fc46f, #2e9d4f); color: #fff; border-color: #a8f0bb; }
+.auc-box input { width: 130px; min-height: 36px; border-radius: 999px; border: 2px solid rgba(255,255,255,.35); padding: 3px 12px; font: inherit; font-weight: 800; text-align: center; }
+.auc-box .note { margin-top: 6px; font-size: 12.5px; opacity: .85; }
+.auc-box .sec { margin-top: 8px; font-size: 13px; }
+.auc-box .bar { height: 4px; background: #ffd23f; border-radius: 2px; margin-top: 4px; transform-origin: left; }
 .gold-ico { text-anchor: middle; dominant-baseline: central; pointer-events: none; font-size: 12px; }
 /* ── đủ nhóm màu: quầng thở và vệt sáng chạy quanh viền ── */
 .mono { pointer-events: none; }
@@ -746,6 +761,7 @@ html.is-phone body{overflow:hidden}
   </div>
 </main>
 <div class="actions" id="actions"></div>
+<div class="auc-box" id="aucBox" hidden></div>
 
 <nav class="dock">
   <button id="bBack" class="primary" hidden>✋ Tôi quay lại rồi</button>
@@ -776,6 +792,9 @@ html.is-phone body{overflow:hidden}
     <div class="label">Thế chấp Biểu tượng</div>
     <div class="seg" id="suMort"></div>
     <p class="rule" id="suMortHint"></p>
+    <div class="label">Đấu giá Biểu tượng</div>
+    <div class="seg" id="suAuc"></div>
+    <p class="rule" id="suAucHint"></p>
     <button class="go" id="bStart">Bắt đầu</button>
     <p class="rule center">"Người" là một người khác ngồi chơi chung máy này. Muốn chơi với bạn ở xa thì bấm 🌐 Chơi online.</p>
   </div>
@@ -818,6 +837,8 @@ html.is-phone body{overflow:hidden}
       <div class="seg" id="lbEv"></div>
       <div class="label">Thế chấp Biểu tượng</div>
       <div class="seg" id="lbMort"></div>
+      <div class="label">Đấu giá Biểu tượng</div>
+      <div class="seg" id="lbAuc"></div>
       <div class="label">Nhân vật</div>
       <div class="seg" id="lbCharMode"></div>
       <label class="check"><input type="checkbox" id="lbFill"> Cho máy chơi các ghế còn trống</label>
@@ -1248,6 +1269,12 @@ const mortAmt = (G, i) => r10(invested(G, i) * MORT_RATE); // nhận ngay 50% v�
 const mortRate = (m, round) => MORT_INT * (1 + Math.max(0, Math.min(MORT_ROUNDS - 1, round - (m.from != null ? m.from : m.due - MORT_ROUNDS))));
 const mortBack = (m, round) => r10(m.amt * (1 + mortRate(m, round))); // chuộc lại: gốc + lãi
 const mortPct = x => Math.round(x * 100) + '%';
+// đấu giá Biểu tượng (bật khi tạo ván: G.aucOn): giá sàn AUC_FLOOR vốn đã xây, không giới hạn giá cao nhất; AUC_MS sau ai trả cao nhất thì được,
+// không ai trả thì ngân hàng mua đúng giá sàn. G.auc = { id, s: người bán, i, val: vốn đã xây, floor, bid: giá đang dẫn, by: người dẫn (-1 = chưa ai), left: ms còn lại lúc gửi }
+const AUC_FLOOR = 0.8, AUC_MS = 15000, AUC_PCTS = [80, 90, 100, 110, 125, 150];
+const aucFloor = (G, i) => r10(invested(G, i) * AUC_FLOOR);
+const canAuction = (G, s, i) => !!G.aucOn && SQ[i].t === 'city' && G.props[i].owner === s && G.props[i].lv === 5 && !G.props[i].mort;
+const aucMin = A => (A.by >= 0 ? A.bid + 10 : A.floor); // giá thấp nhất được trả lúc này
 const canMortgage = (G, s, i) => !!G.mortOn && SQ[i].t === 'city' && G.props[i].owner === s && G.props[i].lv === 5 && !G.props[i].mort;
 // điểm du lịch càng xa ô Bắt Đầu càng đắt, phí tham quan càng cao
 const tourPrice = (G, s, i) => r10(SQ[i].price * (hasSkill(G, s, 'tourist') ? 1 - TOURIST_OFF : 1) * (evOn(G, 'stimulus') ? 0.7 : 1));
@@ -1388,6 +1415,8 @@ function botMortPick(G, s) {
   const ok = CITIES.filter(i => canMortgage(G, s, i));
   return ok.length ? ok.reduce((a, b) => (invested(G, b) < invested(G, a) ? b : a)) : -1;
 }
+// máy trả giá: mỗi phiên tự định mức tối đa quanh vốn đã xây (sắp đủ Biểu tượng để thắng thì chịu trả cao hơn), luôn chừa ít tiền mặt
+const botAucMax = (G, v, A) => Math.min(G.pl[v].cash - 300, r10(A.val * (0.85 + Math.random() * 0.4) * (landmarks(G, v) >= LANDMARK_WIN - 1 ? 1.5 : 1)));
 // máy chuộc lại: dư tiền, hoặc sắp hết hạn mà đủ tiền
 function botRedeemPick(G, s) {
   const P = G.pl[s];
@@ -1447,6 +1476,10 @@ const evHint = k => (EV_MODES.find(x => x.key === k) || EV_MODES[0]).hint;
 // thế chấp Biểu tượng: bật / tắt khi tạo ván (G.mortOn)
 let mortMode = store.get('typhu6.mort', 'off');
 const MORT_MODES = [{ key: 'on', label: '🔒 Bật', hint: `Thiếu tiền có thể thế chấp Biểu tượng cho ngân hàng: nhận ngay ${MORT_RATE * 100}% vốn đã xây, chuộc lại trong ${MORT_ROUNDS} vòng, lãi bắt đầu ${MORT_INT * 100}% và mỗi vòng tăng thêm ${MORT_INT * 100}% — chuộc càng sớm càng rẻ. Quá hạn thì ngân hàng thu lại Biểu tượng (thành đất trống).` }, { key: 'off', label: 'Tắt', hint: 'Chơi như thường, không có thế chấp.' }];
+// đấu giá Biểu tượng: bật / tắt khi tạo ván (G.aucOn)
+let aucMode = store.get('typhu6.auc', 'off');
+const AUC_MODES = [{ key: 'on', label: '🔨 Bật', hint: `Trong lượt mình có thể đem Biểu tượng (không đang thế chấp) ra đấu giá: giá sàn ${AUC_FLOOR * 100}% vốn đã xây, không giới hạn giá cao nhất. Sau ${AUC_MS / 1000} giây ai trả cao nhất thì được; không ai trả thì ngân hàng mua đúng giá sàn.` }, { key: 'off', label: 'Tắt', hint: 'Chơi như thường, không có đấu giá.' }];
+const aucHint = k => (AUC_MODES.find(x => x.key === k) || AUC_MODES[1]).hint;
 const mortHint = k => (MORT_MODES.find(x => x.key === k) || MORT_MODES[1]).hint;
 // chơi online: chủ phòng cho mỗi người tự chọn nhân vật, hoặc chia ngẫu nhiên (G.charRand) — vào ván mới biết mình là ai
 let charMode = store.get('typhu6.charmode', 'pick');
@@ -1465,7 +1498,7 @@ function freshGame(seats, maxRound, cash = 'luck') {
   const G = { phase: 'play', lift: -1, seats, pl: seats.map((x, s) => ({ pos: 0, cash: START_CASH, jail: 0, bus: false, laps: 0, rolls: 0, hold: freshHold(), out: false, char: chars[s] })),
     props: freshProps(), turn: 0, dice: 0, doubles: 0, again: false, step: 'roll', visit: null, pick: null, debt: null, spy: null,
     gold: shuffled(CITIES.length).slice(0, GOLD_N).map(k => CITIES[k]), deck: shuffled(CARDS.length), deckPos: 0, turnNo: 0, pot: 0,
-    round: 1, maxRound: maxRound || 0, winner: null, winHow: null, seq: 0, noEv: evMode === 'off', mortOn: mortMode === 'on', ev: null, evLast: null };
+    round: 1, maxRound: maxRound || 0, winner: null, winHow: null, seq: 0, noEv: evMode === 'off', mortOn: mortMode === 'on', aucOn: aucMode === 'on', ev: null, evLast: null };
   for (let s = 0; s < NS; s++) {
     if (!seats[s]) continue;
     const P = G.pl[s];
@@ -1502,7 +1535,7 @@ function canControl(s) {
   if (!G || !G.seats[s] || G.pl[s].out || seatAuto(s)) return false;
   return net.on ? s === net.seat : G.seats[s].type === 'human';
 }
-const canAct = s => !!G && G.phase === 'play' && G.turn === s && canControl(s);
+const canAct = s => !!G && G.phase === 'play' && G.turn === s && !G.auc && canControl(s); // đang đấu giá thì chờ
 function who(s) {
   if (s === mySeat()) return 'Bạn';
   if (!net.on && G.seats[s] && G.seats[s].me) return G.seats[s].name || 'Bạn';
@@ -1510,7 +1543,7 @@ function who(s) {
 }
 
 // ── hành động (chỉ bộ điều khiển chạy) ──
-const okTurn = (s, steps) => G && G.phase === 'play' && G.turn === s && steps.includes(G.step);
+const okTurn = (s, steps) => G && G.phase === 'play' && G.turn === s && !G.auc && steps.includes(G.step);
 const jailFee = s => (hasSkill(G, s, 'tourist') || evOn(G, 'amnesty') ? 0 : JAIL_FEE);
 const busFee = s => (hasSkill(G, s, 'tourist') ? 0 : BUS_FEE);
 const casinoX = x => x * (evOn(G, 'casino') ? 2 : 1); // Đêm Hội Sòng Bài: tiền trả thưởng gấp đôi
@@ -2165,6 +2198,56 @@ function doMortgage(s, i) {
   G.props[i].mort = { amt, from: G.round, due: G.round + MORT_ROUNDS };
   commit({ type: 'turn', s, steps: [{ k: 'loan', s, i, amt }] });
 }
+// đem Biểu tượng i ra đấu giá: mọi người (trừ người bán) trả giá trong AUC_MS, không cần tới lượt
+function doAuction(s, i) {
+  if (!okTurn(s, ['roll', 'end', 'debt']) || !PROPS.includes(i) || !canAuction(G, s, i)) return;
+  G.aucN = (G.aucN || 0) + 1;
+  const floor = aucFloor(G, i);
+  G.auc = { id: G.aucN, s, i, val: invested(G, i), floor, bid: 0, by: -1, left: AUC_MS };
+  commit({ type: 'turn', s, steps: [{ k: 'aucStart', s, i, amt: floor }] });
+}
+// v trả giá amt: ít nhất giá sàn, cao hơn giá đang dẫn, không quá tiền mặt đang có
+function doBid(v, id, amt) {
+  const A = G && G.phase === 'play' && G.auc;
+  if (!A || A.id !== id || v === A.s || !G.seats[v] || G.pl[v].out || !Number.isInteger(amt) || amt < aucMin(A) || amt > G.pl[v].cash) return;
+  A.bid = amt; A.by = v; A.left = aucFor === id ? Math.max(0, aucEnd - Date.now()) : AUC_MS;
+  commit({ type: 'turn', s: A.s, steps: [{ k: 'bid', s: v, i: A.i, amt }] });
+}
+// hết giờ: người dẫn giá trả tiền cho người bán và nhận Biểu tượng; không ai trả (hay không còn đủ tiền) thì ngân hàng mua giá sàn
+function doAucEnd(id) {
+  const A = G && G.phase === 'play' && G.auc;
+  if (!A || A.id !== id) return;
+  G.auc = null;
+  const p = G.props[A.i], steps = [];
+  if (p.owner === A.s && p.lv === 5 && !p.mort) {
+    if (A.by >= 0 && !G.pl[A.by].out && G.pl[A.by].cash >= A.bid) {
+      G.pl[A.by].cash -= A.bid; G.pl[A.s].cash += A.bid; p.owner = A.by;
+      steps.push({ k: 'aucWin', s: A.s, to: A.by, i: A.i, amt: A.bid });
+      checkMonopoly(steps); // người mua có thể vừa đủ Biểu tượng / nhóm màu để thắng
+    } else {
+      G.pl[A.s].cash += A.floor; resetProp(A.i);
+      steps.push({ k: 'aucBank', s: A.s, i: A.i, amt: A.floor });
+    }
+  }
+  commit({ type: 'turn', s: A.s, steps, won: G.phase === 'over' });
+}
+// chủ phòng: hẹn giờ kết thúc phiên đấu giá (ván lưu / chủ phòng tải lại thì tính lại từ đầu), máy và ghế đang được máy đánh thay trả giá
+let aucT = 0, aucBotT = [], aucFor = 0, aucEnd = 0, aucKey = '', aucMax = {};
+function aucTick() {
+  const A = isController() && G && G.phase === 'play' ? G.auc : null;
+  if (!A) { clearTimeout(aucT); aucBotT.forEach(clearTimeout); aucBotT = []; aucFor = 0; aucKey = ''; return; }
+  if (aucFor !== A.id) { clearTimeout(aucT); aucFor = A.id; aucMax = {}; aucEnd = Date.now() + AUC_MS; aucT = setTimeout(() => doAucEnd(A.id), AUC_MS + 300); }
+  const key = A.id + ':' + A.by + ':' + A.bid;
+  if (aucKey === key) return;
+  aucKey = key; aucBotT.forEach(clearTimeout); aucBotT = [];
+  const raise = Math.max(10, r10(A.val * 0.05)), amt = A.by >= 0 ? Math.max(aucMin(A), A.bid + raise) : A.floor;
+  for (const v of active(G)) {
+    if (v === A.s || v === A.by || !seatAuto(v)) continue;
+    if (!(v in aucMax)) aucMax[v] = botAucMax(G, v, A);
+    if (amt > aucMax[v] || Math.random() < 0.25) continue;
+    aucBotT.push(setTimeout(() => doBid(v, A.id, amt), 1500 + Math.random() * 4500));
+  }
+}
 // chuộc lại Biểu tượng: trả gốc + lãi cho ngân hàng
 function doRedeem(s, i) {
   if (!okTurn(s, ['roll', 'end']) || !PROPS.includes(i)) return;
@@ -2269,6 +2352,7 @@ function safeShow(ng, ev) {
 let driveT = 0, afkT = 0;
 function drive(ev) {
   clearTimeout(driveT); clearTimeout(afkT);
+  aucTick();
   if (!isController() || !G || G.phase !== 'play') return;
   const s = G.turn;
   if (seatAuto(s)) { driveT = setTimeout(() => botAct(s), animMs(ev) + 850); return; }
@@ -2320,7 +2404,7 @@ function comeBack() {
   doBack(s);
 }
 function botAct(s) {
-  if (!G || G.phase !== 'play' || G.turn !== s || !seatAuto(s)) return;
+  if (!G || G.phase !== 'play' || G.turn !== s || !seatAuto(s) || G.auc) return; // đang đấu giá thì chờ
   const P = G.pl[s];
   switch (G.step) {
     case 'jail':
@@ -2348,6 +2432,7 @@ function botAct(s) {
       // thử thế chấp Biểu tượng một lần cho mỗi khoản nợ, rồi mới bán đất
       if (!G.debt.asked) { const m = botMortPick(G, s); if (m >= 0) { G.debt.asked = true; return doMortgage(s, m); } }
       const i = botSellPick(G, s);
+      if (i >= 0 && canAuction(G, s, i)) return doAuction(s, i); // sắp phải bán Biểu tượng: đấu giá được ít nhất giá sàn, hơn bán cho ngân hàng
       return i >= 0 ? doSell(s, i) : doBankrupt(s);
     }
     case 'end': return doEnd(s);
@@ -2379,8 +2464,16 @@ function act(kind, data) {
     case 'jailpay': return doJailPay(s);
     case 'jailcard': return doJailCard(s);
     case 'mortgage': return doMortgage(s, data.i);
+    case 'auction': return doAuction(s, data.i);
     case 'redeem': return doRedeem(s, data.i);
   }
+}
+// trả giá (ghế v trên máy này, không cần tới lượt)
+function bidAct(v, amt) {
+  const A = G && G.phase === 'play' && G.auc;
+  if (!A || pending) return;
+  if (net.on && !net.host) { sendIntent({ t: 'bid', id: A.id, amt }); return; }
+  doBid(v, A.id, amt);
 }
 // ghế "của mình" trên máy này: online là ghế được chia; chơi chung máy thì người đang tới lượt (nếu là người), không thì ghế chủ máy
 function localMe() {
@@ -3888,6 +3981,8 @@ function moneyDelta(st) {
     case 'luck': case 'homePay': case 'interest': case 'pot': case 'bonus': case 'evGift': out.push([s, st.amt]); break;
     case 'gift': out.push([s, -st.amt], [st.to, st.amt]); break;
     case 'loan': out.push([s, st.amt]); break;
+    case 'aucWin': out.push([s, st.amt], [st.to, -st.amt]); break;
+    case 'aucBank': out.push([s, st.amt]); break;
     case 'redeem': out.push([s, -st.amt]); break;
     case 'collect': case 'scoop': case 'taxCut': case 'news': out.push([s, st.amt]); break;
     case 'premium': out.push([s, st.amt]); for (const [v, a] of st.from) out.push([v, -a]); break;
@@ -3906,7 +4001,7 @@ function applyMoney(st) {
 // tới bước nào thì hiện thay đổi của bước đó: đất về trạng thái mới, thẻ / Côn Đảo / vé xe cộng trừ dần
 function revealStep(st) {
   const sq = { build: [st.i], buyTour: [st.i], takeover: [st.i], hack: [st.i], tourUp: [st.i], plague: [st.i], blackout: [st.i],
-    destroy: [st.i], forceSell: [st.i], sell: [st.i], festival: [st.i, ...(st.prev || [])], swap: [st.mine, st.theirs], scoop: [st.i], loan: [st.i], redeem: [st.i], foreclose: [st.i] }[st.k];
+    destroy: [st.i], forceSell: [st.i], sell: [st.i], festival: [st.i, ...(st.prev || [])], swap: [st.mine, st.theirs], scoop: [st.i], loan: [st.i], redeem: [st.i], foreclose: [st.i], aucWin: [st.i], aucBank: [st.i] }[st.k];
   if (sq) for (const i of sq) delete viewProps[i];
   if (st.k === 'cure' && viewProps[st.i]) { viewProps[st.i].plague = 0; viewProps[st.i].blackout = 0; }
   if (st.k === 'lift') viewLift = null;
@@ -3937,6 +4032,7 @@ function revealStep(st) {
 const busy = () => animating;
 function show(ng, ev) {
   G = ng; pending = false;
+  aucSync();
   const base = shownSnap; shownSnap = snapOf(ng);
   const tok = ++animTok;
   animating = false;
@@ -4401,6 +4497,7 @@ function stepMs(st) {
     case 'won': case 'timeup': return 900;
     case 'event': return EV_MS; case 'evEnd': return 700; case 'evGift': return 350;
     case 'chars': return 2600; case 'luck': return 1100; case 'pot': return 1300; case 'gift': return st.quick ? 550 : 1000;
+    case 'aucStart': return 900; case 'bid': return 350; case 'aucWin': return 1300; case 'aucBank': return 1100;
     case 'loan': return 1200; case 'redeem': return 1100; case 'foreclose': return 1400;
     case 'bday': case 'treat': return 900;
     case 'collect': return 900; case 'flyTicket': return 700; case 'flyGo': return 400; case 'arrest': return 1100; case 'pull': return 1500; case 'scoop': return 1100;
@@ -4515,6 +4612,10 @@ async function animateStep(st, tok) {
     case 'interest': { const [x, y] = tokenPt(s); floatText(x, y - 24, `🏦 lãi${st.ev ? ' sự kiện' : ''} +${fmt(st.amt)}`, '#2e9d4f', 1000, 20); cardMoney(s, st.amt); playCoin(true); await sleep(ms); return; }
     case 'homePay': { const [x, y] = centerOf(st.i); floatText(x, y - 20, `🔑 +${fmt(st.amt)}`, '#2e9d4f', 1000, 20); flashSquare(st.i, '#2e9d4f'); cardMoney(s, st.amt); playCoin(true); await sleep(ms); return; }
     case 'loan': { const [x, y] = bandPt(st.i); floatText(x, y - 16, `🤝 +${fmt(st.amt)}`, '#2e9d4f', 1300, 21); flashSquare(st.i, '#2e9d4f'); playCoin(true); await sleep(ms); return; }
+    case 'aucStart': { const [x, y] = bandPt(st.i); floatText(x, y - 16, `🔨 ${fmt(st.amt)}+`, '#b45309', 900, 20); flashSquare(st.i, '#ffd23f'); playPop(); await sleep(ms); return; }
+    case 'bid': { const [x, y] = bandPt(st.i); floatText(x, y - 16, `💰 ${fmt(st.amt)}`, colorOf(s), 600, 18); playPop(); await sleep(ms); return; }
+    case 'aucWin': { const [x, y] = bandPt(st.i); pow(x, y - 30, '🔨 CHỐT!', colorOf(st.to)); flashSquare(st.i, colorOf(st.to)); playCoin(true); await sleep(ms); return; }
+    case 'aucBank': { const [x, y] = bandPt(st.i); floatText(x, y - 16, `🏦 +${fmt(st.amt)}`, '#2e9d4f', 1100, 20); flashSquare(st.i, '#64748b'); playCoin(true); await sleep(ms); return; }
     case 'redeem': { const [x, y] = bandPt(st.i); floatText(x, y - 16, '🔓 chuộc lại', '#2e9d4f', 1200, 20); flashSquare(st.i, colorOf(s)); playCoin(true); await sleep(ms); return; }
     case 'foreclose': { const [x, y] = bandPt(st.i); pow(x, y - 30, '🔨 SIẾT NỢ!', '#e8323c'); flashSquare(st.i, '#e8323c'); playWhoosh(0.3); await sleep(ms); return; }
     case 'phoenix': {
@@ -4775,6 +4876,10 @@ function stepText(st) {
     case 'luck': return `🍀 ${w} may mắn được nhân đôi tiền khởi đầu (+${fmt(st.amt)})!`;
     case 'gift': return `🎁 ${w} tặng ${other(st.to)} ${fmt(st.amt)}`;
     case 'loan': return `🏦 Ngân hàng cho ${w === 'Bạn' ? 'bạn' : w} vay ${fmt(st.amt)}, thế chấp ${nm(st.i)} — chuộc trong ${MORT_ROUNDS} vòng, lãi ${mortPct(MORT_INT)} rồi mỗi vòng +${mortPct(MORT_INT)}`;
+    case 'aucStart': return `🔨 ${w} đem ${nm(st.i)} ra đấu giá — giá sàn ${fmt(st.amt)}, ${AUC_MS / 1000} giây`;
+    case 'bid': return `💰 ${w} trả ${fmt(st.amt)} cho ${nm(st.i)}`;
+    case 'aucWin': return `🔨 ${cap(other(st.to))} mua ${nm(st.i)} của ${w === 'Bạn' ? 'bạn' : w} giá ${fmt(st.amt)}`;
+    case 'aucBank': return `🏦 Không ai trả giá — ngân hàng mua ${nm(st.i)} của ${w === 'Bạn' ? 'bạn' : w} giá sàn ${fmt(st.amt)}`;
     case 'redeem': return `🔓 ${w} chuộc lại ${nm(st.i)}, trả ${fmt(st.amt)} cho ngân hàng`;
     case 'foreclose': return `🔨 ${w} không chuộc ${nm(st.i)} — ngân hàng thu về`;
     case 'bday': return `🎂 ${w} có sinh nhật — mọi người tặng quà!`;
@@ -4885,10 +4990,81 @@ function paint(skipTokens) {
     if (G.seats[s]) { setTokenFace(s, G.pl[s].char); setTokenColor(s); setTokenName(s); }
     if (!skipTokens) placeToken(s, G.pl[s].pos, G.pl[s].jail > 0);
   }
-  paintPicks(); renderSpy();
+  paintPicks(); renderSpy(); renderAuc();
   renderPlayers(); renderDice(); renderStatus(); renderActions(); renderButtons(); renderCenter();
   if (!$('propSheet').hidden) renderProp();
   if (!$('plSheet').hidden) renderPlayerSheet();
+}
+// phiên đấu giá: ai cũng thấy; ghế trên máy này (online: ghế mình ngồi) không phải người bán thì trả giá — chọn theo % vốn đã xây hoặc tự nhập số tiền
+let aucShown = '', aucWho = -1, aucLocalEnd = 0, aucSeenKey = '', aucTimer = 0, aucEl = null;
+// mỗi lần nhận phiên mới / giá mới: đồng hồ trên máy này tính theo thời gian còn lại chủ phòng gửi kèm
+function aucSync() {
+  const A = G && G.auc;
+  if (!A) { aucSeenKey = ''; return; }
+  const key = A.id + ':' + A.by + ':' + A.bid;
+  if (aucSeenKey !== key) { aucSeenKey = key; aucLocalEnd = Date.now() + (typeof A.left === 'number' ? A.left : AUC_MS); }
+}
+const aucBidders = A => SEATS.filter(v => v !== A.s && G.seats[v] && !G.pl[v].out && (net.on ? v === net.seat : G.seats[v].type === 'human' && !G.seats[v].afk));
+function renderAuc() {
+  const box = $('aucBox'), A = G && G.phase === 'play' ? G.auc : null;
+  if (!A) { box.hidden = true; box.innerHTML = ''; aucShown = ''; aucEl = null; clearInterval(aucTimer); aucTimer = 0; return; }
+  const bidders = aucBidders(A);
+  if (!bidders.includes(aucWho)) aucWho = bidders.length ? bidders[0] : -1;
+  const shape = A.id + ':' + aucWho + ':' + bidders.join(',');
+  if (aucShown !== shape) {
+    aucShown = shape; box.innerHTML = ''; box.hidden = false;
+    const t = document.createElement('div');
+    t.textContent = `🔨 ${who(A.s)} đấu giá 🗼 ${SQ[A.i].name}`;
+    const sm = document.createElement('small'); sm.textContent = `Vốn đã xây ${fmt(A.val)} · giá sàn ${fmt(A.floor)} · không giới hạn giá cao nhất`; t.appendChild(sm);
+    const lead = document.createElement('div'); lead.className = 'lead';
+    box.append(t, lead);
+    aucEl = { lead, pcts: [] };
+    if (aucWho >= 0) {
+      if (bidders.length > 1) { // chơi chung máy: chọn ai đang trả giá
+        const row = document.createElement('div'); row.className = 'row';
+        for (const v of bidders) row.appendChild(btn(who(v), v === aucWho ? 'on' : '', () => { aucWho = v; aucShown = ''; renderAuc(); }));
+        box.appendChild(row);
+      }
+      const row = document.createElement('div'); row.className = 'row';
+      for (const p of AUC_PCTS) { const amt = r10(A.val * p / 100), b = btn(`${p}%`, '', () => bidAct(aucWho, amt), false, fmt(amt)); b.dataset.amt = amt; aucEl.pcts.push(b); row.appendChild(b); }
+      box.appendChild(row);
+      const row2 = document.createElement('div'); row2.className = 'row';
+      const inp = document.createElement('input'); inp.type = 'number'; inp.step = '10'; inp.inputMode = 'numeric';
+      const go = btn('💰 Trả giá', 'primary', () => { const amt = aucTyped(); if (amt) { bidAct(aucWho, amt); inp.value = ''; aucUpdate(); } });
+      inp.oninput = aucUpdate; inp.onkeydown = e => { if (e.key === 'Enter' && !go.disabled) go.click(); };
+      row2.append(inp, go); box.appendChild(row2);
+      Object.assign(aucEl, { inp, go });
+    }
+    const note = document.createElement('div'); note.className = 'note'; box.appendChild(note);
+    const sec = document.createElement('div'); sec.className = 'sec';
+    const bar = document.createElement('div'); bar.className = 'bar';
+    box.append(sec, bar);
+    Object.assign(aucEl, { note, sec, bar });
+  }
+  aucUpdate();
+  if (!aucTimer) aucTimer = setInterval(aucUpdate, 200);
+}
+// số tiền đã nhập (làm tròn lên bội số 10); không hợp lệ thì 0
+function aucTyped() {
+  const A = G && G.auc, v = aucEl && aucEl.inp ? Number(aucEl.inp.value) : NaN;
+  if (!A || !(v > 0) || aucWho < 0) return 0;
+  const amt = Math.ceil(v / 10) * 10;
+  return amt >= aucMin(A) && amt <= G.pl[aucWho].cash ? amt : 0;
+}
+function aucUpdate() {
+  const A = G && G.phase === 'play' && G.auc;
+  if (!A || !aucEl) return;
+  const left = Math.max(0, aucLocalEnd - Date.now());
+  aucEl.sec.textContent = left > 0 ? `⏱ còn ${Math.ceil(left / 1000)} giây` : '⏱ hết giờ — đang chốt…';
+  aucEl.bar.style.transform = `scaleX(${left / AUC_MS})`;
+  aucEl.lead.textContent = A.by >= 0 ? `Đang dẫn: ${who(A.by)} · ${fmt(A.bid)}` : `Chưa ai trả giá · thấp nhất ${fmt(A.floor)}`;
+  aucEl.lead.classList.toggle('me', A.by >= 0 && A.by === aucWho);
+  if (aucWho < 0) { aucEl.note.textContent = A.s === localMe() ? 'Đang chờ mọi người trả giá… hết giờ không ai trả thì ngân hàng mua giá sàn' : ''; return; }
+  const min = aucMin(A), cash = G.pl[aucWho].cash;
+  for (const b of aucEl.pcts) { const amt = +b.dataset.amt; b.disabled = pending || left <= 0 || amt < min || amt > cash; }
+  aucEl.inp.placeholder = `≥ ${fmt(min)}`; aucEl.inp.min = String(min);
+  aucEl.go.disabled = pending || left <= 0 || !aucTyped();
+  aucEl.note.textContent = A.by === aucWho ? `${who(aucWho)} đang dẫn giá` : cash < min ? `Không đủ tiền để trả giá (đang có ${fmt(cash)})` : `Đang có ${fmt(cash)} · trả ít nhất ${fmt(min)}`;
 }
 // ô có thể chọn (bến xe, lễ hội, thẻ) nhấp nháy khi tới lượt mình chọn
 function paintPicks() {
@@ -5162,9 +5338,9 @@ function renderActions() {
     // dòng nhắc: thiếu bao nhiêu, trả cho ai, cách xoay tiền
     const short = G.debt.amt - P.cash;
     if (short > 0) {
-      const canLoan = CITIES.some(i => canMortgage(G, t, i));
+      const alt = [CITIES.some(i => canMortgage(G, t, i)) && 'thế chấp', CITIES.some(i => canAuction(G, t, i)) && 'đấu giá'].filter(Boolean).join(' / ');
       const h = document.createElement('div'); h.className = 'act-hint';
-      h.textContent = `💸 Thiếu ${fmt(short)} để trả ${G.debt.to >= 0 ? who(G.debt.to) : 'ngân hàng'} — bấm vào ô đang sáng để bán đất${canLoan ? ' hoặc thế chấp Biểu tượng' : ''}`;
+      h.textContent = `💸 Thiếu ${fmt(short)} để trả ${G.debt.to >= 0 ? who(G.debt.to) : 'ngân hàng'} — bấm vào ô đang sáng để bán đất${alt ? ` hoặc ${alt} Biểu tượng` : ''}`;
       box.appendChild(h);
     }
     box.appendChild(btn(`💸 Trả ${fmt(G.debt.amt)}`, 'primary', () => act('pay'), P.cash < G.debt.amt));
@@ -5177,6 +5353,7 @@ function renderActions() {
     // dòng 2: thế chấp Biểu tượng cho ngân hàng
     const loanBtns = [];
     for (const i of CITIES) if (canMortgage(G, t, i)) { const a = mortAmt(G, i); loanBtns.push(btn(`🔒 Thế chấp ${SQ[i].name}`, '', () => act('mortgage', { i }), false, `+${fmt(a)}`)); }
+    for (const i of CITIES) if (canAuction(G, t, i)) loanBtns.push(btn(`🔨 Đấu giá ${SQ[i].name}`, '', () => act('auction', { i }), false, `sàn ${fmt(aucFloor(G, i))}`));
     if (loanBtns.length) { const br = document.createElement('div'); br.className = 'act-break'; box.append(br, ...loanBtns); }
   }
 }
@@ -5288,6 +5465,7 @@ function renderProp() {
   if (G.phase === 'play' && canAct(s) && !busy() && !pending) {
     const acts = document.createElement('div'); acts.className = 'prop-actions';
     if (canMortgage(G, s, i) && ['roll', 'end', 'debt'].includes(G.step)) { const a = mortAmt(G, i); acts.appendChild(btn(`🔒 Thế chấp · +${fmt(a)}`, '', () => { $('propSheet').hidden = true; act('mortgage', { i }); }, false, `ngân hàng · lãi ${mortPct(MORT_INT)}, mỗi vòng +${mortPct(MORT_INT)} · ${MORT_ROUNDS} vòng`)); }
+    if (canAuction(G, s, i) && ['roll', 'end', 'debt'].includes(G.step)) acts.appendChild(btn(`🔨 Đấu giá · sàn ${fmt(aucFloor(G, i))}`, '', () => { $('propSheet').hidden = true; act('auction', { i }); }, false, `${AUC_MS / 1000} giây · ai trả cao nhất thì được`));
     if (p.mort && p.owner === s && ['roll', 'end'].includes(G.step)) acts.appendChild(btn(`🔓 Chuộc lại · −${fmt(mortBack(p.mort, G.round))}`, 'primary', () => { $('propSheet').hidden = true; act('redeem', { i }); }, G.pl[s].cash < mortBack(p.mort, G.round), `lãi ${mortPct(mortRate(p.mort, G.round))}${p.mort.due - G.round > 1 ? ' · vòng sau ' + mortPct(mortRate(p.mort, G.round + 1)) : ''}`));
     if (acts.children.length) panel.appendChild(acts);
   }
@@ -5768,7 +5946,7 @@ function freeChar(want, seat) {
   return CHARS.map(c => c.id).find(id => !taken.includes(id)) || 'mc';
 }
 const emoHostLast = Array(NS).fill(0), pingHostLast = Array(NS).fill(0);
-const INTENTS = ['roll', 'buy', 'buyTour', 'takeover', 'skip', 'pick', 'pickSkip', 'casino', 'spy', 'end', 'pay', 'sell', 'bankrupt', 'jailpay', 'jailcard', 'mortgage', 'redeem'];
+const INTENTS = ['roll', 'buy', 'buyTour', 'takeover', 'skip', 'pick', 'pickSkip', 'casino', 'spy', 'end', 'pay', 'sell', 'bankrupt', 'jailpay', 'jailcard', 'mortgage', 'redeem', 'auction'];
 function hostMsg(c, d) {
   if (!d || typeof d !== 'object') return;
   if (d.t === 'hello') {
@@ -5824,6 +6002,7 @@ function hostMsg(c, d) {
   }
   else if (d.t === 'back') doBack(s);
   else if (d.t === 'away') doAway(s);
+  else if (d.t === 'bid') { if (Number.isInteger(d.id) && Number.isInteger(d.amt)) doBid(s, d.id, d.amt); }
   else if (d.t === 'gift') { if (Number.isInteger(d.to) && Number.isInteger(d.amt)) doGift(s, d.to, d.amt); }
   else if (d.t === 'ping') {
     if (!Number.isInteger(d.i) || d.i < 0 || d.i >= N || Date.now() - (pingHostLast[s] || 0) < 800) return;
@@ -5840,7 +6019,7 @@ function hostMsg(c, d) {
       case 'skip': return doSkip(s); case 'pick': return doPick(s, i); case 'pickSkip': return doPickSkip(s); case 'casino': return doCasino(s, d.choice); case 'spy': return doSpy(s, d.k);
       case 'end': return doEnd(s); case 'pay': return doPayDebt(s); case 'sell': return doSell(s, i); case 'bankrupt': return doBankrupt(s);
       case 'jailpay': return doJailPay(s); case 'jailcard': return doJailCard(s);
-      case 'mortgage': return doMortgage(s, i); case 'redeem': return doRedeem(s, i);
+      case 'mortgage': return doMortgage(s, i); case 'redeem': return doRedeem(s, i); case 'auction': return doAuction(s, i);
     }
   }
 }
@@ -5867,12 +6046,12 @@ function hostStart() {
   if (seats.filter(Boolean).length < 2) return;
   if (seats.some(x => x && x.remote && (!x.ready || x.online === false))) return; // mọi khách phải bấm Sẵn sàng (và đang kết nối)
   if (G.charRand) for (const x of seats) if (x) x.char = null; // nhân vật ngẫu nhiên: freshGame chia lại, không trùng nhau
-  Object.assign(G, freshGame(seats, roundsOf(gameLen), cashMode), { seq: G.seq, noEv: !!G.noEv, mortOn: !!G.mortOn }); // bật/tắt sự kiện, thế chấp theo phòng chờ
+  Object.assign(G, freshGame(seats, roundsOf(gameLen), cashMode), { seq: G.seq, noEv: !!G.noEv, mortOn: !!G.mortOn, aucOn: !!G.aucOn }); // bật/tắt sự kiện, thế chấp theo phòng chờ
   $('lobbySheet').hidden = true;
   commit({ type: 'start', steps: startSteps(G) });
 }
 function hostRestart() {
-  Object.assign(G, freshGame(G.seats, roundsOf(gameLen), cashMode), { seq: G.seq, noEv: !!G.noEv, mortOn: !!G.mortOn });
+  Object.assign(G, freshGame(G.seats, roundsOf(gameLen), cashMode), { seq: G.seq, noEv: !!G.noEv, mortOn: !!G.mortOn, aucOn: !!G.aucOn });
   commit({ type: 'start', steps: startSteps(G) });
 }
 
@@ -6047,6 +6226,16 @@ function renderMortSeg(box) {
     if (box.id === 'suMort') $('suMortHint').textContent = M.hint;
   }));
 }
+function renderAucSeg(box) {
+  box.innerHTML = '';
+  const cur = net.on && G && G.phase === 'lobby' ? (G.aucOn ? 'on' : 'off') : aucMode;
+  for (const M of AUC_MODES) box.appendChild(btn(M.label, cur === M.key ? 'on' : '', () => {
+    aucMode = M.key; store.set('typhu6.auc', aucMode);
+    if (net.on && net.host && G && G.phase === 'lobby') { G.aucOn = M.key === 'on'; commit({ type: 'lobby' }); }
+    renderAucSeg(box);
+    if (box.id === 'suAuc') $('suAucHint').textContent = M.hint;
+  }));
+}
 const cashHint = k => (CASHES.find(x => x.key === k) || CASHES[2]).hint;
 function openLobby() {
   if (!net.on) return;
@@ -6056,7 +6245,7 @@ function openLobby() {
     $('lbCodeTxt').textContent = showCode(net.code);
     $('lbNote').hidden = location.protocol !== 'file:';
     $('lbShare').hidden = !navigator.share;
-    renderLenSeg($('lbLen')); renderCashSeg($('lbCash')); renderEvSeg($('lbEv')); renderMortSeg($('lbMort')); renderCharModeSeg($('lbCharMode'));
+    renderLenSeg($('lbLen')); renderCashSeg($('lbCash')); renderEvSeg($('lbEv')); renderMortSeg($('lbMort')); renderAucSeg($('lbAuc')); renderCharModeSeg($('lbCharMode'));
   }
   $('lbName').value = myName();
   $('lbName').placeholder = net.host ? 'Chủ phòng' : 'Người chơi';
@@ -6396,7 +6585,7 @@ function renderSetup() {
   });
   renderLenSeg($('suLen')); $('suLenHint').textContent = lenHint(gameLen);
   renderCashSeg($('suCash')); $('suCashHint').textContent = cashHint(cashMode);
-  renderEvSeg($('suEv')); $('suEvHint').textContent = evHint(evMode); renderMortSeg($('suMort')); $('suMortHint').textContent = mortHint(mortMode);
+  renderEvSeg($('suEv')); $('suEvHint').textContent = evHint(evMode); renderMortSeg($('suMort')); $('suMortHint').textContent = mortHint(mortMode); renderAucSeg($('suAuc')); $('suAucHint').textContent = aucHint(aucMode);
   $('bStart').disabled = setup.filter(t => t !== 'off').length < 2;
 }
 function nameInput(k, placeholder) {
