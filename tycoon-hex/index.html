@@ -1071,7 +1071,7 @@ const BANKER_RATE = 0.03, BANKER_CAP = 50;
 const ROB_RATE = 0.08, ROBIN_RATE = 0.05, CHARM_CHANCE = 0.15, GAMBLER_CHANCE = 0.12, AVENGER_CHANCE = 1, PARTIER_CHANCE = 0.8, WIZARD_CHANCE = 1;
 const INSURE_PREMIUM = 50, INVESTOR_TOP = 3, NEWS_PAY = 100, WIZARD_HITS = 2, FAIRY_OFF = 0.15, CHEF_BONUS = 0.3, RACER_ROLLS = 7, PHOENIX_RANK = 2;
 // tỉ lệ / số tiền các kỹ năng khác (chỉnh theo mô phỏng máy đấu máy cho cân bằng)
-const MC_MULT = 2, BOSS_OFF = 0.2, RICH_BONUS = 0.2, DIVA_MULT = 3, TOURIST_OFF = 0.4, MONKEY_DBL = 0.15, MONKEY_PAY = 50, DANCER_CHANCE = 0.8, LANDLORD_CHANCE = 0.7, HACK_CHANCE = 0.1, PILOT_LAPS = 1, PHOENIX_MULT = 2, AVENGER_BACK = 0.85;
+const MC_MULT = 2, BOSS_OFF = 0.2, RICH_BONUS = 0.2, DIVA_MULT = 3, TOURIST_OFF = 0.4, MONKEY_DBL = 0.15, MONKEY_PAY = 50, DANCER_CHANCE = 0.8, LANDLORD_CHANCE = 0.7, HACK_CHANCE = 0.1, PILOT_LAPS = 2, PHOENIX_MULT = 2, AVENGER_BACK = 0.85;
 const pct = x => Math.round(x * 100), xTimes = m => (m === 2 ? 'gấp đôi' : '×' + String(m).replace('.', ','));
 const INVESTOR_RATE = 0.8, CASHIER_CUT = 0.6, COLLECTOR_OFF = 0.3, COLLECTOR_BONUS = 125, LAWYER_FINE = 300, INSURE_CASH = 1000, POLICE_CHANCE = 0.25, SCOOP_PAY = 300, MAGNET_RANGE = 3;
 const CHARS = [
@@ -4947,7 +4947,7 @@ function stepText(st) {
     case 'cure': return `${st.fx.includes('plague') ? '✨' : '💡'} ${w} ghé ${nm(st.i)} — ${st.fx.map(k => (k === 'plague' ? 'hết dịch bệnh' : 'có điện lại')).join(' và ')}, thu phí bình thường`;
     case 'shield': return `🛡️ Khiên của ${w} chặn được thẻ xấu nhắm vào ${nm(st.i)}`;
     case 'collect': return `🏺 Nhà Sưu Tầm ${w} có ${st.n} Biểu tượng — nhận thêm ${fmt(st.amt)}`;
-    case 'flyTicket': return `✈️ Phi Công ${w} qua Bắt Đầu lần thứ hai — lượt sau được bay tới một điểm du lịch`;
+    case 'flyTicket': return `✈️ Phi Công ${w} qua Bắt Đầu đủ ${PILOT_LAPS} lần — lượt sau được bay tới một điểm du lịch`;
     case 'flyGo': return `✈️ ${w} bay tới ${nm(st.i)}`;
     case 'arrest': return `🚨 Cảnh Sát ${w} bắt ${other(st.v)} ra Côn Đảo!`;
     case 'pull': return `🧲 Kiến Trúc Sư ${w} khai trương ${nm(st.i)}: hút ${other(st.v)} về${st.amt ? `, thu ${fmt(st.amt)} phí tham quan` : ' (hết tiền nên không thu được)'}`;
