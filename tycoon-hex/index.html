@@ -823,6 +823,9 @@ html.is-phone body{overflow:hidden}
     <div class="label">Đấu giá Biểu tượng</div>
     <div class="seg" id="suAuc"></div>
     <p class="rule" id="suAucHint"></p>
+    <div class="label">Vay ngân hàng</div>
+    <div class="seg" id="suLoan"></div>
+    <p class="rule" id="suLoanHint"></p>
     <button class="go" id="bStart">Bắt đầu</button>
     <p class="rule center">"Người" là một người khác ngồi chơi chung máy này. Muốn chơi với bạn ở xa thì bấm 🌐 Chơi online.</p>
   </div>
@@ -867,6 +870,8 @@ html.is-phone body{overflow:hidden}
       <div class="seg" id="lbMort"></div>
       <div class="label">Đấu giá Biểu tượng</div>
       <div class="seg" id="lbAuc"></div>
+      <div class="label">Vay ngân hàng</div>
+      <div class="seg" id="lbLoan"></div>
       <div class="label">Nhân vật</div>
       <div class="seg" id="lbCharMode"></div>
       <label class="check"><input type="checkbox" id="lbFill"> Cho máy chơi các ghế còn trống</label>
@@ -941,6 +946,7 @@ html.is-phone body{overflow:hidden}
       <section><h3>🏆 Thắng / thua</h3><ul class="rules">
         <li>Thắng ngay: <b>2 nhóm màu</b> · <b>cả một cạnh bàn</b> · <b>6 điểm du lịch</b> · <b>6 Biểu tượng</b> · đối thủ phá sản hết. Hết vòng: <b>giàu nhất</b> thắng.</li>
         <li>Thiếu tiền: bán đất (nửa vốn); vẫn không đủ thì <b>phá sản</b>.</li>
+        <li><b>Vay ngân hàng</b> 🏦 (nếu bật): $500–$2.000, mỗi lúc một khoản; lãi 5% rồi mỗi vòng +5%; sau 8 vòng ngân hàng tự thu (thiếu thì bán đất).</li>
       </ul></section>
     </div>
     <details class="rules-sub"><summary>🌐 Online &amp; tiện ích</summary><ul class="rules">
@@ -1304,6 +1310,13 @@ const AUC_FLOOR = 0.8, AUC_MS = 15000, AUC_PCTS = [80, 90, 100, 110, 125, 150];
 const aucFloor = (G, i) => r10(invested(G, i) * AUC_FLOOR);
 const canAuction = (G, s, i) => !!G.aucOn && SQ[i].t === 'city' && G.props[i].owner === s && G.props[i].lv === 5 && !G.props[i].mort;
 const aucMin = A => (A.by >= 0 ? A.bid + 10 : A.floor); // giá thấp nhất được trả lúc này
+// vay ngân hàng (bật khi tạo ván: G.loanOn). P.loan = { amt: tiền gốc, from: vòng vay, due: vòng đến hạn }; mỗi lúc chỉ một khoản.
+// lãi bắt đầu LOAN_INT, mỗi vòng trôi qua tăng thêm LOAN_INT; đến hạn mà chưa trả thì ngân hàng tự thu (thiếu thì bán đất, rồi phá sản)
+const LOAN_PKGS = [500, 1000, 1500, 2000], LOAN_INT = 0.05, LOAN_ROUNDS = 8;
+const loanRate = (L, round) => LOAN_INT * (1 + Math.max(0, Math.min(LOAN_ROUNDS - 1, round - L.from)));
+const loanOwed = (L, round) => r10(L.amt * (1 + loanRate(L, round)));
+const loanNet = (G, s) => (G.pl[s].loan ? loanOwed(G.pl[s].loan, G.round) : 0);
+const canBorrow = (G, s) => !!G.loanOn && !G.pl[s].out && !G.pl[s].loan;
 const canMortgage = (G, s, i) => !!G.mortOn && SQ[i].t === 'city' && G.props[i].owner === s && G.props[i].lv === 5 && !G.props[i].mort;
 // điểm du lịch càng xa ô Bắt Đầu càng đắt, phí tham quan càng cao
 const tourPrice = (G, s, i) => r10(SQ[i].price * (hasSkill(G, s, 'tourist') ? 1 - TOURIST_OFF : 1) * (evOn(G, 'stimulus') ? 0.7 : 1));
@@ -1346,7 +1359,7 @@ function netWorth(G, s) {
   if (G.pl[s].out) return 0;
   let v = G.pl[s].cash;
   for (const i of PROPS) if (G.props[i].owner === s) v += invested(G, i);
-  return v + mortNet(G, s);
+  return v + mortNet(G, s) - loanNet(G, s);
 }
 // thế chấp: người vay còn nợ ngân hàng khoản vay
 function mortNet(G, s) {
@@ -1507,6 +1520,10 @@ let mortMode = store.get('typhu6.mort', 'off');
 const MORT_MODES = [{ key: 'on', label: '🔒 Bật', hint: `Thiếu tiền có thể thế chấp Biểu tượng cho ngân hàng: nhận ngay ${MORT_RATE * 100}% vốn đã xây, chuộc lại trong ${MORT_ROUNDS} vòng, lãi bắt đầu ${MORT_INT * 100}% và mỗi vòng tăng thêm ${MORT_INT * 100}% — chuộc càng sớm càng rẻ. Quá hạn thì ngân hàng thu lại Biểu tượng (thành đất trống).` }, { key: 'off', label: 'Tắt', hint: 'Chơi như thường, không có thế chấp.' }];
 // đấu giá Biểu tượng: bật / tắt khi tạo ván (G.aucOn)
 let aucMode = store.get('typhu6.auc', 'off');
+// vay ngân hàng: bật / tắt khi tạo ván (G.loanOn)
+let loanMode = store.get('typhu6.loan', 'on');
+const LOAN_MODES = [{ key: 'on', label: '🏦 Bật', hint: `Trong lượt mình có thể vay ngân hàng ${LOAN_PKGS.map(fmt).join(' / ')} (mỗi lúc một khoản). Lãi bắt đầu ${LOAN_INT * 100}%, mỗi vòng tăng thêm ${LOAN_INT * 100}%; trả lúc nào cũng được trong lượt mình. Sau ${LOAN_ROUNDS} vòng ngân hàng tự thu nợ — thiếu tiền thì bán đất, vẫn thiếu thì phá sản.` }, { key: 'off', label: 'Tắt', hint: 'Chơi như thường, không vay ngân hàng.' }];
+const loanHint = k => (LOAN_MODES.find(x => x.key === k) || LOAN_MODES[1]).hint;
 const AUC_MODES = [{ key: 'on', label: '🔨 Bật', hint: `Trong lượt mình có thể đem Biểu tượng (không đang thế chấp) ra đấu giá: giá sàn ${AUC_FLOOR * 100}% vốn đã xây, không giới hạn giá cao nhất. Sau ${AUC_MS / 1000} giây ai trả cao nhất thì được; không ai trả thì ngân hàng mua đúng giá sàn.` }, { key: 'off', label: 'Tắt', hint: 'Chơi như thường, không có đấu giá.' }];
 const aucHint = k => (AUC_MODES.find(x => x.key === k) || AUC_MODES[1]).hint;
 const mortHint = k => (MORT_MODES.find(x => x.key === k) || MORT_MODES[1]).hint;
@@ -1527,7 +1544,7 @@ function freshGame(seats, maxRound, cash = 'luck') {
   const G = { phase: 'play', lift: -1, seats, pl: seats.map((x, s) => ({ pos: 0, cash: START_CASH, jail: 0, bus: false, laps: 0, rolls: 0, hold: freshHold(), out: false, char: chars[s] })),
     props: freshProps(), turn: 0, dice: 0, doubles: 0, again: false, step: 'roll', visit: null, pick: null, debt: null, spy: null,
     gold: shuffled(CITIES.length).slice(0, GOLD_N).map(k => CITIES[k]), deck: shuffled(CARDS.length), deckPos: 0, turnNo: 0, pot: 0,
-    round: 1, maxRound: maxRound || 0, winner: null, winHow: null, seq: 0, noEv: evMode === 'off', mortOn: mortMode === 'on', aucOn: aucMode === 'on', ev: null, evLast: null };
+    round: 1, maxRound: maxRound || 0, winner: null, winHow: null, seq: 0, noEv: evMode === 'off', mortOn: mortMode === 'on', aucOn: aucMode === 'on', loanOn: loanMode === 'on', ev: null, evLast: null };
   for (let s = 0; s < NS; s++) {
     if (!seats[s]) continue;
     const P = G.pl[s];
@@ -1855,8 +1872,8 @@ function charge(s, to, amt, why, steps, i) {
     return;
   }
   steps.push({ k: 'debt', s, to, amt, why, i });
-  // bán hết đất cũng không đủ thì phá sản ngay, không bắt bán từng ô
-  if (liquid(G, s) < amt) { liquidate(s, to >= 0 ? to : -1, steps, amt, why, i); return; }
+  // bán hết đất (và vay ngân hàng nếu được) cũng không đủ thì phá sản ngay, không bắt bán từng ô
+  if (liquid(G, s) + (canBorrow(G, s) ? LOAN_PKGS[LOAN_PKGS.length - 1] : 0) < amt) { liquidate(s, to >= 0 ? to : -1, steps, amt, why, i); return; }
   G.step = 'debt'; G.debt = { to, amt, why, i };
 }
 // phá sản: bán từng ô đất cho ngân hàng (nửa vốn, mỗi ô một bước để hoạt hoạ lần lượt),
@@ -1865,6 +1882,7 @@ function liquidate(s, to, steps, amt, why, i) {
   const P = G.pl[s];
   if (hasSkill(G, s, 'insurer') && !P.insured && amt > 0) { insure(s, to, steps, amt, why, i); return; }
   mortSettle(s, steps);
+  P.loan = null; // phá sản thì ngân hàng mất khoản cho vay
   let sold = 0, n = 0;
   for (const i of PROPS) {
     if (G.props[i].owner !== s) continue;
@@ -2284,6 +2302,38 @@ function doRedeem(s, i) {
   delete p.mort;
   commit({ type: 'turn', s, steps: [{ k: 'redeem', s, i, amt }] });
 }
+// vay ngân hàng amt (một trong LOAN_PKGS), mỗi lúc một khoản
+function doBorrow(s, amt) {
+  if (!okTurn(s, ['roll', 'jail', 'end', 'debt']) || !LOAN_PKGS.includes(amt) || !canBorrow(G, s)) return;
+  G.pl[s].cash += amt;
+  G.pl[s].loan = { amt, from: G.round, due: G.round + LOAN_ROUNDS };
+  commit({ type: 'turn', s, steps: [{ k: 'borrow', s, amt }] });
+}
+// trả hết khoản vay: gốc + lãi
+function doRepay(s) {
+  if (!okTurn(s, ['roll', 'jail', 'end'])) return;
+  const P = G.pl[s];
+  if (!P.loan) return;
+  const amt = loanOwed(P.loan, G.round);
+  if (P.cash < amt) return;
+  P.cash -= amt; P.loan = null;
+  commit({ type: 'turn', s, steps: [{ k: 'repay', s, amt }] });
+}
+// khoản vay đến hạn: ngân hàng tự thu; thiếu tiền thì bán đất (rẻ nhất trước), bán hết vẫn thiếu thì phá sản
+function loanDue(s, steps) {
+  const P = G.pl[s], amt = loanOwed(P.loan, G.round);
+  P.loan = null;
+  steps.push({ k: 'loanDue', s, amt });
+  while (P.cash < amt) {
+    const own = PROPS.filter(i => G.props[i].owner === s && !G.props[i].mort);
+    if (!own.length) break;
+    const i = own.reduce((a, b) => (invested(G, b) < invested(G, a) ? b : a)), v = sellValue(G, i);
+    steps.push({ k: 'sell', s, i, amt: v, auto: true, was: { ...G.props[i] } });
+    P.cash += v; resetProp(i);
+  }
+  if (P.cash >= amt) { P.cash -= amt; steps.push({ k: 'repay', s, amt, due: true }); }
+  else liquidate(s, -1, steps, amt, 'loan');
+}
 function doBankrupt(s) {
   // đang nợ thì được chọn phá sản bất cứ lúc nào, kể cả khi bán đất vẫn đủ trả
   if (!okTurn(s, ['debt'])) return;
@@ -2316,6 +2366,11 @@ function nextTurn(steps) {
   const P = G.pl[t];
   // thế chấp quá hạn chưa chuộc: ngân hàng thu lại Biểu tượng
   for (const i of CITIES) { const m = G.props[i].mort; if (m && G.props[i].owner === t && G.round >= m.due) foreclose(i, steps); }
+  // khoản vay đến hạn: ngân hàng tự thu; phá sản vì nợ thì chuyển lượt cho người kế
+  if (P.loan && G.round >= P.loan.due) {
+    loanDue(t, steps);
+    if (P.out) { if (G.phase === 'play') nextTurn(steps); return; }
+  }
   // Chủ Ngân Hàng: đầu lượt nhận lãi BANKER_RATE tiền mặt, tối đa BANKER_CAP
   if (hasSkill(G, t, 'banker')) { const amt = Math.min(BANKER_CAP, r10(P.cash * BANKER_RATE)); if (amt > 0) { P.cash += amt; steps.push({ k: 'interest', s: t, amt }); } }
   // sự kiện Ngân Hàng Chia Lãi (Chủ Ngân Hàng nhận gấp đôi)
@@ -2436,7 +2491,11 @@ function botAct(s) {
       if (P.hold.jail) return doJailCard(s);
       if (jailFee(s) === 0 || (P.cash >= jailFee(s) + 300 && G.round < 20)) return doJailPay(s);
       return doRoll(s);
-    case 'roll': { const r = botRedeemPick(G, s); return r >= 0 ? doRedeem(s, r) : doRoll(s, botParity(G, s)); }
+    case 'roll': {
+      // trả nợ ngân hàng khi dư tiền, hoặc sắp đến hạn mà đủ tiền
+      if (P.loan) { const owe = loanOwed(P.loan, G.round); if (P.cash >= owe + 800 || (P.loan.due - G.round <= 1 && P.cash >= owe)) return doRepay(s); }
+      const r = botRedeemPick(G, s); return r >= 0 ? doRedeem(s, r) : doRoll(s, botParity(G, s));
+    }
     case 'pick': {
       const pk = G.pick, t = botPickTarget(G, s, pk.kind, pk.opts);
       if (t >= 0) return doPick(s, t);
@@ -2454,7 +2513,8 @@ function botAct(s) {
     case 'spy': return doSpy(s, botCardScore(G, s, G.spy[1]) > botCardScore(G, s, G.spy[0]) ? 1 : 0);
     case 'debt': {
       if (P.cash >= G.debt.amt) return doPayDebt(s);
-      // thử thế chấp Biểu tượng một lần cho mỗi khoản nợ, rồi mới bán đất
+      // vay ngân hàng trước (gói nhỏ nhất đủ bù phần thiếu), rồi thử thế chấp Biểu tượng một lần cho mỗi khoản nợ, rồi mới bán đất
+      if (canBorrow(G, s)) { const short = G.debt.amt - P.cash; return doBorrow(s, LOAN_PKGS.find(a => a >= short) || LOAN_PKGS[LOAN_PKGS.length - 1]); }
       if (!G.debt.asked) { const m = botMortPick(G, s); if (m >= 0) { G.debt.asked = true; return doMortgage(s, m); } }
       const i = botSellPick(G, s);
       if (i >= 0 && canAuction(G, s, i)) return doAuction(s, i); // sắp phải bán Biểu tượng: đấu giá được ít nhất giá sàn, hơn bán cho ngân hàng
@@ -2491,6 +2551,8 @@ function act(kind, data) {
     case 'mortgage': return doMortgage(s, data.i);
     case 'auction': return doAuction(s, data.i);
     case 'redeem': return doRedeem(s, data.i);
+    case 'borrow': return doBorrow(s, data.amt);
+    case 'repay': return doRepay(s);
   }
 }
 // trả giá (ghế v trên máy này, không cần tới lượt)
@@ -3950,7 +4012,7 @@ function shownWorth(s) {
   const VG = viewG();
   let v = viewCash[s];
   for (const i of PROPS) if (VG.props[i].owner === s) v += invested(VG, i);
-  return v + mortNet(VG, s);
+  return v + mortNet(VG, s) - loanNet(VG, s);
 }
 function initView(steps, base) {
   viewPot = G.pot || 0; viewOut = G.pl.map(p => p.out); viewProps = {}; viewPl = {}; viewTurnNo = null;
@@ -4009,6 +4071,8 @@ function moneyDelta(st) {
     case 'aucWin': out.push([s, st.amt], [st.to, -st.amt]); break;
     case 'aucBank': out.push([s, st.amt]); break;
     case 'redeem': out.push([s, -st.amt]); break;
+    case 'borrow': out.push([s, st.amt]); break;
+    case 'repay': out.push([s, -st.amt]); break;
     case 'collect': case 'scoop': case 'taxCut': case 'news': out.push([s, st.amt]); break;
     case 'premium': out.push([s, st.amt]); for (const [v, a] of st.from) out.push([v, -a]); break;
     case 'lawyer': if (st.amt) out.push([s, st.amt], [st.by, -st.amt]); break;
@@ -4523,7 +4587,7 @@ function stepMs(st) {
     case 'event': return EV_MS; case 'evEnd': return 700; case 'evGift': return 350;
     case 'chars': return 2600; case 'luck': return 1100; case 'pot': return 1300; case 'gift': return st.quick ? 550 : 1000;
     case 'aucStart': return 900; case 'bid': return 350; case 'aucWin': return 1300; case 'aucBank': return 1100;
-    case 'loan': return 1200; case 'redeem': return 1100; case 'foreclose': return 1400;
+    case 'loan': return 1200; case 'redeem': return 1100; case 'borrow': return 1100; case 'repay': return 1100; case 'loanDue': return 900; case 'foreclose': return 1400;
     case 'bday': case 'treat': return 900;
     case 'collect': return 900; case 'flyTicket': return 700; case 'flyGo': return 400; case 'arrest': return 1100; case 'pull': return 1500; case 'scoop': return 1100;
     case 'lawyer': return 1100; case 'insure': return 1400; case 'taxCut': return 800; case 'news': return 800; case 'premium': return 1000;
@@ -4642,6 +4706,9 @@ async function animateStep(st, tok) {
     case 'aucWin': { const [x, y] = bandPt(st.i); pow(x, y - 30, '🔨 CHỐT!', colorOf(st.to)); flashSquare(st.i, colorOf(st.to)); playCoin(true); await sleep(ms); return; }
     case 'aucBank': { const [x, y] = bandPt(st.i); floatText(x, y - 16, `🏦 +${fmt(st.amt)}`, '#2e9d4f', 1100, 20); flashSquare(st.i, '#64748b'); playCoin(true); await sleep(ms); return; }
     case 'redeem': { const [x, y] = bandPt(st.i); floatText(x, y - 16, '🔓 chuộc lại', '#2e9d4f', 1200, 20); flashSquare(st.i, colorOf(s)); playCoin(true); await sleep(ms); return; }
+    case 'borrow': { const [x, y] = tokenPt(s); floatText(x, y - 24, `🏦 vay +${fmt(st.amt)}`, '#2e9d4f', 1200, 20); cardMoney(s, st.amt); playCoin(true); await sleep(ms); return; }
+    case 'repay': { const [x, y] = tokenPt(s); floatText(x, y - 24, `🏦 trả nợ −${fmt(st.amt)}`, '#e8323c', 1200, 20); cardMoney(s, -st.amt); playCoin(false); await sleep(ms); return; }
+    case 'loanDue': { const [x, y] = tokenPt(s); pow(x, y - 34, '🏦 ĐẾN HẠN!', '#b45309'); playAlert(); await sleep(ms); return; }
     case 'foreclose': { const [x, y] = bandPt(st.i); pow(x, y - 30, '🔨 SIẾT NỢ!', '#e8323c'); flashSquare(st.i, '#e8323c'); playWhoosh(0.3); await sleep(ms); return; }
     case 'phoenix': {
       if (st.why !== 'rent') return; // lương ×PHOENIX_MULT đã hiện trên ô Bắt Đầu lúc đi qua (passGoFx); bước này chỉ để ghi nhật ký
@@ -4906,6 +4973,9 @@ function stepText(st) {
     case 'aucWin': return `🔨 ${cap(other(st.to))} mua ${nm(st.i)} của ${w === 'Bạn' ? 'bạn' : w} giá ${fmt(st.amt)}`;
     case 'aucBank': return `🏦 Không ai trả giá — ngân hàng mua ${nm(st.i)} của ${w === 'Bạn' ? 'bạn' : w} giá sàn ${fmt(st.amt)}`;
     case 'redeem': return `🔓 ${w} chuộc lại ${nm(st.i)}, trả ${fmt(st.amt)} cho ngân hàng`;
+    case 'borrow': return `🏦 ${w} vay ngân hàng ${fmt(st.amt)} — trả trong ${LOAN_ROUNDS} vòng, lãi ${mortPct(LOAN_INT)} rồi mỗi vòng +${mortPct(LOAN_INT)}`;
+    case 'repay': return st.due ? `🏦 Ngân hàng thu ${fmt(st.amt)} tiền vay của ${w === 'Bạn' ? 'bạn' : w}` : `🏦 ${w} trả hết nợ ngân hàng: ${fmt(st.amt)}`;
+    case 'loanDue': return `⏰ Khoản vay của ${w === 'Bạn' ? 'bạn' : w} đến hạn: ${fmt(st.amt)}`;
     case 'foreclose': return `🔨 ${w} không chuộc ${nm(st.i)} — ngân hàng thu về`;
     case 'bday': return `🎂 ${w} có sinh nhật — mọi người tặng quà!`;
     case 'treat': return `🍜 ${w} bao cả bàn`;
@@ -5346,6 +5416,8 @@ function renderActions() {
       const b = document.createElement('button'); b.className = 'par-btn'; b.textContent = lbl; b.disabled = n <= 0; b.onclick = () => act('roll', { par });
       $(side).append(c, b);
     }
+    if (P.loan) { const owe = loanOwed(P.loan, G.round), left = P.loan.due - G.round; box.appendChild(btn(`🏦 Trả nợ · −${fmt(owe)}`, '', () => act('repay'), P.cash < owe, `lãi ${mortPct(loanRate(P.loan, G.round))} · còn ${left} vòng`)); }
+    else if (canBorrow(G, t)) box.appendChild(btn('🏦 Vay tiền', '', () => openPlayer(t)));
     if (G.step === 'jail') {
       box.appendChild(btn(jailFee(t) ? `💵 Nộp ${fmt(jailFee(t))} rời đảo` : '🛶 Rời đảo miễn phí', '', () => act('jailpay'), P.cash < jailFee(t)));
       if (P.hold.jail) box.appendChild(btn('🔓 Dùng thẻ ra tù', '', () => act('jailcard')));
@@ -5365,7 +5437,7 @@ function renderActions() {
     if (short > 0) {
       const alt = [CITIES.some(i => canMortgage(G, t, i)) && 'thế chấp', CITIES.some(i => canAuction(G, t, i)) && 'đấu giá'].filter(Boolean).join(' / ');
       const h = document.createElement('div'); h.className = 'act-hint';
-      h.textContent = `💸 Thiếu ${fmt(short)} để trả ${G.debt.to >= 0 ? who(G.debt.to) : 'ngân hàng'} — bấm vào ô đang sáng để bán đất${alt ? ` hoặc ${alt} Biểu tượng` : ''}`;
+      h.textContent = `💸 Thiếu ${fmt(short)} để trả ${G.debt.to >= 0 ? who(G.debt.to) : 'ngân hàng'} — ${canBorrow(G, t) ? 'vay ngân hàng, ' : ''}bấm vào ô đang sáng để bán đất${alt ? ` hoặc ${alt} Biểu tượng` : ''}`;
       box.appendChild(h);
     }
     box.appendChild(btn(`💸 Trả ${fmt(G.debt.amt)}`, 'primary', () => act('pay'), P.cash < G.debt.amt));
@@ -5377,6 +5449,7 @@ function renderActions() {
     box.appendChild(b);
     // dòng 2: thế chấp Biểu tượng cho ngân hàng
     const loanBtns = [];
+    if (canBorrow(G, t)) for (const a of LOAN_PKGS) loanBtns.push(btn(`🏦 Vay ${fmt(a)}`, a >= short && !LOAN_PKGS.some(b => b < a && b >= short) ? 'primary' : '', () => act('borrow', { amt: a }), false, `trả ${fmt(loanOwed({ amt: a, from: G.round }, G.round))}+ · ${LOAN_ROUNDS} vòng`));
     for (const i of CITIES) if (canMortgage(G, t, i)) { const a = mortAmt(G, i); loanBtns.push(btn(`🔒 Thế chấp ${SQ[i].name}`, '', () => act('mortgage', { i }), false, `+${fmt(a)}`)); }
     for (const i of CITIES) if (canAuction(G, t, i)) loanBtns.push(btn(`🔨 Đấu giá ${SQ[i].name}`, '', () => act('auction', { i }), false, `sàn ${fmt(aucFloor(G, i))}`));
     if (loanBtns.length) { const br = document.createElement('div'); br.className = 'act-break'; box.append(br, ...loanBtns); }
@@ -5532,7 +5605,7 @@ function renderPlayerSheet() {
   const stats = document.createElement('div'); stats.className = 'pl-stats';
   const rank = active(G).sort((a, b) => netWorth(G, b) - netWorth(G, a)).indexOf(s) + 1;
   const where = P.out ? 'đã phá sản' : P.jail ? `Côn Đảo (còn ${Math.max(1, 4 - P.jail)} lượt)` : sqName(P.pos);
-  for (const [k, v] of [['Tiền mặt', P.out ? '—' : fmt(P.cash)], ['Tổng tài sản', P.out ? '—' : fmt(netWorth(G, s)) + (rank ? ` · hạng ${rank}` : '')], ['Đang ở', where], ['Đã qua Bắt Đầu', P.laps + ' lần']]) {
+  for (const [k, v] of [['Tiền mặt', P.out ? '—' : fmt(P.cash)], ['Tổng tài sản', P.out ? '—' : fmt(netWorth(G, s)) + (rank ? ` · hạng ${rank}` : '')], ['Đang ở', where], ['Đã qua Bắt Đầu', P.laps + ' lần'], ...(P.loan && !P.out ? [['Nợ ngân hàng', `${fmt(loanOwed(P.loan, G.round))} · còn ${P.loan.due - G.round} vòng`]] : [])]) {
     const c = document.createElement('div'); c.textContent = k; const b = document.createElement('b'); b.textContent = v; c.appendChild(b); stats.appendChild(c);
   }
   panel.appendChild(stats);
@@ -5551,6 +5624,20 @@ function renderPlayerSheet() {
       d.querySelector('.t').textContent = g.name; d.querySelector('i').style.width = Math.min(100, g.n / g.max * 100) + '%'; d.querySelector('.n').textContent = `${g.n}/${g.max}`;
       panel.appendChild(d);
     }
+  }
+  // vay / trả nợ ngân hàng: chính mình, đang tới lượt
+  if (G.phase === 'play' && G.loanOn && s === G.turn && canAct(s) && !P.out && ['roll', 'jail', 'end', 'debt'].includes(G.step)) {
+    const lh = document.createElement('div'); lh.className = 'label'; panel.appendChild(lh);
+    const row = document.createElement('div'); row.className = 'gift-row';
+    if (P.loan) {
+      const owe = loanOwed(P.loan, G.round);
+      lh.textContent = `🏦 Đang nợ ngân hàng ${fmt(owe)} (gốc ${fmt(P.loan.amt)}, lãi ${mortPct(loanRate(P.loan, G.round))}) · còn ${P.loan.due - G.round} vòng`;
+      if (G.step !== 'debt') row.appendChild(btn(`Trả hết · −${fmt(owe)}`, 'primary', () => { $('plSheet').hidden = true; act('repay'); }, P.cash < owe || busy() || pending));
+    } else {
+      lh.textContent = `🏦 Vay ngân hàng · lãi ${mortPct(LOAN_INT)}, mỗi vòng +${mortPct(LOAN_INT)} · ${LOAN_ROUNDS} vòng phải trả`;
+      for (const amt of LOAN_PKGS) row.appendChild(btn(fmt(amt), '', () => { $('plSheet').hidden = true; act('borrow', { amt }); }, busy() || pending));
+    }
+    if (row.children.length) panel.appendChild(row);
   }
   // tặng tiền cho người này (từ ghế mình đang điều khiển)
   const me = localMe();
@@ -5973,7 +6060,7 @@ function freeChar(want, seat) {
   return CHARS.map(c => c.id).find(id => !taken.includes(id)) || 'mc';
 }
 const emoHostLast = Array(NS).fill(0), pingHostLast = Array(NS).fill(0);
-const INTENTS = ['roll', 'buy', 'buyTour', 'takeover', 'skip', 'pick', 'pickSkip', 'casino', 'spy', 'end', 'pay', 'sell', 'bankrupt', 'jailpay', 'jailcard', 'mortgage', 'redeem', 'auction'];
+const INTENTS = ['roll', 'buy', 'buyTour', 'takeover', 'skip', 'pick', 'pickSkip', 'casino', 'spy', 'end', 'pay', 'sell', 'bankrupt', 'jailpay', 'jailcard', 'mortgage', 'redeem', 'auction', 'borrow', 'repay'];
 function hostMsg(c, d) {
   if (!d || typeof d !== 'object') return;
   if (d.t === 'hello') {
@@ -6047,6 +6134,7 @@ function hostMsg(c, d) {
       case 'end': return doEnd(s); case 'pay': return doPayDebt(s); case 'sell': return doSell(s, i); case 'bankrupt': return doBankrupt(s);
       case 'jailpay': return doJailPay(s); case 'jailcard': return doJailCard(s);
       case 'mortgage': return doMortgage(s, i); case 'redeem': return doRedeem(s, i); case 'auction': return doAuction(s, i);
+      case 'borrow': return doBorrow(s, d.amt); case 'repay': return doRepay(s);
     }
   }
 }
@@ -6073,12 +6161,12 @@ function hostStart() {
   if (seats.filter(Boolean).length < 2) return;
   if (seats.some(x => x && x.remote && (!x.ready || x.online === false))) return; // mọi khách phải bấm Sẵn sàng (và đang kết nối)
   if (G.charRand) for (const x of seats) if (x) x.char = null; // nhân vật ngẫu nhiên: freshGame chia lại, không trùng nhau
-  Object.assign(G, freshGame(seats, roundsOf(gameLen), cashMode), { seq: G.seq, noEv: !!G.noEv, mortOn: !!G.mortOn, aucOn: !!G.aucOn }); // bật/tắt sự kiện, thế chấp theo phòng chờ
+  Object.assign(G, freshGame(seats, roundsOf(gameLen), cashMode), { seq: G.seq, noEv: !!G.noEv, mortOn: !!G.mortOn, aucOn: !!G.aucOn, loanOn: !!G.loanOn }); // bật/tắt sự kiện, thế chấp theo phòng chờ
   $('lobbySheet').hidden = true;
   commit({ type: 'start', steps: startSteps(G) });
 }
 function hostRestart() {
-  Object.assign(G, freshGame(G.seats, roundsOf(gameLen), cashMode), { seq: G.seq, noEv: !!G.noEv, mortOn: !!G.mortOn, aucOn: !!G.aucOn });
+  Object.assign(G, freshGame(G.seats, roundsOf(gameLen), cashMode), { seq: G.seq, noEv: !!G.noEv, mortOn: !!G.mortOn, aucOn: !!G.aucOn, loanOn: !!G.loanOn });
   commit({ type: 'start', steps: startSteps(G) });
 }
 
@@ -6253,6 +6341,16 @@ function renderMortSeg(box) {
     if (box.id === 'suMort') $('suMortHint').textContent = M.hint;
   }));
 }
+function renderLoanSeg(box) {
+  box.innerHTML = '';
+  const cur = net.on && G && G.phase === 'lobby' ? (G.loanOn ? 'on' : 'off') : loanMode;
+  for (const M of LOAN_MODES) box.appendChild(btn(M.label, cur === M.key ? 'on' : '', () => {
+    loanMode = M.key; store.set('typhu6.loan', loanMode);
+    if (net.on && net.host && G && G.phase === 'lobby') { G.loanOn = M.key === 'on'; commit({ type: 'lobby' }); }
+    renderLoanSeg(box);
+    if (box.id === 'suLoan') $('suLoanHint').textContent = M.hint;
+  }));
+}
 function renderAucSeg(box) {
   box.innerHTML = '';
   const cur = net.on && G && G.phase === 'lobby' ? (G.aucOn ? 'on' : 'off') : aucMode;
@@ -6272,7 +6370,7 @@ function openLobby() {
     $('lbCodeTxt').textContent = showCode(net.code);
     $('lbNote').hidden = location.protocol !== 'file:';
     $('lbShare').hidden = !navigator.share;
-    renderLenSeg($('lbLen')); renderCashSeg($('lbCash')); renderEvSeg($('lbEv')); renderMortSeg($('lbMort')); renderAucSeg($('lbAuc')); renderCharModeSeg($('lbCharMode'));
+    renderLenSeg($('lbLen')); renderCashSeg($('lbCash')); renderEvSeg($('lbEv')); renderMortSeg($('lbMort')); renderAucSeg($('lbAuc')); renderLoanSeg($('lbLoan')); renderCharModeSeg($('lbCharMode'));
   }
   $('lbName').value = myName();
   $('lbName').placeholder = net.host ? 'Chủ phòng' : 'Người chơi';
@@ -6612,7 +6710,7 @@ function renderSetup() {
   });
   renderLenSeg($('suLen')); $('suLenHint').textContent = lenHint(gameLen);
   renderCashSeg($('suCash')); $('suCashHint').textContent = cashHint(cashMode);
-  renderEvSeg($('suEv')); $('suEvHint').textContent = evHint(evMode); renderMortSeg($('suMort')); $('suMortHint').textContent = mortHint(mortMode); renderAucSeg($('suAuc')); $('suAucHint').textContent = aucHint(aucMode);
+  renderEvSeg($('suEv')); $('suEvHint').textContent = evHint(evMode); renderMortSeg($('suMort')); $('suMortHint').textContent = mortHint(mortMode); renderAucSeg($('suAuc')); $('suAucHint').textContent = aucHint(aucMode); renderLoanSeg($('suLoan')); $('suLoanHint').textContent = loanHint(loanMode);
   $('bStart').disabled = setup.filter(t => t !== 'off').length < 2;
 }
 function nameInput(k, placeholder) {
