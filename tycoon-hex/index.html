@@ -658,6 +658,10 @@ button:disabled { opacity: .4; cursor: default; }
 .seat .pick-char svg { width: 34px; height: 34px; }
 .pl .par { flex: 0 0 auto; font-size: 12px; font-weight: 900; line-height: 20px; padding: 0 6px; border-radius: 999px; white-space: nowrap; background: rgba(142,68,173,.6); border: 1px solid rgba(255,255,255,.25); }
 .pl .par.none { opacity: .4; }
+.loan-panel { max-width: 320px; }
+.loan-amts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
+.loan-amts button { padding: 12px 4px; border-radius: 12px; font-weight: 800; font-size: 19px; background: #eaf7ee; border: 2px solid #2e9d4f; color: #1d6b35; }
+.loan-amts button:disabled { opacity: .5; }
 .gift-row { display: flex; gap: 6px; flex-wrap: wrap; }
 .gift-row button { flex: 1; min-width: 60px; padding: 7px 4px; border-radius: 10px; font-weight: 800; font-size: 15px; background: color-mix(in srgb, var(--c) 12%, #fff); border: 2px solid var(--c); }
 .pl .hold { display: inline-flex; gap: 2px; font-size: 11px; }
@@ -910,6 +914,15 @@ html.is-phone body{overflow:hidden}
 <!-- người chơi -->
 <div class="overlay" id="plSheet" hidden>
   <div class="panel" id="plPanel"></div>
+</div>
+
+<!-- vay ngân hàng: bảng gọn, chỉ chọn số tiền -->
+<div class="overlay" id="loanSheet" hidden>
+  <div class="panel loan-panel">
+    <h2>🏦 Vay bao nhiêu?</h2>
+    <div class="loan-amts" id="loanAmts"></div>
+    <button class="prop-close" id="loanClose">Đóng</button>
+  </div>
 </div>
 
 <!-- nhật ký -->
@@ -4132,7 +4145,7 @@ function show(ng, ev) {
   $('gCard').innerHTML = ''; $('gSpy').innerHTML = ''; spyKey = '';
   if (ev && ev.type === 'start') {
     statusEv = `Bắt đầu! ${who(G.turn)} đi trước.`;
-    for (const id of ['resultSheet', 'lobbySheet', 'propSheet', 'charSheet', 'plSheet', 'logSheet']) $(id).hidden = true;
+    for (const id of ['resultSheet', 'lobbySheet', 'propSheet', 'charSheet', 'plSheet', 'loanSheet', 'logSheet']) $(id).hidden = true;
   }
   logSteps(ev);
   const st0 = ev && Array.isArray(ev.steps) && ev.steps[0];
@@ -5420,7 +5433,7 @@ function renderActions() {
       $(side).append(c, b);
     }
     if (P.loan) { const owe = loanOwed(P.loan, G.round), left = P.loan.due - G.round; box.appendChild(btn(`🏦 Trả nợ · −${fmt(owe)}`, '', () => act('repay'), P.cash < owe, `lãi ${mortPct(loanRate(P.loan, G.round))} · còn ${left} vòng`)); }
-    else if (canBorrow(G, t)) box.appendChild(btn('🏦 Vay tiền', '', () => openPlayer(t)));
+    else if (canBorrow(G, t)) box.appendChild(btn('🏦 Vay tiền', '', () => openLoan()));
     if (G.step === 'jail') {
       box.appendChild(btn(jailFee(t) ? `💵 Nộp ${fmt(jailFee(t))} rời đảo` : '🛶 Rời đảo miễn phí', '', () => act('jailpay'), P.cash < jailFee(t)));
       if (P.hold.jail) box.appendChild(btn('🔓 Dùng thẻ ra tù', '', () => act('jailcard')));
@@ -5671,6 +5684,19 @@ function renderPlayerSheet() {
   panel.appendChild(close);
 }
 $('plSheet').onclick = e => { if (e.target === $('plSheet')) $('plSheet').hidden = true; };
+
+// vay ngân hàng: bảng gọn chỉ có các mức tiền; bấm một mức là vay luôn
+function openLoan() {
+  const box = $('loanAmts'); box.innerHTML = '';
+  for (const amt of LOAN_PKGS) {
+    const b = document.createElement('button'); b.textContent = fmt(amt); b.disabled = busy() || pending;
+    b.onclick = () => { $('loanSheet').hidden = true; if (canBorrow(G, G.turn)) act('borrow', { amt }); };
+    box.appendChild(b);
+  }
+  $('loanSheet').hidden = false; playTap();
+}
+$('loanClose').onclick = () => { $('loanSheet').hidden = true; };
+$('loanSheet').onclick = e => { if (e.target === $('loanSheet')) $('loanSheet').hidden = true; };
 
 // ── nhật ký: các sự kiện gần đây, xem lại khi máy đi quá nhanh ──
 const LOG_MAX = 120;
