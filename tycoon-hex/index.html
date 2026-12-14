@@ -1102,7 +1102,7 @@ const INSURE_PREMIUM = 50, INVESTOR_TOP = 3, NEWS_PAY = 100, WIZARD_HITS = 2, FA
 // tỉ lệ / số tiền các kỹ năng khác (chỉnh theo mô phỏng máy đấu máy cho cân bằng)
 const MC_MULT = 2, BOSS_OFF = 0.2, RICH_BONUS = 0.2, DIVA_MULT = 3, TOURIST_OFF = 0.4, MONKEY_DBL = 0.15, MONKEY_PAY = 50, DANCER_CHANCE = 0.8, LANDLORD_CHANCE = 0.7, HACK_CHANCE = 0.1, PILOT_LAPS = 2, PHOENIX_MULT = 2, AVENGER_BACK = 0.85;
 const pct = x => Math.round(x * 100), xTimes = m => (m === 2 ? 'gấp đôi' : '×' + String(m).replace('.', ','));
-const INVESTOR_RATE = 0.8, CASHIER_CUT = 0.6, COLLECTOR_OFF = 0.3, COLLECTOR_BONUS = 125, LAWYER_FINE = 300, INSURE_CASH = 1000, POLICE_CHANCE = 0.25, SCOOP_PAY = 300, MAGNET_RANGE = 3;
+const INVESTOR_RATE = 0.8, CASHIER_CUT = 0.6, COLLECTOR_OFF = 0.3, COLLECTOR_BONUS = 125, LAWYER_FINE = 300, INSURE_CASH = 1000, POLICE_CHANCE = 0.2, SCOOP_PAY = 300, MAGNET_RANGE = 3;
 const CHARS = [
   { id: 'mc', name: 'Siêu MC', skill: `Lương qua Bắt Đầu ${xTimes(MC_MULT)}`, group: 'tăng tiền', skin: '#ffd9b3', hair: '#2b2118', style: 'quiff', acc: 'mic', outfit: '#1e6fd8', bg: '#dbeafe' },
   { id: 'boss', name: 'Ông Trùm', skill: `Mua và xây nhà rẻ hơn ${pct(BOSS_OFF)}%`, group: 'giảm tiền', skin: '#f3c9a3', hair: '#6b4a2a', style: 'short', acc: 'glasses', outfit: '#23324a', bg: '#e5e7eb' },
@@ -1132,7 +1132,7 @@ const CHARS = [
   { id: 'lawyer', name: 'Luật Sư', skill: `Thành phố miễn nhiễm thẻ xấu (ép bán, đổi, phá nhà, dịch bệnh, cắt điện); ai dùng thẻ nhắm vào thì bị phạt $${LAWYER_FINE} trả cho mình`, group: 'phòng thủ', skin: '#f1c7a0', hair: '#1f1a17', style: 'lawyer', acc: 'scale', outfit: '#111827', bg: '#f1f5f9' },
   { id: 'insurer', name: 'Người Bảo Hiểm', skill: `Qua Bắt Đầu: mỗi đối thủ đóng $${INSURE_PREMIUM} phí bảo hiểm. Phá sản lần đầu được bảo hiểm cứu: trả đủ nợ thay, giữ lại ô đất rẻ nhất và nhận $${INSURE_CASH} làm lại`, group: 'phòng thủ', skin: '#ffd9b3', hair: '#4b3621', style: 'insurer', acc: 'umbrella', outfit: '#0369a1', bg: '#e0f2fe' },
   { id: 'pilot', name: 'Phi Công', skill: `${PILOT_LAPS > 1 ? `Cứ ${PILOT_LAPS} lần` : "Mỗi lần"} qua Bắt Đầu: lượt sau được bay miễn phí tới một điểm du lịch bất kỳ`, group: 'di chuyển', skin: '#f6d1b0', hair: '#3b2a1e', style: 'pilot', acc: 'plane', outfit: '#1e3a8a', bg: '#dbeafe' },
-  { id: 'police', name: 'Cảnh Sát', skill: `Đi ngang qua hoặc dừng ở ô có đối thủ đứng: ${pct(POLICE_CHANCE)}% bắt họ ra Côn Đảo (mỗi vòng tối đa 1 lần)`, group: 'phá đối thủ', skin: '#eec39a', hair: '#1f1a17', style: 'police', acc: 'whistle', outfit: '#1d4ed8', bg: '#dbeafe' },
+  { id: 'police', name: 'Cảnh Sát', skill: `Đi ngang qua hoặc dừng ở ô có đối thủ đứng: ${pct(POLICE_CHANCE)}% bắt họ ra Côn Đảo (mỗi người xét riêng, không giới hạn số người bị bắt)`, group: 'phá đối thủ', skin: '#eec39a', hair: '#1f1a17', style: 'police', acc: 'whistle', outfit: '#1d4ed8', bg: '#dbeafe' },
   { id: 'journalist', name: 'Nhà Báo', skill: `Đối thủ mở lễ hội: nhận $${NEWS_PAY} đưa tin. Vào đất đối thủ đang mở lễ hội: hủy lễ hội đó trước khi trả phí và nhận $${SCOOP_PAY} nhuận bút`, group: 'phá đối thủ', skin: '#ffe3cc', hair: '#b45309', style: 'journalist', acc: 'camera', outfit: '#65a30d', bg: '#ecfccb' },
   { id: 'phoenix', name: 'Phượng Hoàng', skill: `Khi tổng tài sản ${PHOENIX_RANK > 1 ? `thuộc ${PHOENIX_RANK} người ` : ''}thấp nhất bàn: thu phí tham quan ×${String(PHOENIX_MULT).replace('.', ',')} và qua Bắt Đầu nhận lương ×${String(PHOENIX_MULT).replace('.', ',')}`, group: 'tăng tiền', skin: '#ffe0c7', hair: '#ea580c', style: 'phoenix', acc: 'feather', outfit: '#dc2626', bg: '#ffedd5' },
   { id: 'architect', name: 'Kiến Trúc Sư', skill: `Vừa lên Biểu tượng: khai trương hút mọi đối thủ đứng trong vòng ${MAGNET_RANGE} ô về Biểu tượng đó và thu phí tham quan (thiếu thì lấy hết tiền mặt)`, group: 'phá đối thủ', skin: '#f3cfae', hair: '#1f1a17', style: 'architect', acc: 'blueprint', outfit: '#ea580c', bg: '#ffedd5' },
@@ -1657,19 +1657,16 @@ function flyTo(s, i, steps) {
   steps.push({ k: 'move', s, from, to: i, n: 0, passGo: false, salary: 0, how: 'fly', fly: true, plane: true });
   land(s, steps);
 }
-// Cảnh Sát: đối thủ đứng ở các ô vừa đi qua (kể cả ô dừng) có POLICE_CHANCE bị bắt ra Côn Đảo; mỗi vòng tối đa 1 lần
+// Cảnh Sát: mỗi đối thủ đứng ở các ô vừa đi qua (kể cả ô dừng) có POLICE_CHANCE bị bắt ra Côn Đảo; không giới hạn số người
 function police(s, from, n, steps) {
-  const P = G.pl[s];
-  if (P.copRound === G.round) return;
   const dir = n < 0 ? -1 : 1, passed = new Set();
   for (let k = 1; k <= Math.abs(n); k++) passed.add(((from + dir * k) % N + N) % N);
   const vs = active(G).filter(v => v !== s && !G.pl[v].jail && passed.has(G.pl[v].pos));
-  for (const v of vs.sort(() => Math.random() - 0.5)) {
+  for (const v of vs) {
     if (Math.random() >= POLICE_CHANCE) continue;
     const V = G.pl[v];
-    V.pos = ISLAND_POS; V.jail = 1; V.bus = false; P.copRound = G.round;
+    V.pos = ISLAND_POS; V.jail = 1; V.bus = false;
     steps.push({ k: 'arrest', s, v });
-    return;
   }
 }
 // Kiến Trúc Sư vừa lên Biểu tượng ở ô i: đối thủ đứng trong vòng MAGNET_RANGE ô (hai phía, không tính người ở Côn Đảo)
