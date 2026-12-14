@@ -900,7 +900,7 @@ html.is-phone body{overflow:hidden}
       <section><h3>🏙️ Đất &amp; phí</h3><ul class="rules">
         <li>Mua thành phố rồi xây: Nhà → Biệt thự → Chung cư → Khách sạn (sau khi qua Bắt Đầu) → Biểu tượng 🗼.</li>
         <li>Vào đất người khác: trả <b>phí tham quan</b>, rồi được <b>mua lại</b> bằng giá chủ đã đầu tư (trừ Biểu tượng, điểm du lịch).</li>
-        <li>Phí <b>×2</b>: đủ nhóm màu · mỗi lần mở <b>lễ hội</b> (cộng dồn, mỗi lúc 1 nơi, trừ lễ hội của Nàng Thơ) · 4 <b>ô đất vàng ⭐</b>.</li>
+        <li>Phí <b>×2</b>: đủ nhóm màu · mỗi lần mở <b>lễ hội</b> (cộng dồn, mỗi lúc 1 nơi) · 4 <b>ô đất vàng ⭐</b>.</li>
         <li><b>6 điểm du lịch</b> 🏖️ ($150–$300): phí × số điểm chủ có, +50% mỗi lần có người ghé.</li>
       </ul></section>
       <section><h3>📍 Ô đặc biệt</h3><ul class="rules">
@@ -1082,7 +1082,7 @@ const CHARS = [
   { id: 'dancer', name: 'Vũ Công', skill: `Lần tung đầu tiên của ván: ${pct(DANCER_CHANCE)}% đi lùi (lùi qua Bắt Đầu vẫn nhận lương)`, group: 'di chuyển', skin: '#f6d1b0', hair: '#1f1a17', style: 'fringe', acc: 'glove', outfit: '#a21caf', bg: '#fae8ff' },
   { id: 'partier', name: 'Dân Chơi', skill: `Trả phí tham quan rồi mua lại / nâng cấp nhà xong: ${pct(PARTIER_CHANCE)}% bay tới Đại Nhạc Hội`, group: 'di chuyển', skin: '#f3cfae', hair: '#f97316', style: 'party', acc: 'horn', outfit: '#0ea5e9', bg: '#e0f2fe' },
   { id: 'monkey', name: 'Ngộ Không', skill: `Dễ ra đôi hơn (thêm ${pct(MONKEY_DBL)}%), mỗi đôi nhận $${MONKEY_PAY}, ra 3 đôi không bị đi đảo`, group: 'di chuyển', skin: '#f5c89e', hair: '#8b5a2b', style: 'spiky', acc: 'band', outfit: '#f5b700', bg: '#fef3c7' },
-  { id: 'diva', name: 'Nàng Thơ', skill: `Lễ hội miễn phí, mỗi lần ×${DIVA_MULT} thay vì ×2, và không bị mất khi người khác mở lễ hội nơi khác`, group: 'tăng tiền', skin: '#ffe0c7', hair: '#4a2c6b', style: 'bun', acc: 'flower', outfit: '#8e44ad', bg: '#ede9fe' },
+  { id: 'diva', name: 'Nàng Thơ', skill: `Lễ hội miễn phí, mỗi lần ×${DIVA_MULT} thay vì ×2`, group: 'tăng tiền', skin: '#ffe0c7', hair: '#4a2c6b', style: 'bun', acc: 'flower', outfit: '#8e44ad', bg: '#ede9fe' },
   { id: 'rich', name: 'Phú Bà', skill: `Thu thêm ${pct(RICH_BONUS)}% phí tham quan`, group: 'tăng tiền', skin: '#f6d6bd', hair: '#d4a017', style: 'wave', acc: 'crown', outfit: '#27ae60', bg: '#d1fae5' },
   { id: 'tourist', name: 'Du Khách', skill: `Bến Xe, ra tù miễn phí; điểm du lịch rẻ hơn ${pct(TOURIST_OFF)}%, phí tham quan ở đó giảm một nửa`, group: 'giảm tiền', skin: '#e9b98a', hair: '#1f1a17', style: 'short', acc: 'hat', outfit: '#f39c12', bg: '#ffedd5' },
   { id: 'detective', name: 'Thám Tử', skill: 'Miễn thuế, có sẵn 2 khiên chống thẻ xấu', group: 'giảm tiền', skin: '#f3cfae', hair: '#3b3b3b', style: 'fedora', acc: 'monocle', outfit: '#6b4a2a', bg: '#f5efe0' },
@@ -2044,8 +2044,7 @@ function doPick(s, i) {
       const fee = pk.kind === 'festival' ? festFee(s) : 0;
       if (P.cash < fee) return;
       // lễ hội chuyển sang thành phố mới: nơi cũ bị lấy lại, phí trở về mức thường
-      // lễ hội của Nàng Thơ (người khác) thì giữ nguyên
-      const prev = PROPS.filter(j => j !== i && G.props[j].fest && !(G.props[j].owner !== s && G.props[j].owner >= 0 && hasSkill(G, G.props[j].owner, 'diva')));
+      const prev = PROPS.filter(j => j !== i && G.props[j].fest);
       for (const j of prev) G.props[j].fest = 0;
       P.cash -= fee; G.props[i].fest = (G.props[i].fest || 0) + 1; G.pick = null; G.step = 'roll';
       steps.push({ k: 'festival', s, i, fee, mult: festMult(G, i), prev });
