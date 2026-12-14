@@ -428,8 +428,11 @@ button:disabled { opacity: .4; cursor: default; }
   .stage { --pw: clamp(190px, 17vw, 236px); --bx: calc((100% - var(--pw) - 20px) / 2); }
   .hud { inset: 8px 10px 8px auto; width: var(--pw); display: flex; flex-direction: column; gap: 6px; overflow-y: auto; scrollbar-width: none; pointer-events: auto; padding: 4px 6px; margin: 0 -6px; box-sizing: content-box; }
   .hud::-webkit-scrollbar { display: none; }
-  /* ít thẻ thì cột canh giữa theo chiều cao; nhiều thẻ tràn thì vẫn cuộn từ thẻ đầu (margin auto an toàn hơn justify-content: center) */
-  .hud > :first-child { margin-top: auto; } .hud > :last-child { margin-bottom: auto; }
+  /* ít thẻ thì cột canh giữa theo chiều cao, khoảng cách giữa các thẻ luôn bằng gap; nhiều thẻ tràn thì vẫn cuộn từ thẻ đầu.
+     Thẻ xếp lại bằng order nên không dùng margin auto trên :first-child / :last-child (có thể rơi vào thẻ giữa cột):
+     hai miếng đệm giãn đều ở đầu (order -1) và cuối (order 99) */
+  .hud::before, .hud::after { content: ''; flex: 1 0 0; margin: -3px 0; }
+  .hud::before { order: -1; } .hud::after { order: 99; }
   .pl, .pl.c1, .pl.c2, .pl.c3, .pl.c4, .pl.c5, .pl.c0 { position: relative; inset: auto; transform: none; width: auto; flex: 0 0 auto; }
   /* thẻ gọn cho 6 thẻ vừa một cột: tên nằm cùng hàng với mặt (giữa mặt và huy hiệu), không xuống hàng riêng */
   #players .pl { display: grid; grid-template-columns: minmax(0, 1fr); padding: 5px 9px 6px 11px; gap: 4px; }
