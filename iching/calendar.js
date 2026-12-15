@@ -82,7 +82,7 @@
   // Giờ dân dụng {y, m, d, h, mi} ở múi giờ tz (phút lệch so với UTC) ↔ ngày Julius theo UT.
   const jdTuGio = (t, tz = TZ) => jdn(t.y, t.m, t.d) - 0.5 + (t.h * 60 + (t.mi || 0) - tz) / 1440;
   function gioTuJd(jd, tz = TZ) {
-    const x = new Date(Math.round(((jd - 2440587.5) * 1440 + tz)) * 60000);   // làm tròn tới phút
+    const x = new Date(Math.floor((jd - 2440587.5) * 1440 + tz + 1e-4) * 60000);   // bỏ phần giây (cộng 1e-4 phút để khỏi tụt phút vì sai số số thực)
     return { y: x.getUTCFullYear(), m: x.getUTCMonth() + 1, d: x.getUTCDate(), h: x.getUTCHours(), mi: x.getUTCMinutes() };
   }
   const bayGio = (tz = TZ) => gioTuJd(Date.now() / 86400000 + 2440587.5, tz);

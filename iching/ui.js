@@ -1,0 +1,169 @@
+// Giao diện: màn gieo xu / nhập tay, bảng quẻ, lịch sử, cài đặt. Mọi phép tính nằm ở data.js, calendar.js, chart.js.
+(function () {
+  const D = window.LHData, C = window.LHCalendar, Q = window.LHChart, V = window.LHView, h = V.h;
+  const $ = id => document.getElementById(id);
+  const S = window.LHStore.doc(), P = S.phien, luu = () => window.LHStore.ghi(S);
+  const TEN_HAO = ['Hào sơ', 'Hào 2', 'Hào 3', 'Hào 4', 'Hào 5', 'Hào thượng'];
+  const TEN_GIA_TRI = { 6: 'Lão âm', 7: 'Thiếu dương', 8: 'Thiếu âm', 9: 'Lão dương' };
+  const tuyChon = () => ({ tz: S.caiDat.tz, doiNgay23: S.caiDat.doiNgay23, thoTruongSinh: S.caiDat.thoTruongSinh, amDongKhi: S.caiDat.amDong === 'v' ? ['Vượng'] : ['Vượng', 'Tướng'] });
+  const dauDong = v => (v === 9 ? ' ○' : v === 6 ? ' ✕' : '');
+  const tong = xu => xu[0] + xu[1] + xu[2];
+
+  // ── tab ──
+  const TAB = { gieo: 'pGieo', que: 'pQue', su: 'pSu', tra: 'pTra' };
+  let traDaVe = false;
+  function moTab(tab) {
+    P.tab = TAB[tab] ? tab : 'gieo'; luu();
+    for (const k in TAB) $(TAB[k]).hidden = k !== P.tab;
+    for (const b of $('tabs').children) b.classList.toggle('bat', b.dataset.tab === P.tab);
+    if (P.tab === 'que') veQue();
+    if (P.tab === 'su') veLichSu();
+    if (P.tab === 'tra' && !traDaVe) { window.LHLookup.ve($('pTra'), tuyChon); traDaVe = true; }
+    window.scrollTo(0, 0);
+  }
+  $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) moTab(b.dataset.tab); });
+
+  // ── màn gieo ──
+  const gioHienTai = () => { const t = C.bayGio(S.caiDat.tz); return `${t.y}-${V.p2(t.m)}-${V.p2(t.d)}T${V.p2(t.h)}:${V.p2(t.mi)}`; };
+  function seg(id, khoa, sau) {
+    const ve = () => { for (const b of $(id).children) b.classList.toggle('bat', b.dataset.v === P[khoa]); sau(); };
+    $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { P[khoa] = b.dataset.v; luu(); ve(); } });
+    ve();
+  }
+  const baoLoi = chu => { $('loiGieo').textContent = chu; $('loiGieo').hidden = !chu; };
+  $('iHoi').value = P.cauHoi;
+  $('iHoi').addEventListener('input', () => { P.cauHoi = $('iHoi').value; luu(); });
+  $('iGio').addEventListener('change', () => { P.gio = $('iGio').value; luu(); });
+  seg('sLuc', 'luc', () => { $('iGio').hidden = P.luc !== 'chon'; if (P.luc === 'chon' && !P.gio) P.gio = gioHienTai(); $('iGio').value = P.gio; });
+  seg('sCheDo', 'cheDo', () => { $('kXu').hidden = P.cheDo !== 'xu'; $('kTay').hidden = P.cheDo !== 'tay'; baoLoi(''); });
+
+  // ba đồng xu: mặt ngửa có chữ, mặt sấp trơn
+  const xuEl = [0, 1, 2].map(() => {
+    const trong = h('div', { class: 'xu-trong' }, h('div', { class: 'mat ngua' }, ['景', '興', '通', '寶'].map(c => h('span', null, c))), h('div', { class: 'mat sap' }));
+    const nhan = h('small', null, ' ');
+    $('baXu').append(h('div', { class: 'xu' }, trong, nhan));
+    return { trong, nhan, goc: 0 };
+  });
+  let dangQuay = false;
+  function datXu(xu) { xuEl.forEach((e, i) => { e.nhan.textContent = xu ? (xu[i] === 3 ? 'Ngửa · 3' : 'Sấp · 2') : ' '; }); }
+  function veXu() {
+    const n = P.xu.length;
+    $('chong').replaceChildren(...[5, 4, 3, 2, 1, 0].map(i => {
+      const xu = P.xu[i], v = xu && tong(xu);
+      return h('div', { class: 'dong-hao' + (i === n ? ' ke' : '') + (i === n - 1 ? ' moi' : '') },
+        h('span', { class: 'ten' }, TEN_HAO[i]),
+        xu ? V.vach(v % 2 === 1, v === 6 || v === 9) : h('span', { class: 'vach cho' }),
+        h('span', { class: 'gt' }, xu ? `${TEN_GIA_TRI[v]}${dauDong(v)} · ${v}` : ''));
+    }));
+    $('bGieo').textContent = n < 6 ? 'Gieo ' + TEN_HAO[n].toLowerCase() : 'An quẻ';
+    $('bGieoLai').hidden = !n;
+  }
+  $('bGieo').addEventListener('click', () => {
+    if (dangQuay) return;
+    if (P.xu.length >= 6) return anQue(P.xu.map(tong));
+    const g = Q.gieoXu(); dangQuay = true; datXu(null);
+    xuEl.forEach((e, i) => {
+      // quay thêm vài vòng rồi dừng ở mặt ngửa (bội số 360°) hoặc mặt sấp (lệch 180°)
+      e.goc = Math.ceil(e.goc / 360) * 360 + 1080 + 360 * i + (g.xu[i] === 3 ? 0 : 180);
+      e.trong.style.transform = `rotateX(${e.goc}deg)`;
+      e.trong.parentNode.classList.remove('nay'); void e.trong.offsetWidth; e.trong.parentNode.classList.add('nay');
+    });
+    setTimeout(() => { dangQuay = false; P.xu.push(g.xu); luu(); datXu(g.xu); veXu(); }, 1150);
+  });
+  $('bGieoLai').addEventListener('click', () => { if (dangQuay) return; P.xu = []; luu(); datXu(null); veXu(); });
+
+  // nhập tay: sáu dòng, hào thượng ở trên
+  function veTay() {
+    $('nhapTay').replaceChildren(...[5, 4, 3, 2, 1, 0].map(i => h('div', { class: 'dong-tay' },
+      h('span', { class: 'ten' }, TEN_HAO[i]),
+      [6, 7, 8, 9].map(v => h('button', {
+        type: 'button', class: 'nut-hao' + (P.tay[i] === v ? ' bat' : ''), title: `${TEN_GIA_TRI[v]} (${v})`,
+        onclick: () => { P.tay[i] = v; luu(); veTay(); },
+      }, V.vach(v % 2 === 1, v === 6 || v === 9), h('small', null, TEN_GIA_TRI[v] + dauDong(v)))))));
+    $('bAnTay').disabled = P.tay.some(v => !v);
+  }
+  $('bAnTay').addEventListener('click', () => anQue(P.tay.slice()));
+  $('bXoaTay').addEventListener('click', () => { P.tay = [null, null, null, null, null, null]; luu(); veTay(); });
+
+  // An quẻ từ 6 hào vừa gieo / vừa nhập: lưu vào lịch sử rồi mở bảng quẻ.
+  function anQue(hao) {
+    let thoiGian = C.bayGio(S.caiDat.tz);
+    if (P.luc === 'chon') {
+      const m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec($('iGio').value);
+      if (!m || +m[1] < 1900 || +m[1] > 2100) return baoLoi('Hãy chọn ngày giờ gieo trong khoảng năm 1900–2100.');
+      thoiGian = { y: +m[1], m: +m[2], d: +m[3], h: +m[4], mi: +m[5] };
+    }
+    const ban = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), cauHoi: P.cauHoi.trim(), thoiGian, hao, tuyChon: tuyChon(), ghiChu: '' };
+    S.lichSu.unshift(ban);
+    Object.assign(P, { dangXem: ban.id, cauHoi: '', xu: [], tay: [null, null, null, null, null, null] });
+    $('iHoi').value = ''; baoLoi(''); datXu(null); veXu(); veTay();
+    moTab('que');
+  }
+
+  // ── bảng quẻ ──
+  const trong = (chu, nut) => h('div', { class: 'the trong' }, h('p', null, chu), nut);
+  const nutGieo = () => h('button', { class: 'btn chinh', onclick: () => moTab('gieo') }, 'Gieo quẻ mới');
+  function veQue() {
+    const ban = S.lichSu.find(x => x.id === P.dangXem), khung = $('pQue');
+    if (!ban) return khung.replaceChildren(trong('Chưa mở quẻ nào. Gieo một quẻ hoặc chọn trong lịch sử.', nutGieo()));
+    const q = Q.anQue(ban), o = q.tuyChon;
+    const ghiChu = h('textarea', { rows: 3, maxlength: 2000, placeholder: 'Sau này việc diễn ra thế nào? Ghi lại để chiêm nghiệm.', oninput: () => { ban.ghiChu = ghiChu.value; luu(); } });
+    ghiChu.value = ban.ghiChu || '';
+    const hien = h('input', { type: 'checkbox', checked: S.caiDat.anTrangThai ? null : true, onchange: () => { S.caiDat.anTrangThai = !hien.checked; luu(); veQue(); } });
+    const nutChep = h('button', { class: 'btn', onclick: () => navigator.clipboard.writeText(JSON.stringify(q, null, 1)).then(() => { nutChep.textContent = 'Đã sao chép'; }, () => { nutChep.textContent = 'Không sao chép được'; }) }, 'Sao chép dữ liệu quẻ (JSON)');
+    let choXoa = false;
+    const nutXoa = h('button', { class: 'btn nguy', onclick: () => {
+      if (!choXoa) { choXoa = true; nutXoa.textContent = 'Bấm lần nữa để xóa'; return; }
+      S.lichSu = S.lichSu.filter(x => x !== ban); P.dangXem = null; luu(); moTab('su');
+    } }, 'Xóa quẻ này');
+    khung.replaceChildren(...[
+      V.dauQue(q),
+      h('label', { class: 'bat-tat' }, hien, ' Hiện trạng thái hào (vượng suy, không vong, nguyệt phá…)'),
+      V.bangQue(q, !S.caiDat.anTrangThai),
+      h('p', { class: 'mo chu-giai' }, '○ lão dương động · ✕ lão âm động · chữ nghiêng "Phục" là phục thần nằm dưới hào đó.'),
+      V.ghiChuQue(q),
+      // Chỗ nối giai đoạn 4: khi có lớp luận giải (window.LHInterpret) thì nó nhận object an quẻ và trả về phần hiển thị.
+      window.LHInterpret && window.LHInterpret.ve(q),
+      h('div', { class: 'the' }, h('label', { class: 'lbl' }, 'Ghi chú kết quả thực tế'), ghiChu),
+      h('p', { class: 'mo' }, `Cách tính: đổi ngày lúc ${o.doiNgay23 ? '23:00' : '00:00'} · Thổ trường sinh ở ${o.thoTruongSinh === 'dan' ? 'Dần' : 'Thân'} · ám động khi ${o.amDongKhi.join(' hoặc ')}.`),
+      h('div', { class: 'hang-nut' }, nutGieo(), nutChep, nutXoa)].filter(Boolean));
+  }
+
+  // ── lịch sử ──
+  function veLichSu() {
+    const khung = $('pSu');
+    if (!S.lichSu.length) return khung.replaceChildren(trong('Chưa có quẻ nào được lưu. Mỗi quẻ gieo xong sẽ tự lưu trên máy này.', nutGieo()));
+    khung.replaceChildren(h('p', { class: 'mo' }, `${S.lichSu.length} quẻ, lưu trên máy này.`), ...S.lichSu.map(ban => {
+      const chu = D.timQue(ban.hao.map(v => v % 2)), coDong = ban.hao.some(v => v === 6 || v === 9);
+      const bien = coDong && D.timQue(ban.hao.map(v => (v === 6 ? 1 : v === 9 ? 0 : v % 2)));
+      return h('button', { class: 'the muc-su', onclick: () => { P.dangXem = ban.id; moTab('que'); } },
+        V.hinhQue(chu.hao),
+        h('span', { class: 'nd' },
+          h('b', null, ban.cauHoi || '(không ghi câu hỏi)'),
+          h('span', null, chu.ten + (bien ? ' → ' + bien.ten : '')),
+          h('small', null, V.tenGioDay(ban.thoiGian)),
+          ban.ghiChu && h('small', { class: 'gc' }, 'Ghi chú: ' + ban.ghiChu)));
+    }));
+  }
+
+  // ── cài đặt ──
+  for (let g = -12; g <= 14; g++) $('cdTz').append(h('option', { value: g * 60 }, V.tenMuiGio(g * 60) + (g === 7 ? ' — Việt Nam' : '')));
+  $('bCaiDat').addEventListener('click', () => {
+    $('cdNgay').value = S.caiDat.doiNgay23 ? '1' : '0'; $('cdTho').value = S.caiDat.thoTruongSinh; $('cdAmDong').value = S.caiDat.amDong; $('cdTz').value = S.caiDat.tz;
+    $('dCaiDat').showModal();
+  });
+  $('dCaiDat').addEventListener('change', () => {
+    Object.assign(S.caiDat, { doiNgay23: $('cdNgay').value === '1', thoTruongSinh: $('cdTho').value, amDong: $('cdAmDong').value, tz: +$('cdTz').value });
+    const ban = S.lichSu.find(x => x.id === P.dangXem);
+    if (ban) ban.tuyChon = Object.assign(tuyChon(), { tz: ban.tuyChon.tz });   // giờ gieo đã ghi theo múi giờ cũ nên giữ nguyên
+    luu(); traDaVe = false; moTab(P.tab);
+  });
+  $('cdDong').addEventListener('click', () => $('dCaiDat').close());
+
+  // ── toàn màn hình ──
+  const goc = document.documentElement;
+  if (!goc.requestFullscreen) $('bFull').hidden = true;
+  $('bFull').addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : goc.requestFullscreen()));
+
+  veXu(); veTay(); moTab(P.tab);
+})();

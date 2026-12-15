@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-CBV0HJRM37"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-CBV0HJRM37');
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Gieo Quẻ Lục Hào">
+<meta name="theme-color" content="#f5eedf">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<title>Gieo Quẻ Lục Hào</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <a class="rb" href="../index.html" title="Về trang chủ" aria-label="Về trang chủ">‹</a>
+  <h1>Gieo Quẻ Lục Hào</h1>
+  <button class="rb" id="bCaiDat" title="Cài đặt" aria-label="Cài đặt">⚙</button>
+  <button class="rb" id="bFull" title="Toàn màn hình" aria-label="Toàn màn hình">⛶</button>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="gieo">Gieo quẻ</button>
+  <button data-tab="que">Bảng quẻ</button>
+  <button data-tab="su">Lịch sử</button>
+  <button data-tab="tra">Tra cứu</button>
+</nav>
+
+<main>
+  <!-- gieo quẻ -->
+  <section id="pGieo" hidden>
+    <div class="the">
+      <label class="lbl" for="iHoi">Việc muốn hỏi</label>
+      <textarea id="iHoi" rows="2" maxlength="300" placeholder="Ghi rõ một việc, ví dụ: Tháng này xin chuyển việc có thuận không?"></textarea>
+      <div class="lbl">Ngày giờ gieo</div>
+      <div class="seg" id="sLuc"><button data-v="now">Lúc gieo (bây giờ)</button><button data-v="chon">Chọn ngày giờ</button></div>
+      <input type="datetime-local" id="iGio" aria-label="Ngày giờ gieo" hidden>
+      <div class="lbl">Cách gieo</div>
+      <div class="seg" id="sCheDo"><button data-v="xu">Gieo ba đồng xu</button><button data-v="tay">Nhập tay từng hào</button></div>
+    </div>
+
+    <div class="the" id="kXu" hidden>
+      <div class="ba-xu" id="baXu"></div>
+      <p class="mo giua">Ngửa (mặt chữ) tính 3, sấp tính 2. Gieo 6 lần, từ hào sơ lên hào thượng.</p>
+      <div class="chong" id="chong"></div>
+      <div class="hang-nut">
+        <button class="btn chinh" id="bGieo"></button>
+        <button class="btn" id="bGieoLai">Gieo lại từ đầu</button>
+      </div>
+    </div>
+
+    <div class="the" id="kTay" hidden>
+      <p class="mo">Gieo xu thật rồi chọn kết quả từng hào. Số mặt ngửa: 0 = lão âm ✕, 1 = thiếu dương, 2 = thiếu âm, 3 = lão dương ○.</p>
+      <div class="nhap-tay" id="nhapTay"></div>
+      <div class="hang-nut">
+        <button class="btn chinh" id="bAnTay">An quẻ</button>
+        <button class="btn" id="bXoaTay">Xóa hết</button>
+      </div>
+    </div>
+    <p class="loi" id="loiGieo" hidden></p>
+  </section>
+
+  <section id="pQue" hidden></section>
+  <section id="pSu" hidden></section>
+  <section id="pTra" hidden></section>
+</main>
+
+<p class="mien-tru">Công cụ tham khảo, chiêm nghiệm; không thay cho tư vấn y tế, pháp lý, tài chính.</p>
+
+<!-- cài đặt: các chỗ mỗi phái tính một khác -->
+<dialog id="dCaiDat">
+  <h2>Cài đặt</h2>
+  <label>Đổi ngày
+    <select id="cdNgay"><option value="1">Từ 23:00 (đầu giờ Tý) — mặc định</option><option value="0">Từ 00:00</option></select></label>
+  <label>Trường sinh của hành Thổ
+    <select id="cdTho"><option value="than">Ở Thân, theo Thủy — mặc định</option><option value="dan">Ở Dần, theo Hỏa</option></select></label>
+  <label>Hào tĩnh bị nhật xung là ám động khi
+    <select id="cdAmDong"><option value="vt">Vượng hoặc Tướng — mặc định</option><option value="v">Chỉ khi Vượng</option></select></label>
+  <label>Múi giờ
+    <select id="cdTz"></select></label>
+  <p class="mo">Áp dụng cho quẻ gieo mới và quẻ đang xem. Múi giờ chỉ áp dụng cho quẻ gieo mới.</p>
+  <button class="btn chinh" id="cdDong">Xong</button>
+</dialog>
+
+<script src="data.js"></script>
+<script src="calendar.js"></script>
+<script src="chart.js"></script>
+<script src="store.js"></script>
+<script src="view.js"></script>
+<script src="lookup.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
