@@ -151,6 +151,8 @@ Thang điểm lực sáu hào vẫn là thang tự đặt; nó chỉ còn dùng 
 
 - Ngày, tháng nên dè chừng (`ngayNenTranh`): ngày tháng thuộc hành Kỵ thần; mộ và tuyệt của Dụng thần khi Dụng thần yếu; ngày xung Dụng thần khi nó tĩnh mà yếu; hóa thoái thì kỵ trị kỵ xung. **Mục này tôi suy từ sinh khắc, không có sẵn trong sách** (sách chỉ có ứng kỳ), và không phải phép chọn ngày (trạch nhật).
 
+- Bản mệnh người hỏi (`xetBanMenh`, tùy chọn): nhập năm sinh âm lịch ở phần luận quẻ (lưu theo từng quẻ ở `namSinh`, năm vừa nhập được điền sẵn cho quẻ gieo sau), truyền vào `luan(q, ma, { namSinh })`, kết quả ở `luanGiai.banMenh`. Chỉ dùng địa chi của tuổi: hào mang chi ấy mạnh yếu ra sao (không, phá, mộ, hồi đầu khắc); Thái Tuế, nguyệt kiến, nhật thần trùng, xung, hợp, sinh, khắc tuổi; tuổi rơi tuần không; hào động còn lực xung, hợp, sinh, khắc tuổi; Dụng thần với tuổi. **Không cộng trừ vào nhận định chung**, và **chưa đối chiếu Tăng San Bốc Dịch** — làm theo cách dùng chung của Bốc Phệ. Không dùng tháng, ngày, giờ sinh (đó là việc của Tứ Trụ, không thuộc Lục Hào). Năm đổi theo Tết do người dùng tự quy (sinh trước Tết thì nhập năm trước).
+
 **Cần đối chiếu sách — phần này độ tin cậy thấp hơn phần an quẻ**
 1. **Thang điểm lực hào và ngưỡng nhận định là thang tự đặt** (ví dụ lâm nguyệt +3, nguyệt phá −3, hồi đầu khắc −3). Sách không chấm điểm; thang này chỉ để xếp mạnh yếu và có thể cho nhận định sai ở quẻ phức tạp.
 2. Thứ tự ưu tiên khi Dụng thần hiện hai nơi.

@@ -35,7 +35,7 @@ p { margin: 6px 0; }
 .the { background: var(--the); border: 1px solid var(--vien); border-radius: 12px; padding: 12px 14px; margin: 0 0 12px; }
 .lbl { display: block; font-size: 13px; color: var(--mo); margin: 10px 0 4px; }
 .lbl:first-child { margin-top: 0; }
-textarea, input[type=datetime-local], select {
+textarea, input[type=datetime-local], input[type=number], select {
   width: 100%; padding: 9px 10px; border: 1px solid var(--vien); border-radius: 8px; background: #fff; min-height: 42px;
 }
 textarea { resize: vertical; display: block; }

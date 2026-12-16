@@ -3,7 +3,7 @@
 (function (root) {
   const KHOA = 'iching.v1';
   const MAC_DINH = () => ({
-    lichSu: [],                                                              // [{id, cauHoi, thoiGian, hao, tuyChon, ghiChu}], mới nhất đứng đầu
+    lichSu: [],                                                              // [{id, cauHoi, thoiGian, hao, tuyChon, ghiChu, loaiViec?, namSinh?}], mới nhất đứng đầu
     caiDat: { tz: 420, doiNgay23: true, thoTruongSinh: 'than', amDong: 'vt' },   // amDong: 'vt' = Vượng hoặc Tướng, 'v' = chỉ Vượng
     phien: { tab: 'gieo', dangXem: null, cauHoi: '', cheDo: 'xu', luc: 'now', gio: '', xu: [], tay: [null, null, null, null, null, null], dan: '' },
   });

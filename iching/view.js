@@ -142,6 +142,10 @@
       h('ul', { class: 'loi-luan' }, lg.sinhKhac.map(l => h('li', { class: l.loai }, l.chu))),
       h('p', { class: 'lbl' }, 'Thế và Ứng'),
       h('ul', { class: 'loi-luan' }, lg.theUng.map(l => h('li', { class: l.loai }, l.chu))),
+      lg.banMenh && [
+        h('p', { class: 'lbl' }, `Bản mệnh người hỏi — tuổi ${lg.banMenh.ten} (${D.HANH[lg.banMenh.hanh]})`),
+        h('ul', { class: 'loi-luan' }, lg.banMenh.loi.map(l => h('li', { class: l.loai }, l.chu))),
+        h('p', { class: 'mo' }, 'Bản mệnh chỉ là phép xem thêm, lấy địa chi năm sinh so với quẻ; không tính vào nhận định ở trên và chưa đối chiếu với Tăng San Bốc Dịch (sách lấy Dụng thần làm chính).')],
       h('p', { class: 'lbl' }, 'Ứng kỳ (gợi ý)'),
       h('ul', { class: 'loi-luan' }, lg.ungKy.map(x => h('li', null, x))),
       h('p', { class: 'lbl' }, 'Ngày, tháng nên dè chừng'),

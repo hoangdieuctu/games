@@ -115,7 +115,7 @@
       thoiGian = { y: +m[1], m: +m[2], d: +m[3], h: +m[4], mi: +m[5] };
     }
     const tc = tuyChon(); if (san.thoiGian && san.tz != null) tc.tz = san.tz;
-    const ban = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), cauHoi: P.cauHoi.trim() || san.cauHoi || '', thoiGian, hao, tuyChon: tc, ghiChu: '' };
+    const ban = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), cauHoi: P.cauHoi.trim() || san.cauHoi || '', thoiGian, hao, tuyChon: tc, ghiChu: '', namSinh: S.caiDat.namSinh || undefined };
     S.lichSu.unshift(ban);
     Object.assign(P, { dangXem: ban.id, cauHoi: '', xu: [], tay: [null, null, null, null, null, null], dan: '' });
     $('iHoi').value = $('iDan').value = ''; baoLoi(''); datXu(null); veXu(); veTay(); veDan();
@@ -129,10 +129,19 @@
     const ban = S.lichSu.find(x => x.id === P.dangXem), khung = $('pQue');
     if (!ban) return khung.replaceChildren(trong('Chưa mở quẻ nào. Gieo một quẻ hoặc chọn trong lịch sử.', nutGieo()));
     const q = Q.anQue(ban), o = q.tuyChon, L = window.LHInterpret;
-    if (ban.loaiViec && L.LOAI_VIEC.some(v => v.ma === ban.loaiViec)) q.luanGiai = L.luan(q, ban.loaiViec);
+    if (ban.loaiViec && L.LOAI_VIEC.some(v => v.ma === ban.loaiViec)) q.luanGiai = L.luan(q, ban.loaiViec, { namSinh: ban.namSinh });
     const chonViec = h('select', { 'aria-label': 'Loại việc', onchange: () => { ban.loaiViec = chonViec.value || undefined; luu(); veQue(); } },
       h('option', { value: '' }, '— Chọn loại việc để luận —'), L.LOAI_VIEC.map(v => h('option', { value: v.ma }, v.ten)));
     chonViec.value = q.luanGiai ? ban.loaiViec : '';
+    // năm sinh người hỏi (tùy chọn) để xét bản mệnh; nhớ lại năm vừa nhập cho quẻ gieo sau
+    const namSinh = h('input', { type: 'number', class: 'o-nam', inputmode: 'numeric', min: 1900, max: 2100, step: 1, placeholder: 'Ví dụ: 1990', 'aria-label': 'Năm sinh âm lịch của người hỏi',
+      onchange: () => {
+        const v = Math.round(+namSinh.value);
+        if (namSinh.value.trim() && v >= 1900 && v <= 2100) ban.namSinh = S.caiDat.namSinh = v; else { delete ban.namSinh; delete S.caiDat.namSinh; }
+        luu(); veQue();
+      } });
+    if (ban.namSinh) namSinh.value = ban.namSinh;
+    const tuoi = ban.namSinh ? `Tuổi ${D.CAN[(ban.namSinh + 6) % 10]} ${D.CHI[(ban.namSinh + 8) % 12]}.` : 'Bỏ trống nếu không cần xét bản mệnh.';
     const ghiChu = h('textarea', { rows: 3, maxlength: 2000, placeholder: 'Sau này việc diễn ra thế nào? Ghi lại để chiêm nghiệm.', oninput: () => { ban.ghiChu = ghiChu.value; luu(); } });
     ghiChu.value = ban.ghiChu || '';
     const hien = h('input', { type: 'checkbox', checked: S.caiDat.anTrangThai ? null : true, onchange: () => { S.caiDat.anTrangThai = !hien.checked; luu(); veQue(); } });
@@ -147,7 +156,10 @@
       V.bangQue(q, !S.caiDat.anTrangThai),
       h('p', { class: 'mo chu-giai' }, 'Vạch đỏ là hào động (lão dương, lão âm) · chữ nghiêng "Phục" là phục thần nằm dưới hào đó.'),
       V.ghiChuQue(q),
-      h('div', { class: 'the luan' }, h('label', { class: 'lbl' }, 'Luận quẻ — việc hỏi thuộc loại nào?'), chonViec, q.luanGiai && V.luanQue(q)),
+      h('div', { class: 'the luan' }, h('label', { class: 'lbl' }, 'Luận quẻ — việc hỏi thuộc loại nào?'), chonViec,
+        h('label', { class: 'lbl' }, 'Năm sinh âm lịch của người hỏi (tùy chọn)'), namSinh,
+        h('p', { class: 'mo' }, tuoi + ' Sinh trước Tết thì nhập năm trước. Chỉ dùng địa chi của tuổi để xét bản mệnh' + (ban.namSinh && !q.luanGiai ? '; chọn loại việc ở trên để xem.' : '.')),
+        q.luanGiai && V.luanQue(q)),
       h('div', { class: 'the' }, h('label', { class: 'lbl' }, 'Ghi chú kết quả thực tế'), ghiChu),
       h('p', { class: 'mo' }, `Cách tính: đổi ngày lúc ${o.doiNgay23 ? '23:00' : '00:00'} · Thổ trường sinh ở ${o.thoTruongSinh === 'dan' ? 'Dần' : 'Thân'} · ám động khi ${o.amDongKhi.join(' hoặc ')}.`),
       h('div', { class: 'hang-nut' }, nutGieo(), h('button', { class: 'btn', onclick: () => { ban.sao = !ban.sao; luu(); veQue(); } }, ban.sao ? '★ Bỏ đánh dấu sao' : '☆ Đánh dấu sao'), nutXoa)].filter(Boolean));

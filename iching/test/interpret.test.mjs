@@ -279,6 +279,34 @@ const coLy = (r, viTri, mau) => r.lucHao[viTri - 1].lyDo.some(l => mau.test(l.ch
   co(r, /Kỵ thần trong quẻ không có lực nên chỉ cần dè chừng/);
 }
 
+// Bản mệnh người hỏi (tùy chọn): địa chi năm sinh so với quẻ, năm tháng ngày gieo, Dụng thần; không đổi nhận định
+{
+  const bm = (hao, nam, viec = 'taiLoc') => L.luan(Q.anQue({ hao, thoiGian: GIAP_THIN }), viec, { namSinh: nam }).banMenh;
+  const co = (b, mau) => assert.ok(b.loi.some(l => mau.test(l.chu)), String(mau) + ' không có trong: ' + b.loi.map(l => l.chu).join(' | '));
+  const khong = (b, mau) => assert.ok(!b.loi.some(l => mau.test(l.chu)), String(mau) + ' không được có');
+  const can = tinh('Thuần Càn');   // Tý Dần Thìn Ngọ Thân Tuất; gieo năm Giáp Thìn, tháng Dần, ngày Thìn, tuần không Dần Mão
+  assert.equal(luan(can, 'taiLoc').banMenh, null);
+  assert.equal(L.luan(Q.anQue({ hao: can, thoiGian: GIAP_THIN }), 'taiLoc', { namSinh: 'abc' }).banMenh, null);
+  assert.deepEqual([bm(can, 1984).ten, bm(can, 1990).ten, bm(can, 2000).ten, bm(can, 1900).ten], ['Giáp Tý', 'Canh Ngọ', 'Canh Thìn', 'Canh Tý']);
+  let b = bm(can, 1988);   // Mậu Thìn
+  assert.deepEqual([b.chi, b.hanh], [4, D.CHI_HANH[4]]);
+  co(b, /Bản mệnh Thìn hiện ở hào 3/); co(b, /đúng năm tuổi/); co(b, /Nhật thần Thìn trùng bản mệnh/);
+  b = bm(can, 1986);       // Bính Dần: lâm nguyệt, lại tuần không; Dụng thần Thê Tài chính là hào Dần
+  co(b, /Bản mệnh Dần hiện ở hào 2/); co(b, /Nguyệt kiến Dần trùng bản mệnh/); co(b, /rơi vào tuần không/); co(b, /Dụng thần mang đúng chi của bản mệnh/);
+  b = bm(can, 1992);       // Nhâm Thân: bị nguyệt kiến Dần xung
+  co(b, /Nguyệt kiến Dần xung bản mệnh Thân/); co(b, /Dụng thần Dần xung bản mệnh Thân/); khong(b, /năm tuổi|Thái Tuế/);
+  b = bm(can, 1994);       // Giáp Tuất: Thái Tuế và nhật thần Thìn cùng xung
+  co(b, /Thái Tuế Thìn xung bản mệnh Tuất/); co(b, /Nhật thần Thìn xung bản mệnh Tuất/); co(b, /trì Thế/);
+  b = bm(can, 1985);       // Ất Sửu: quẻ Thuần Càn không có hào Sửu
+  co(b, /Bản mệnh Sửu không hiện ở quẻ chủ/);
+  b = bm(dong('Thuần Càn', 4), 1984);   // hào 4 Ngọ động xung bản mệnh Tý
+  co(b, /^Hào 4 Quan Quỷ Ngọ động xung bản mệnh Tý/);
+  co(bm(can, 1994, 'benh'), /Xem bệnh thì cổ pháp coi trọng bản mệnh/); khong(bm(can, 1994), /Xem bệnh/);
+  // không đổi nhận định, lực hào, ứng kỳ
+  const a = luan(dong('Thuần Càn', 4), 'taiLoc'), c = L.luan(Q.anQue({ hao: dong('Thuần Càn', 4), thoiGian: GIAP_THIN }), 'taiLoc', { namSinh: 1984 });
+  assert.deepEqual({ ...c, banMenh: null }, a);
+}
+
 // Mọi quẻ × mọi loại việc × vài thời điểm, tĩnh và động: luận được, đủ trường, lời luận không rỗng
 {
   const KL = ['Thuận lợi', 'Tương đối thuận', 'Còn giằng co, chưa rõ', 'Khó', 'Bất lợi'];
@@ -294,6 +322,8 @@ const coLy = (r, viTri, mau) => r.lucHao[viTri - 1].lyDo.some(l => mau.test(l.ch
         assert.ok(r.ngayTranh.length >= 1 && r.ngayTranh.every(x => !/undefined|null|NaN/.test(x)) && r.ngayTranhChi.every(c => r.ngayTranh.join(' ').includes(D.CHI[c])));
         for (const l of [...r.sinhKhac, ...r.theUng]) assert.ok(l.chu && !/undefined|null|NaN/.test(l.chu), q.ten + ' ' + v.ma + ': ' + l.chu);
         assert.ok(Number.isInteger(r.ketLuan.diem) && Number.isInteger(r.dungThan.diem));
+        const b = L.luan(que, v.ma, { namSinh: 1960 + n % 60 }).banMenh;
+        assert.ok(b.loi.length >= 2 && b.loi.every(l => l.chu && ['tot', 'xau', 'thuong'].includes(l.loai) && !/undefined|null|NaN/.test(l.chu)), q.ten + ' ' + v.ma + ': ' + b.loi.map(l => l.chu).join(' | '));
         assert.ok(r.dungThan.hao || r.dungThan.phucDuoiHao);
         assert.ok(r.ungKyChi.length >= 1 && r.ungKyChi.every(c => Number.isInteger(c) && c >= 0 && c < 12 && r.ungKy.join(' ').includes(D.CHI[c])), 'chi ứng kỳ phải có trong lời gợi ý');
       }

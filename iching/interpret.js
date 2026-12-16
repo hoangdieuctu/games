@@ -199,8 +199,69 @@
     return { loi: kq, chi: [...chi] };
   }
 
-  // Luận quẻ. q: object của LHChart.anQue; maLoaiViec: một `ma` trong LOAI_VIEC.
-  function luan(q, maLoaiViec) {
+  // Bản mệnh người hỏi: địa chi năm sinh (tuổi) đem so với quẻ, với năm tháng ngày gieo, hào động và Dụng thần.
+  // LƯU Ý: phép tham khảo thêm theo cách dùng chung của Bốc Phệ, CHƯA đối chiếu Tăng San Bốc Dịch (sách lấy Dụng thần làm chính);
+  // vì vậy KHÔNG cộng trừ vào nhận định chung. c: { q, luc, nam: năm sinh âm lịch, dungHao, laBenh }
+  function xetBanMenh(c) {
+    const q = c.q, cc = q.canChi, nam = c.nam, can = ((nam - 4) % 10 + 10) % 10, M = ((nam - 4) % 12 + 12) % 12, hM = D.CHI_HANH[M], tuoi = tenChi(M);
+    const loi = [], noi = (loai, chu) => loi.push({ loai, chu });
+    const cXung = D.LUC_XUNG[M], cHop = D.LUC_HOP[M], lucCua = x => c.luc[x.viTri - 1];
+    // 1. hào mang chi của tuổi
+    const ds = q.hao.filter(x => x.chi === M);
+    for (const x of ds) {
+      const l = lucCua(x), t = x.trangThai, b = x.bien, xau = [];
+      if (t.tuanKhong) xau.push('lâm tuần không'); if (t.nguyetPha) xau.push('bị nguyệt phá'); if (x.nhatPha) xau.push('bị nhật phá');
+      if (x.nhapMo.nhat || x.nhapMo.dong.length) xau.push('nhập mộ');
+      if (b && b.hoiDauKhac) xau.push('động hóa hồi đầu khắc'); if (b && b.hoaMo) xau.push('hóa mộ'); if (b && b.hoaTuyet) xau.push('hóa tuyệt');
+      const loai = l.diem <= -2 || xau.length ? 'xau' : l.diem >= 1 ? 'tot' : 'thuong';
+      noi(loai, `Bản mệnh ${tuoi} hiện ở hào ${x.viTri} (${x.tenLucThan}${x.the ? ', trì Thế' : x.ung ? ', lâm Ứng' : ''}), ${x.dong ? 'đang động' : x.amDong ? 'ám động' : 'tĩnh'}, lực ${l.muc}${xau.length ? '; ' + xau.join(', ') : ''}: `
+        + (loai === 'tot' ? 'gốc của người hỏi vững, đủ sức theo việc.' : loai === 'xau' ? 'gốc của người hỏi đang kém, nên giữ mình, không nên cố quá sức.' : 'gốc của người hỏi ở mức bình thường.')
+        + (x.the ? ' Thế trì bản mệnh: việc gắn chặt với chính mình.' : ''));
+    }
+    if (!ds.length) {
+      const bien = q.hao.filter(x => x.bien && x.bien.chi === M).map(x => x.viTri), phuc = q.hao.filter(x => x.phucThan && x.phucThan.chi === M).map(x => x.viTri);
+      noi('thuong', `Bản mệnh ${tuoi} không hiện ở quẻ chủ` + (bien.length ? `, chỉ hiện ở hào biến của hào ${bien.join(', ')}` : '') + (phuc.length ? `${bien.length ? ' và' : ','} phục dưới hào ${phuc.join(', ')}` : '')
+        + ': chỉ xét bản mệnh với năm tháng ngày và các hào động.');
+    }
+    // 2. Thái Tuế (năm gieo), nguyệt kiến, nhật thần, tuần không
+    if (cc.nam.chi === M) noi('thuong', `Năm gieo quẻ là năm ${tuoi}, đúng năm tuổi của người hỏi (bản mệnh trị Thái Tuế): năm nhiều việc động đến thân, nên thận trọng việc lớn.`);
+    else if (cc.nam.chi === cXung) noi('xau', `Thái Tuế ${tenChi(cc.nam.chi)} xung bản mệnh ${tuoi}: năm nay người hỏi dễ gặp xáo trộn, đổi dời.`);
+    const voi = (ten, chi, khiXung) => {
+      const qh = D.quanHe(D.CHI_HANH[chi], hM), n = `${ten} ${tenChi(chi)}`;
+      if (chi === M) noi('tot', `${n} trùng bản mệnh: bản mệnh đang nắm lệnh, có khí.`);
+      else if (chi === cXung) noi('xau', `${n} xung bản mệnh ${tuoi}: ${khiXung}`);
+      else if (chi === cHop) noi('tot', `${n} hợp bản mệnh ${tuoi}: người hỏi được thời nâng đỡ.`);
+      else if (qh === 'sinh') noi('tot', `${n} (${tenHanh(D.CHI_HANH[chi])}) sinh bản mệnh ${tuoi} (${tenHanh(hM)}).`);
+      else if (qh === 'khac') noi('xau', `${n} (${tenHanh(D.CHI_HANH[chi])}) khắc bản mệnh ${tuoi} (${tenHanh(hM)}): người hỏi đang chịu sức ép của thời.`);
+      else if (qh === 'dong') noi('tot', `${n} cùng hành ${tenHanh(hM)} với bản mệnh ${tuoi}: bản mệnh được phù trợ.`);
+    };
+    voi('Nguyệt kiến', cc.thang.chi, 'trong tháng này người hỏi dễ hao tổn, không nên mạo hiểm.');
+    voi('Nhật thần', cc.ngay.chi, 'lòng người hỏi đang bị khuấy động, khó yên.');
+    if (cc.tuanKhong.chi.includes(M)) noi('xau', `Bản mệnh ${tuoi} rơi vào tuần không (tuần ${cc.tuanKhong.tuan.ten}): người hỏi lòng chưa quyết hoặc sức chưa tới; rõ hơn khi ra khỏi tuần.`);
+    // 3. hào động, ám động còn lực tác động lên bản mệnh
+    const tac = q.hao.filter(y => (y.dong || y.amDong) && y.chi !== M && lucCua(y).diemCoBan > -2 && !lucCua(y).hopBan), goi = y => `hào ${y.viTri} ${y.tenLucThan} ${tenChi(y.chi)}`;
+    const nhomTac = (f, loai, chu) => { const l = tac.filter(f); if (l.length) { const t = l.map(goi).join(', '); noi(loai, `${t[0].toUpperCase() + t.slice(1)} động ${chu}`); } };
+    const laXung = y => y.chi === cXung, laHop = y => y.chi === cHop;
+    nhomTac(laXung, 'xau', `xung bản mệnh ${tuoi}: có việc hoặc người thuộc ${[...new Set(tac.filter(laXung).map(y => y.tenLucThan))].join(', ')} làm người hỏi chao đảo.`);
+    nhomTac(laHop, 'tot', `hợp bản mệnh ${tuoi}: có sự gắn bó, níu giữ với người hỏi.`);
+    nhomTac(y => !laXung(y) && !laHop(y) && D.khac(y.hanh, hM), 'xau', `khắc bản mệnh ${tuoi} (${tenHanh(hM)}): gây hại cho người hỏi.`);
+    nhomTac(y => !laXung(y) && !laHop(y) && D.sinh(y.hanh, hM), 'tot', `sinh bản mệnh ${tuoi} (${tenHanh(hM)}): trợ giúp cho người hỏi.`);
+    // 4. Dụng thần với bản mệnh
+    const x = c.dungHao, H = x.hanh, tenD = `Dụng thần ${tenChi(x.chi)}`;
+    if (x.chi === M) noi('thuong', 'Dụng thần mang đúng chi của bản mệnh: việc hỏi gắn liền với thân người hỏi.');
+    else if (x.chi === cHop) noi('tot', `${tenD} hợp bản mệnh ${tuoi}: việc hợp với người hỏi.`);
+    else if (x.chi === cXung) noi('xau', `${tenD} xung bản mệnh ${tuoi}: việc trái với người hỏi, được cũng khó giữ.`);
+    else if (D.sinh(H, hM)) noi('tot', `${tenD} (${tenHanh(H)}) sinh bản mệnh ${tuoi} (${tenHanh(hM)}): việc có lợi cho người hỏi.`);
+    else if (D.khac(H, hM)) noi('xau', `${tenD} (${tenHanh(H)}) khắc bản mệnh ${tuoi} (${tenHanh(hM)}): việc gây áp lực lên người hỏi.`);
+    else if (D.sinh(hM, H)) noi('thuong', `Bản mệnh ${tuoi} (${tenHanh(hM)}) sinh ${tenD} (${tenHanh(H)}): người hỏi phải bỏ công sức cho việc này.`);
+    else if (D.khac(hM, H)) noi('thuong', `Bản mệnh ${tuoi} (${tenHanh(hM)}) khắc ${tenD} (${tenHanh(H)}): người hỏi nắm được việc nhưng vất vả.`);
+    else noi('thuong', `${tenD} cùng hành ${tenHanh(H)} với bản mệnh ${tuoi}.`);
+    if (c.laBenh && loi.some(l => l.loai === 'xau')) noi('xau', 'Xem bệnh thì cổ pháp coi trọng bản mệnh: bản mệnh đang có điểm xấu nêu trên nên cần thận trọng hơn.');
+    return { nam, can, chi: M, hanh: hM, ten: D.CAN[can] + ' ' + tuoi, loi };
+  }
+
+  // Luận quẻ. q: object của LHChart.anQue; maLoaiViec: một `ma` trong LOAI_VIEC; tuy.namSinh: năm sinh âm lịch của người hỏi (không bắt buộc).
+  function luan(q, maLoaiViec, tuy = {}) {
     const viec = LOAI_VIEC.find(v => v.ma === maLoaiViec);
     if (!viec) throw new Error('Chưa chọn loại việc');
     const luc = chamSauHao(q), cung = q.queChu.hanhCung, the = q.hao[q.queChu.the - 1], ung = q.hao[q.queChu.ung - 1];
@@ -441,7 +502,11 @@
     });
     const tranh = ngayNenTranh({ x: dungHao, dong: dungThan.dong, q, diem: dungDiem, kyCoLuc: ky.coLuc && !thamSinh });
 
+    // bản mệnh người hỏi (tùy chọn): chỉ để tham khảo, không tính vào nhận định
+    const banMenh = Number.isInteger(tuy.namSinh) ? xetBanMenh({ q, luc, nam: tuy.namSinh, dungHao, laBenh: viec.ma === 'benh' }) : null;
+
     return {
+      banMenh,
       loaiViec: viec.ma, tenLoaiViec: viec.ten, dungThan, nguyenThan: nguyen, kyThan: ky, cuuThan: cuu,
       ngayTranh: tranh.loi, ngayTranhChi: tranh.chi,   // ngày, tháng nên dè chừng (suy từ sinh khắc, không phải ứng kỳ của sách)
       lucHao: luc, ketLuan, loi, sinhKhac, theUng, ungKy: uk.loi, ungKyChi: uk.chi,   // ungKyChi: các chi nhắc tới trong gợi ý ứng kỳ, để tra ra ngày
