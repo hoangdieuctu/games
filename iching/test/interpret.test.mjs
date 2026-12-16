@@ -91,6 +91,34 @@ const coLy = (r, viTri, mau) => r.lucHao[viTri - 1].lyDo.some(l => mau.test(l.ch
   assert.ok(d.ketLuan.diem > a.ketLuan.diem);
 }
 
+// Tiến thần, thoái thần của Dụng / Nguyên / Kỵ thần
+{
+  const co = (r, loai, mau) => assert.ok(r.loi.some(l => l.loai === loai && mau.test(l.chu)), String(mau) + ' — ' + r.loi.map(l => l.chu).join(' | '));
+  const THU = T(2024, 9, 20);   // tháng Dậu: Kim vượng → tiến được ngay, thoái thì chưa lùi ngay
+  const XUAN = T(2024, 2, 12);  // tháng Dần ngày Bính Ngọ: Kim tù, bị ngày khắc → tiến phải chờ, thoái thì lùi liền
+  // Thuần Chấn động hào 5: Canh Thân (Quan Quỷ) hóa Đinh Dậu → tiến thần
+  const tien = v => luan(dong('Thuần Chấn', 5), v, THU);
+  co(tien('dungQUAN'), 'tot', /Dụng thần Quan Quỷ \(hào 5\) hóa tiến thần \(Thân → Dậu\): việc càng về sau càng tiến triển\./);
+  co(tien('dungPM'), 'tot', /Nguyên thần Quan Quỷ \(hào 5\) hóa tiến thần.*ngày càng mạnh\./);
+  co(tien('dungHD'), 'xau', /Kỵ thần Quan Quỷ \(hào 5\) hóa tiến thần.*sức khắc Dụng thần ngày càng tăng\./);
+  co(tien('dungTT'), 'xau', /Cừu thần Quan Quỷ \(hào 5\) hóa tiến thần/);
+  co(luan(dong('Thuần Chấn', 5), 'dungQUAN', XUAN), 'thuong', /hóa tiến thần.*hào động đang hưu tù nên chưa tiến ngay/);
+  // hào biến Dậu rơi vào tuần không (ngày Giáp Tuất 11/3/2024, không vong Thân Dậu) → tiến mà chưa tiến được
+  const k = Q.anQue({ hao: dong('Thuần Chấn', 5), thoiGian: T(2024, 3, 11) });
+  assert.deepEqual([k.canChi.ngay.ten, k.hao[4].bien.trangThai.tuanKhong], ['Giáp Tuất', true]);
+  co(L.luan(k, 'dungQUAN'), 'thuong', /hóa tiến thần.*hào biến Dậu đang tuần không nên chưa tiến ngay/);
+  // Thuần Đoài động hào 5: Đinh Dậu (Huynh Đệ) hóa Canh Thân → thoái thần
+  const thoai = (v, t) => luan(dong('Thuần Đoài', 5), v, t);
+  co(thoai('dungHD', XUAN), 'xau', /Dụng thần Huynh Đệ \(hào 5\) hóa thoái thần \(Dậu → Thân\): việc lùi dần, càng về sau càng giảm\./);
+  co(thoai('dungTT', XUAN), 'xau', /Nguyên thần Huynh Đệ \(hào 5\) hóa thoái thần.*nguồn sinh cạn dần/);
+  co(thoai('dungTAI', XUAN), 'tot', /Kỵ thần Huynh Đệ \(hào 5\) hóa thoái thần.*trở ngại rồi sẽ lui\./);
+  co(thoai('dungHD', THU), 'thuong', /hóa thoái thần.*đang vượng tướng nên trước mắt chưa lùi ngay/);
+  // Kỵ thần thoái thì nhận định phải khá hơn Kỵ thần tiến (cùng tháng, cùng cấu trúc)
+  assert.ok(luan(dong('Thuần Chấn', 5), 'dungPM', THU).ketLuan.diem > luan(dong('Thuần Đoài', 5), 'dungTT', XUAN).ketLuan.diem);
+  // quẻ không có tiến thoái thì không sinh câu nào
+  assert.ok(luan(dong('Thuần Càn', 1), 'taiLoc').loi.every(l => !/tiến thần|thoái thần/.test(l.chu)));
+}
+
 // Hào động quá yếu không sinh khắc được hào khác
 {
   const r = luan(dong('Thuần Càn', 5), 'taiLoc', T(2024, 6, 11));   // tháng Ngọ ngày Bính Ngọ: Thân bị cả tháng lẫn ngày khắc, dù động cũng không khắc nổi Dần

@@ -172,6 +172,36 @@
     else noi('thuong', `Kỵ thần ${noiHao(ky)} tĩnh, lực ${ky.muc}: chưa gây hại${ky.diem >= 4 ? ', nhưng đang mạnh nên cần dè chừng khi nó được xung động' : ''}.`);
     if (cuuDong) noi('xau', `Cừu thần ${noiHao(cuu)} động: khắc Nguyên thần và tiếp sức cho Kỵ thần.`);
 
+    // ── Tiến thần, thoái thần: hào động hóa sang chi cùng hành đứng sau (tiến) hay đứng trước (thoái) ──
+    // Tiến mà hào biến gặp tuần không / nguyệt phá, hoặc hào động đang hưu tù, thì chưa tiến ngay; thoái mà đang vượng tướng thì chưa lùi ngay.
+    const coKhi = x => ['Vượng', 'Tướng'].includes(x.trangThai.vuongSuy) || x.trangThai.lamNhat || x.trangThai.nhat === 'sinh';
+    let diemTienThoai = 0;
+    const VAI_TT = {
+      'Dụng': ['việc càng về sau càng tiến triển', 'việc lùi dần, càng về sau càng giảm', 0],
+      'Nguyên': ['nguồn sinh cho Dụng thần ngày càng mạnh', 'nguồn sinh cạn dần, sức giúp không bền', 1],
+      'Kỵ': ['sức khắc Dụng thần ngày càng tăng', 'sức khắc giảm dần, trở ngại rồi sẽ lui', -1],
+      'Cừu': ['sức phá Nguyên thần ngày càng tăng', 'sức phá Nguyên thần giảm dần', 0],
+    };
+    const xetTienThoai = (vai, dsHao) => {
+      for (const x of dsHao) {
+        const bn = x.bien; if (!bn || !(bn.hoaTien || bn.hoaThoai)) continue;
+        const [yTien, yThoai, heSo] = VAI_TT[vai], doi = `${tenChi(x.chi)} → ${tenChi(bn.chi)}`, ten = `${vai} thần ${x.tenLucThan} (hào ${x.viTri})`;
+        const loiCho = vai === 'Dụng' || vai === 'Nguyên';   // với Dụng, Nguyên: tiến là tốt; với Kỵ, Cừu: tiến là xấu
+        if (bn.hoaTien) {
+          const can = bn.trangThai.tuanKhong ? `hào biến ${tenChi(bn.chi)} đang tuần không` : bn.trangThai.nguyetPha ? `hào biến ${tenChi(bn.chi)} bị nguyệt phá` : !coKhi(x) ? 'hào động đang hưu tù' : '';
+          noi(can ? 'thuong' : loiCho ? 'tot' : 'xau', `${ten} hóa tiến thần (${doi}): ${yTien}${can ? `; nhưng ${can} nên chưa tiến ngay, phải chờ thời` : ''}.`);
+          if (!can) diemTienThoai += heSo;
+        } else {
+          const giu = coKhi(x);
+          noi(giu ? 'thuong' : loiCho ? 'xau' : 'tot', `${ten} hóa thoái thần (${doi}): ${yThoai}${giu ? '; nhưng hào động đang vượng tướng nên trước mắt chưa lùi ngay' : ''}.`);
+          if (!giu) diemTienThoai -= heSo;
+        }
+      }
+    };
+    const haoCua = g => g.hao.map(v => q.hao[v - 1]);
+    if (!phuc) xetTienThoai('Dụng', [dungHao]);
+    xetTienThoai('Nguyên', haoCua(nguyen)); xetTienThoai('Kỵ', haoCua(ky)); xetTienThoai('Cừu', haoCua(cuu));
+
     // ── Thế, Ứng ──
     const lucThe = lucCua(the), lucUng = lucCua(ung);
     if (dungKieu !== 'the') {
@@ -215,6 +245,7 @@
     if (nguyenDong) diem += 2;
     if (kyDong) diem += thamSinh ? 1 : -3;
     if (cuuDong && !thamSinh) diem -= 1;
+    diem += diemTienThoai;   // Nguyên thần tiến / Kỵ thần thoái thì cộng, ngược lại thì trừ (tiến thoái của chính Dụng thần đã tính trong lực hào)
     if (dungKieu !== 'the') diem += lucThe.diem >= 4 ? 1 : lucThe.diem <= -4 ? -1 : 0;
     const KL = [[4, 'Thuận lợi'], [1, 'Tương đối thuận'], [-1, 'Còn giằng co, chưa rõ'], [-3, 'Khó'], [-Infinity, 'Bất lợi']];
     const ketLuan = { diem, ten: KL.find(k => diem >= k[0])[1], loai: diem >= 1 ? 'tot' : diem <= -2 ? 'xau' : 'thuong' };

@@ -101,6 +101,7 @@ Không thấy chỗ nào sai trong các bảng đề bài cung cấp (nạp giá
 - Dụng thần hiện hai nơi: ưu tiên hào trì Thế, rồi hào động, rồi hào có lực hơn. Dụng thần không hiện: dùng phục thần, xét phi thần sinh hay khắc phục thần.
 - Lực hào (`chamCoBan`): cộng trừ theo nguyệt kiến, nhật thần, tuần không (vượng hoặc động thì coi là giả không), hào biến; sau đó cộng trừ phần sinh khắc của các hào động và ám động còn có lực.
 - Kỵ thần và Nguyên thần cùng động: tham sinh quên khắc, tính là có lợi.
+- Tiến thần, thoái thần của Dụng/Nguyên/Kỵ/Cừu thần: Dụng và Nguyên tiến là tốt, thoái là xấu; Kỵ và Cừu thì ngược lại. Tiến mà hào biến tuần không hoặc nguyệt phá, hay hào động đang hưu tù, thì chưa tiến ngay; thoái mà hào động đang vượng tướng thì chưa lùi ngay.
 - Nhận định chung = lực Dụng thần, cộng trừ theo Nguyên/Kỵ/Cừu thần động và lực hào Thế.
 - Ứng kỳ của Dụng thần: tuần không → điền thực hoặc xung không; nguyệt phá → thực phá hoặc hợp phá; nhập mộ → xung mộ; bị hợp → gặp xung; động → trị hoặc hợp; tĩnh → trị hoặc xung.
 
@@ -110,6 +111,7 @@ Không thấy chỗ nào sai trong các bảng đề bài cung cấp (nạp giá
 3. Bảng loại việc → Dụng thần, nhất là xem bệnh (hiện chỉ lấy Thế, nhắc xem thêm Quan Quỷ và Tử Tôn) và các việc có Dụng thần đổi theo người hỏi.
 4. Câu chữ về quan hệ Dụng thần – Thế, Thế – Ứng, quẻ lục xung/lục hợp.
 5. Quy tắc ứng kỳ: mới là gợi ý chi ngày/tháng, chưa xét xa gần (ngày, tháng hay năm).
-6. Chưa xét: tiến thoái của Nguyên/Kỵ thần, độc phát, độc tĩnh, tam hình, lục hại, phản ngâm, phục ngâm, hóa mộ, hóa tuyệt, hợp xứ phùng xung, xung trung phùng hợp theo nhật nguyệt, lục thú.
+6. Điều kiện "tiến chưa tiến, thoái chưa thoái" (đang lấy: hào biến không/phá, hào động hưu tù hay vượng tướng).
+7. Chưa xét: độc phát, độc tĩnh, tam hình, lục hại, phản ngâm, phục ngâm, hóa mộ, hóa tuyệt, hợp xứ phùng xung, xung trung phùng hợp theo nhật nguyệt, lục thú.
 
 Muốn thêm lớp sinh lời bằng AI sau này: chỉ cần đọc `q.luanGiai` (đã có đủ Dụng thần, lực hào, lý do) và viết lại thành văn; phần tính vẫn nằm ở `interpret.js`.
