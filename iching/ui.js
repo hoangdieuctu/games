@@ -6,7 +6,6 @@
   const TEN_HAO = ['Hào sơ', 'Hào 2', 'Hào 3', 'Hào 4', 'Hào 5', 'Hào thượng'];
   const TEN_GIA_TRI = { 6: 'Lão âm', 7: 'Thiếu dương', 8: 'Thiếu âm', 9: 'Lão dương' };
   const tuyChon = () => ({ tz: S.caiDat.tz, doiNgay23: S.caiDat.doiNgay23, thoTruongSinh: S.caiDat.thoTruongSinh, amDongKhi: S.caiDat.amDong === 'v' ? ['Vượng'] : ['Vượng', 'Tướng'] });
-  const dauDong = v => (v === 9 ? ' ○' : v === 6 ? ' ✕' : '');
   const tong = xu => xu[0] + xu[1] + xu[2];
 
   // ── tab ──
@@ -53,7 +52,7 @@
       return h('div', { class: 'dong-hao' + (i === n ? ' ke' : '') + (i === n - 1 ? ' moi' : '') },
         h('span', { class: 'ten' }, TEN_HAO[i]),
         xu ? V.vach(v % 2 === 1, v === 6 || v === 9) : h('span', { class: 'vach cho' }),
-        h('span', { class: 'gt' }, xu ? `${TEN_GIA_TRI[v]}${dauDong(v)} · ${v}` : ''));
+        h('span', { class: 'gt' }, xu ? `${TEN_GIA_TRI[v]} · ${v}` : ''));
     }));
     $('bGieo').textContent = n < 6 ? 'Gieo ' + TEN_HAO[n].toLowerCase() : 'An quẻ';
     $('bGieoLai').hidden = !n;
@@ -79,7 +78,7 @@
       [6, 7, 8, 9].map(v => h('button', {
         type: 'button', class: 'nut-hao' + (P.tay[i] === v ? ' bat' : ''), title: `${TEN_GIA_TRI[v]} (${v})`,
         onclick: () => { P.tay[i] = v; luu(); veTay(); },
-      }, V.vach(v % 2 === 1, v === 6 || v === 9), h('small', null, TEN_GIA_TRI[v] + dauDong(v)))))));
+      }, V.vach(v % 2 === 1, v === 6 || v === 9), h('small', null, TEN_GIA_TRI[v]))))));
     $('bAnTay').disabled = P.tay.some(v => !v);
   }
   $('bAnTay').addEventListener('click', () => anQue(P.tay.slice()));
@@ -95,7 +94,7 @@
     const chu = D.timQue(kq.hao.map(v => v % 2)), dong = kq.hao.map((v, i) => (v === 6 || v === 9 ? i + 1 : 0)).filter(Boolean);
     const bien = dong.length && D.timQue(kq.hao.map(v => (v === 6 ? 1 : v === 9 ? 0 : v % 2)));
     o.replaceChildren(
-      h('div', { class: 'chong nho' }, [5, 4, 3, 2, 1, 0].map(i => { const v = kq.hao[i]; return h('div', { class: 'dong-hao' }, h('span', { class: 'ten' }, TEN_HAO[i]), V.vach(v % 2 === 1, v === 6 || v === 9), h('span', { class: 'gt' }, `${TEN_GIA_TRI[v]}${dauDong(v)} · ${v}`)); })),
+      h('div', { class: 'chong nho' }, [5, 4, 3, 2, 1, 0].map(i => { const v = kq.hao[i]; return h('div', { class: 'dong-hao' }, h('span', { class: 'ten' }, TEN_HAO[i]), V.vach(v % 2 === 1, v === 6 || v === 9), h('span', { class: 'gt' }, `${TEN_GIA_TRI[v]} · ${v}`)); })),
       h('p', null, 'Đọc được: ', h('b', null, chu.ten), bien ? [' → ', h('b', null, bien.ten), ` (động hào ${dong.join(', ')})`] : ' (quẻ tĩnh)'),
       kq.thoiGian && h('p', { class: 'mo' }, `Dùng ngày giờ gieo ghi trong dữ liệu: ${V.tenGio(kq.thoiGian)}${kq.tz == null ? '' : ' · ' + V.tenMuiGio(kq.tz)}.`),
       kq.cauHoi && h('p', { class: 'mo' }, 'Câu hỏi trong dữ liệu: ' + kq.cauHoi));
@@ -147,7 +146,7 @@
       V.dauQue(q),
       h('label', { class: 'bat-tat' }, hien, ' Hiện trạng thái hào (vượng suy, không vong, nguyệt phá…)'),
       V.bangQue(q, !S.caiDat.anTrangThai),
-      h('p', { class: 'mo chu-giai' }, '○ lão dương động · ✕ lão âm động · chữ nghiêng "Phục" là phục thần nằm dưới hào đó.'),
+      h('p', { class: 'mo chu-giai' }, 'Vạch đỏ là hào động (lão dương, lão âm) · chữ nghiêng "Phục" là phục thần nằm dưới hào đó.'),
       V.ghiChuQue(q),
       h('div', { class: 'the luan' }, h('label', { class: 'lbl' }, 'Luận quẻ — việc hỏi thuộc loại nào?'), chonViec, q.luanGiai && V.luanQue(q)),
       h('div', { class: 'the' }, h('label', { class: 'lbl' }, 'Ghi chú kết quả thực tế'), ghiChu),

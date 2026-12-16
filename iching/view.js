@@ -79,7 +79,7 @@
   }
 
   // Bảng quẻ theo bố cục truyền thống, hào thượng ở trên.
-  // Mỗi dòng: lục thú | lục thân, can chi, ngũ hành (kèm phục thần) | vạch hào | Thế/Ứng, dấu động | hào biến.
+  // Mỗi dòng: lục thú | lục thân, can chi, ngũ hành (kèm phục thần) | vạch hào (hào động tô đỏ) | Thế/Ứng | hào biến.
   function bangQue(q, hienTrangThai) {
     // nếu quẻ đã được luận thì gắn nhãn Dụng / Nguyên / Kỵ / Cừu thần vào từng hào
     const lg = q.luanGiai, vai = {};
@@ -95,8 +95,7 @@
         x.phucThan && h('em', { class: 'phuc', title: 'Phục thần nằm dưới hào này' }, lg && lg.dungThan.phucDuoiHao === x.viTri && h('span', { class: 'vai v-Dụng' }, 'Dụng'), 'Phục: ', x.phucThan.tenLucThan, ' ', canChiHanh(x.phucThan), x.phucThan.trangThai.tuanKhong && ' (không)')),
       h('div', { class: 'o-vach' }, vach(x.duong, x.dong)),
       h('div', { class: 'o-dau' },
-        x.the && h('span', { class: 'dau the-ung', title: 'Hào Thế' }, 'Thế'), x.ung && h('span', { class: 'dau the-ung ung', title: 'Hào Ứng' }, 'Ứng'),
-        x.dong && h('span', { class: 'dau dong', title: x.duong ? 'Lão dương động' : 'Lão âm động' }, x.duong ? '○' : '✕')),
+        x.the && h('span', { class: 'dau the-ung', title: 'Hào Thế' }, 'Thế'), x.ung && h('span', { class: 'dau the-ung ung', title: 'Hào Ứng' }, 'Ứng')),
       x.bien ? [h('div', { class: 'o-vach bien' }, vach(x.bien.duong)), h('div', { class: 'o-chu bien' }, h('b', null, x.bien.tenLucThan), h('span', null, canChiHanh(x.bien)))]
         : q.queBien && [h('div', { class: 'o-vach bien mo-vach' }, vach(q.queBien.hao[x.viTri - 1].duong)), h('div', { class: 'o-chu bien' })],
       hienTrangThai && h('div', { class: 'o-tt' }, h('span', { class: 'thu-nho' }, x.tenLucThu), nhanTrangThai(x)));
