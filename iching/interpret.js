@@ -20,11 +20,11 @@
     { ma: 'anhEm', ten: 'Anh chị em, bạn bè', dung: HD },
     { ma: 'benh', ten: 'Bệnh của bản thân', dung: 'the', ghiChu: 'Xem bệnh: Quan Quỷ là bệnh, Tử Tôn là thuốc và thầy thuốc — nên xem thêm lực của hai lục thân này ở bảng dưới.' },
     { ma: 'doiPhuong', ten: 'Đối phương, người ngoài', dung: 'ung' },
-    { ma: 'dungHD', ten: 'Tự chọn Dụng thần: Huynh Đệ', dung: HD },
-    { ma: 'dungTT', ten: 'Tự chọn Dụng thần: Tử Tôn', dung: TT },
-    { ma: 'dungTAI', ten: 'Tự chọn Dụng thần: Thê Tài', dung: TAI },
-    { ma: 'dungQUAN', ten: 'Tự chọn Dụng thần: Quan Quỷ', dung: QUAN },
-    { ma: 'dungPM', ten: 'Tự chọn Dụng thần: Phụ Mẫu', dung: PM },
+    { ma: 'dungHD', ten: 'Dụng thần Huynh Đệ', dung: HD },
+    { ma: 'dungTT', ten: 'Dụng thần Tử Tôn', dung: TT },
+    { ma: 'dungTAI', ten: 'Dụng thần Thê Tài', dung: TAI },
+    { ma: 'dungQUAN', ten: 'Dụng thần Quan Quỷ', dung: QUAN },
+    { ma: 'dungPM', ten: 'Dụng thần Phụ Mẫu', dung: PM },
   ];
 
   const tenChi = c => D.CHI[c], tenHanh = h => D.HANH[h];
