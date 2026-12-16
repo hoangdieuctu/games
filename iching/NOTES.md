@@ -102,21 +102,25 @@ Nguồn: bản chữ Hán 增刪卜易 trên Wikisource (https://zh.wikisource.o
 **Đã sửa theo sách**
 - Tiến thoái của Thổ (chương 29): chỉ có Sửu→Thìn, Thìn→Mùi, Mùi→Tuất là tiến và chiều ngược lại là thoái. Bản trước tính thêm Tuất→Sửu là tiến — sai, đã bỏ.
 
-**Sách nói khác hoặc nói thêm — nên áp dụng, CHƯA làm** (xếp theo mức ảnh hưởng tới lời luận)
-1. **Dụng thần lưỡng hiện** (chương 32). Cổ pháp: bỏ hưu tù dùng vượng tướng, bỏ tĩnh dùng động, bỏ phá dùng không phá, bỏ không dùng không không, bỏ bị thương dùng không thương. Dã Hạc nghiệm lại: ngược lại nên dùng hào **tuần không, nguyệt phá**. Ứng dụng đang ưu tiên trì Thế → động → lực mạnh; "trì Thế" không có trong sách.
-2. **Nguyên thần, Kỵ thần có lực hay không** (chương 10): sách liệt kê hẳn 5 trường hợp Nguyên thần sinh được, 6 trường hợp không sinh được; 5 và 7 trường hợp cho Kỵ thần (vượng tướng, lâm nhật nguyệt, hóa hồi đầu sinh, hóa tiến/thoái, trường sinh đế vượng tại nhật, nhập tam mộ, suy mà tuyệt, hóa tuyệt/khắc/phá, lâm không…). Ứng dụng đang dùng thang điểm tự đặt thay cho các danh sách này; nên thay bằng đúng danh sách của sách. Sách còn nói Nguyên thần tĩnh mà vượng tướng vẫn sinh được, ứng dụng hiện đòi phải động.
-3. **Tuần không** (chương 26): vượng, động, được nhật thần hay hào động sinh phù, động mà hóa không, phục mà vượng tướng đều không coi là không; chân không là hành bị tháng khắc (xuân Thổ, hạ Kim, thu Mộc, đông Hỏa). Ứng dụng xét gần đúng (có khí hay không), nên viết lại đúng từng điều.
-4. **Nguyệt phá** (chương 27): phá mà động, hoặc được nhật thần, hào động sinh trợ thì ra khỏi tháng hết phá; tĩnh mà không ai sinh trợ mới là phá hẳn. Kỵ thần bị phá thì không hại được, Nguyên thần bị phá thì vô dụng.
-5. **Phục thần** (chương 28): 6 trường hợp dùng được (được nhật nguyệt sinh; vượng tướng; được phi thần sinh; được hào động sinh; nhật nguyệt hoặc hào động xung khắc phi thần; phi thần không, phá, hưu tù, mộ tuyệt) và 5 trường hợp vô dụng. Ứng dụng mới xét phi thần sinh khắc và nhật nguyệt. Sách còn nói quẻ không có Dụng thần mà nguyệt kiến là Dụng thần thì dùng luôn, không cần tìm phục.
-6. **Tam mộ, hóa mộ, hóa tuyệt** (chương 30): ba loại mộ là nhập mộ tại nhật, nhập mộ ở hào động, động mà hóa mộ; chỉ đáng lo khi Dụng thần hoặc Thế đang yếu. Ứng dụng mới có nhập mộ tại nhật.
-7. **Hợp** (chương 19): hào tĩnh gặp hợp là hợp khởi (được nâng lên), hào động gặp hợp là hợp bán (bị giữ lại, không động được). Ứng dụng đang cộng điểm như nhau.
-8. **Tam hợp cục** (chương 19): một động hai tĩnh, hai động một tĩnh, sơ và tam động cùng hào biến, tứ và lục động cùng hào biến; ám động cũng tính là động; mới có hai chi thì chờ chi thứ ba (hư nhất đãi dụng); cục có Thế hoặc sinh Thế là tốt, khắc Thế là xấu.
-9. **Phản ngâm, phục ngâm** (chương 25): quẻ phản ngâm, hào phản ngâm (biến sang chi xung), phục ngâm (biến mà can chi không đổi); chủ thành rồi bại, bại rồi thành, phản ngâm nặng hơn. Ứng dụng chưa có.
-10. **Hào tĩnh trong quẻ lục hào an tĩnh** (chương 14): hào tĩnh vượng tướng sinh khắc được hào tĩnh hưu tù. Ứng dụng đang coi hào tĩnh không tác động gì.
-11. **Ứng kỳ còn thiếu** (chương Ứng kỳ tổng chú): quá vượng thì chờ mộ hoặc xung; suy tuyệt thì chờ sinh vượng; hóa tiến ứng lúc trị hoặc hợp; hóa thoái kỵ trị kỵ xung; đại tượng tốt mà bị khắc thì chờ thần khắc bị khắc; việc xa ứng năm tháng, việc gần ứng ngày giờ.
-12. **Tiến thoái** (chương 29): sách chia bốn trường hợp cho tiến và bốn cho thoái (vượng tướng thì tiến ngay; hưu tù thì chờ thời; hào động hay hào biến gặp không phá thì chờ ngày điền thực) và **không** nhận thuyết "tiến mà không tiến". Câu chữ của ứng dụng ("chưa tiến ngay, phải chờ thời") cùng ý nhưng nên chỉnh cho khớp.
-13. **Vượng suy theo tháng** (chương 15): sách chỉ chia ba bậc vượng, tướng, còn lại là hưu tù; tháng Thìn thì Thìn vượng, Sửu Mùi kém hơn. Ứng dụng chia năm bậc (thêm tù, tử) — là cách của sách khác, vô hại nhưng không phải của Dã Hạc.
-14. **Bảng Dụng thần**: anh rể, em rể dùng hào Thế; xem bệnh cho người thân thì dùng lục thân của người ấy.
+**Đã áp dụng vào phần luận quẻ (17/12/2026)** — số chương là của bản Wikisource
+1. **Dụng thần lưỡng hiện** (ch. 32): lấy hào tuần không hoặc nguyệt phá trước (nghiệm của Dã Hạc: việc ứng ở chỗ không, chỗ phá); không có thì bỏ tĩnh dùng động, bỏ hưu tù dùng vượng. Đã bỏ ưu tiên "trì Thế".
+2. **Nguyên thần, Kỵ thần có lực hay không** (ch. 10): `xetLuc` xét đúng hai danh sách của sách (5 và 6 trường hợp cho Nguyên thần, 5 và 7 cho Kỵ thần). Tĩnh mà vượng tướng vẫn tính là có lực, nhẹ hơn khi động. Khi một hào vừa có lý do có lực vừa có lý do vô lực, ứng dụng lấy bên nhiều lý do hơn — đây là quy ước của tôi, sách không nói.
+3. **Tuần không** (ch. 26): động, vượng tướng, được nhật thần hay hào động sinh phù thì không coi là không; hành bị tháng khắc là chân không.
+4. **Nguyệt phá** (ch. 27): phá mà động, hoặc được nhật thần, hào động sinh trợ thì chỉ phá trong tháng; tĩnh mà không ai trợ là phá hẳn. Kỵ thần tĩnh lâm phá không hại được.
+5. **Phục thần** (ch. 28): 6 trường hợp dùng được, 5 trường hợp vô dụng; nguyệt kiến hoặc nhật thần chính là Dụng thần thì lấy luôn.
+6. **Tam mộ, hóa mộ, hóa tuyệt** (ch. 30): nhập mộ tại nhật, nhập mộ ở hào động, động hóa mộ; chỉ trừ lực khi hào đang yếu. Dữ liệu nằm ở `nhapMo`, `bien.hoaMo`, `bien.hoaTuyet` của object an quẻ.
+7. **Hợp** (ch. 19): hào tĩnh gặp nhật nguyệt hợp là hợp khởi (cộng lực); hào động gặp hợp là hợp bán, tạm không sinh khắc được hào khác; động hóa hợp là hóa phù (trừ khi hợp mà lại khắc).
+8. **Phản ngâm, phục ngâm** (ch. 25): quẻ phản ngâm (Càn–Tốn, Khảm–Ly, Chấn–Đoài, Khôn–Cấn), hào phản ngâm (biến sang chi xung), phục ngâm (biến mà chi không đổi).
+9. **Ứng kỳ** (chương Ứng kỳ tổng chú): thêm quá vượng chờ mộ hoặc xung, suy chờ sinh vượng, hóa tiến ứng lúc trị hoặc hợp, hóa thoái kỵ trị kỵ xung, hóa mộ chờ xung, hóa tuyệt chờ sinh vượng, đại thể tốt hoặc xấu mà bị Kỵ thần khắc, Thế không mà Nguyên thần động, việc gần ứng ngày giờ và việc xa ứng tháng năm.
+
+Thang điểm lực sáu hào vẫn là thang tự đặt; nó chỉ còn dùng để xếp mạnh yếu và cộng vào nhận định chung, còn việc Nguyên thần, Kỵ thần, phục thần "có lực / dùng được" thì theo danh sách của sách.
+
+**Sách nói thêm — CHƯA làm**
+- **Tam hợp cục** (ch. 19): một động hai tĩnh, hai động một tĩnh, sơ và tam động cùng hào biến, tứ và lục động cùng hào biến; ám động cũng tính là động; mới có hai chi thì chờ chi thứ ba; cục có Thế hoặc sinh Thế là tốt, khắc Thế là xấu.
+- **Hào tĩnh trong quẻ lục hào an tĩnh** (ch. 14): hào tĩnh vượng tướng sinh khắc được hào tĩnh hưu tù.
+- **Tiến thoái** (ch. 29): sách chia bốn trường hợp cho tiến và bốn cho thoái, không nhận thuyết "tiến mà không tiến"; câu chữ của ứng dụng cùng ý nhưng chưa khớp từng trường hợp.
+- **Vượng suy theo tháng** (ch. 15): sách chỉ chia ba bậc vượng, tướng, hưu tù; ứng dụng hiện năm bậc (thêm tù, tử).
+- **Bảng Dụng thần**: anh rể, em rể dùng hào Thế; xem bệnh cho người thân thì dùng lục thân của người ấy.
 
 **Không thấy trong sách**: quy tắc Thế – Ứng sinh khắc hợp xung và gián hào. Phần "Thế và Ứng" của ứng dụng là theo hiểu biết chung (các sách khác như Bốc Phệ Chính Tông), không phải theo Tăng San Bốc Dịch; sách này coi Dụng thần là chính.
 

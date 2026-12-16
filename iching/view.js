@@ -47,6 +47,7 @@
     if (x.dong && t.nhatXung) k.push(chip('Nhật xung', '', 'Hào động bị nhật thần xung'));
     if (t.tuanKhong) k.push(chip('Tuần không', 'nhan', 'Hào rơi vào không vong'));
     if (!t.lamNhat && ['Trường Sinh', 'Mộ', 'Tuyệt'].includes(t.tenTruongSinh)) k.push(chip(t.tenTruongSinh + ' tại nhật', t.tenTruongSinh === 'Trường Sinh' ? 'tot' : 'xau', 'Vòng trường sinh của hành hào tại chi ngày'));
+    if (x.nhapMo.dong.length) k.push(chip('Mộ ở hào ' + x.nhapMo.dong.join(', '), 'xau', 'Nhập mộ ở hào động'));
     const b = x.bien;
     if (b) {
       if (b.hoaTien) k.push(chip('Hóa tiến', 'tot', 'Biến sang chi cùng hành đứng sau'));
@@ -55,6 +56,11 @@
       if (b.hoiDauKhac) k.push(chip('Hồi đầu khắc', 'xau', 'Hào biến khắc lại hào động'));
       if (b.trangThai.tuanKhong) k.push(chip('Hóa không', 'nhan', 'Hào biến rơi vào không vong'));
       if (b.trangThai.nguyetPha) k.push(chip('Hóa phá', 'xau', 'Hào biến bị nguyệt kiến xung'));
+      if (b.hoaMo) k.push(chip('Hóa mộ', 'xau', 'Biến vào chi mộ của hành mình'));
+      if (b.hoaTuyet) k.push(chip('Hóa tuyệt', 'xau', 'Biến vào chi tuyệt của hành mình'));
+      if (b.hoaHop) k.push(chip('Hóa hợp', '', 'Hào biến lục hợp với hào động'));
+      if (b.phanNgam) k.push(chip('Phản ngâm', 'xau', 'Biến sang chi xung với mình'));
+      if (b.phucNgam) k.push(chip('Phục ngâm', 'nhan', 'Động mà chi không đổi'));
     }
     return k;
   }
@@ -75,7 +81,10 @@
       h('p', null, 'Tuần không ', h('b', null, cc.tuanKhong.chi.map(c => D.CHI[c]).join(', ')), ` (tuần ${cc.tuanKhong.tuan.ten})`),
       h('p', { class: 'mo' }, `Tiết ${tk.ten} từ ${tenGio(tk.batDau)}; ${tk.ke.ten} lúc ${tenGio(tk.ke.batDau)}`),
       h('p', { class: 'ten-que' }, 'Quẻ chủ: ', moTaQue(q.queChu)),
-      q.queBien ? h('p', { class: 'ten-que' }, 'Quẻ biến: ', moTaQue(q.queBien)) : h('p', { class: 'mo' }, 'Quẻ tĩnh, không có hào động.'));
+      q.queBien ? h('p', { class: 'ten-que' }, 'Quẻ biến: ', moTaQue(q.queBien),
+        (q.phanNgam.noi || q.phanNgam.ngoai) && chip(`Phản ngâm ${[q.phanNgam.noi && 'nội', q.phanNgam.ngoai && 'ngoại'].filter(Boolean).join(', ')} quái`, 'nhan'),
+        (q.phucNgam.noi || q.phucNgam.ngoai) && chip(`Phục ngâm ${[q.phucNgam.noi && 'nội', q.phucNgam.ngoai && 'ngoại'].filter(Boolean).join(', ')} quái`, 'nhan'))
+        : h('p', { class: 'mo' }, 'Quẻ tĩnh, không có hào động.'));
   }
 
   // Bảng quẻ theo bố cục truyền thống, hào thượng ở trên.

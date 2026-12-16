@@ -84,6 +84,8 @@
     const hanhCung = D.QUAI[chu.cung].hanh, thuan = D.QUE[chu.cung * 8];   // lục thân của mọi hào (kể cả hào biến, phục thần) đều theo cung quẻ chủ
     const mot = (g, c) => { const x = nhan(g.can, g.chi); x.lucThan = D.lucThan(hanhCung, x.hanh); x.tenLucThan = D.LUC_THAN[x.lucThan]; x.trangThai = trangThai(g.chi, c, opt); return x; };
 
+    // chi mộ và chi tuyệt của một hành theo vòng trường sinh (Thổ theo tùy chọn thoTruongSinh)
+    const chiCung = (h, cung) => (12 - D.truongSinh(h, 0, opt.thoTruongSinh) + cung) % 12, chiMo = h => chiCung(h, 8), chiTuyet = h => chiCung(h, 9);
     const hao = gieo.map((v, i) => {
       const x = mot(chu.napGiap[i], cc), dong = v === 6 || v === 9, tt = x.trangThai;
       const lucThu = (D.LUC_THU_KHOI[cc.ngay.can] + i) % 6;
@@ -100,11 +102,23 @@
           duong: !x.duong,
           hoaTien: D.HOA_TIEN[x.chi] === b.chi, hoaThoai: D.HOA_TIEN[b.chi] === x.chi,
           hoiDauSinh: D.sinh(b.hanh, x.hanh), hoiDauKhac: D.khac(b.hanh, x.hanh),
+          hoaMo: b.chi === chiMo(x.hanh), hoaTuyet: b.chi === chiTuyet(x.hanh),   // biến vào mộ / tuyệt của chính hào động
+          hoaHop: D.LUC_HOP[x.chi] === b.chi,
+          phanNgam: D.LUC_XUNG[x.chi] === b.chi,   // hào phản ngâm: biến sang chi xung với mình
+          phucNgam: b.chi === x.chi,               // hào phục ngâm: động mà chi không đổi
         });
         x.bien = b;
       }
       return x;
     });
+
+    // Tam mộ (Tăng San Bốc Dịch ch. 30): nhập mộ tại nhật thần, nhập mộ ở hào động khác, động mà hóa mộ (hoaMo ở hào biến).
+    for (const x of hao) x.nhapMo = { nhat: !x.trangThai.lamNhat && !x.trangThai.nhatXung && x.trangThai.tenTruongSinh === 'Mộ', dong: hao.filter(y => y !== x && y.dong && y.chi === chiMo(x.hanh)).map(y => y.viTri) };
+    // Quẻ phản ngâm: nội hoặc ngoại quái biến sang quái đối xung (Càn–Tốn, Khảm–Ly, Chấn–Đoài, Khôn–Cấn).
+    // Quẻ phục ngâm: quái biến mà ba chi nạp giáp giữ nguyên (Càn–Chấn). Ch. 25.
+    const DOI = { 0: 4, 4: 0, 5: 2, 2: 5, 3: 1, 1: 3, 7: 6, 6: 7 };
+    const ngam = (a, b, tu) => ({ phan: a !== b && DOI[a] === b, phuc: a !== b && [0, 1, 2].every(i => chu.napGiap[tu + i].chi === bien.napGiap[tu + i].chi) });
+    const nN = bien ? ngam(chu.noi, bien.noi, 0) : {}, nG = bien ? ngam(chu.ngoai, bien.ngoai, 3) : {};
 
     // Phục thần: lục thân nào quẻ chủ không có thì mượn ở quẻ bát thuần của cung, nằm phục dưới hào cùng vị trí (phi thần).
     // Nếu quẻ thuần có hai hào cùng lục thân ấy thì ghi cả hai.
@@ -116,6 +130,7 @@
       queChu: tomTatQue(chu),
       queBien: bien && Object.assign(tomTatQue(bien), { hao: bien.napGiap.map((g, i) => Object.assign(mot(g, cc), { viTri: i + 1, duong: !!bien.hao[i] })) }),
       hao, lucThanThieu: thieu, tamHop: timTamHop(hao, cc),
+      phanNgam: { noi: !!nN.phan, ngoai: !!nG.phan }, phucNgam: { noi: !!nN.phuc, ngoai: !!nG.phuc },
       luanGiai: null,   // chỗ nối giai đoạn 4: lớp luận giải sẽ điền Dụng thần, Nguyên/Kỵ/Cừu thần và lời luận vào đây
     };
   }

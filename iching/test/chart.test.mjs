@@ -140,6 +140,34 @@ for (const q of D.QUE) {
   assert.equal(r.queBien.ten, 'Thuần Càn'); assert.ok(r.hao.every(x => x.dong && x.bien));
 }
 
+// ── B4b. Tam mộ, hóa mộ, hóa tuyệt, hóa hợp, phản ngâm, phục ngâm ──
+{
+  let r = an(dong('Thuần Ly', 6));          // hào thượng Kỷ Tỵ (Hỏa) hóa Canh Tuất: Hỏa mộ ở Tuất
+  assert.equal(r.queBien.ten, 'Lôi Hỏa Phong');
+  assert.deepEqual([r.hao[5].ten, r.hao[5].bien.ten, r.hao[5].bien.hoaMo, r.hao[5].bien.hoaTuyet], ['Kỷ Tỵ', 'Canh Tuất', true, false]);
+  r = an(dong('Thuần Khôn', 6));            // hào thượng Quý Dậu (Kim) hóa Bính Dần: Kim tuyệt ở Dần
+  assert.equal(r.queBien.ten, 'Sơn Địa Bác');
+  assert.deepEqual([r.hao[5].bien.ten, r.hao[5].bien.hoaTuyet, r.hao[5].bien.hoaMo], ['Bính Dần', true, false]);
+  r = an(dong('Thuần Càn', 3));             // Thìn động: Thủy và Thổ mộ ở Thìn → hào sơ Tý, hào thượng Tuất nhập mộ ở hào 3
+  assert.deepEqual(r.hao.map(x => x.nhapMo.dong.join('')), ['3', '', '', '', '', '3']);
+  assert.deepEqual(r.hao.map(x => x.nhapMo.nhat), [true, false, false, false, false, false]);   // ngày Thìn: Tý nhập mộ tại nhật; Thìn lâm nhật, Tuất bị xung
+  r = an(dong('Thuần Càn', 1));             // Tý hóa Sửu: hóa hợp; nội quái Càn biến Tốn: quẻ phản ngâm
+  assert.ok(r.hao[0].bien.hoaHop && !r.hao[0].bien.phanNgam && !r.hao[0].bien.phucNgam);
+  assert.deepEqual([r.phanNgam, r.phucNgam], [{ noi: true, ngoai: false }, { noi: false, ngoai: false }]);
+  r = an(dong('Thuần Khôn', 2, 3));         // nội Khôn (Mùi Tỵ Mão) biến Tốn (Sửu Hợi Dậu): hào phản ngâm Tỵ–Hợi, Mão–Dậu
+  assert.equal(r.queBien.ten, 'Địa Phong Thăng');
+  assert.deepEqual(r.hao.slice(1, 3).map(x => x.bien.phanNgam), [true, true]);
+  r = an(dong('Thuần Càn', 2, 3));          // nội Càn biến Chấn: Tý Dần Thìn giữ nguyên → phục ngâm
+  assert.equal(r.queBien.ten, 'Thiên Lôi Vô Vọng');
+  assert.deepEqual([r.phucNgam, r.phanNgam], [{ noi: true, ngoai: false }, { noi: false, ngoai: false }]);
+  assert.deepEqual(r.hao.slice(1, 3).map(x => [x.ten, x.bien.ten, x.bien.phucNgam]), [['Giáp Dần', 'Canh Dần', true], ['Giáp Thìn', 'Canh Thìn', true]]);
+  r = an(dong('Thuần Chấn', 1, 2, 3, 4, 5, 6));   // Chấn đảo hết sáu hào thành Tốn: không phải cặp đối xung (Chấn–Đoài) nên không là quẻ phản ngâm
+  assert.equal(r.queBien.ten, 'Thuần Tốn'); assert.deepEqual(r.phanNgam, { noi: false, ngoai: false });
+  r = an(dong('Thuần Khảm', 1, 2, 3, 4, 5, 6));   // Khảm biến Ly cả hai quái: phản ngâm nội lẫn ngoại
+  assert.equal(r.queBien.ten, 'Thuần Ly'); assert.deepEqual(r.phanNgam, { noi: true, ngoai: true });
+  assert.deepEqual(an(tinh('Thuần Càn')).phanNgam, { noi: false, ngoai: false });
+}
+
 // ── B5. Tùy chọn theo phái ──
 {
   // 23:30 ngày 10/2/2024: mặc định đã sang ngày Ất Tỵ; đổi ngày lúc 00:00 thì vẫn Giáp Thìn → lục thú, tuần không khác nhau

@@ -46,11 +46,17 @@ const coLy = (r, viTri, mau) => r.lucHao[viTri - 1].lyDo.some(l => mau.test(l.ch
   assert.deepEqual(r.nguyenThan.hao, [1]); assert.deepEqual(r.nguyenThan.dong, [1]);
   assert.deepEqual(r.kyThan.hao, [5]); assert.deepEqual(r.kyThan.dong, []);
   assert.deepEqual(r.cuuThan.hao, [3, 6]);
-  assert.ok(coLy(r, 2, /lâm nguyệt kiến/) && coLy(r, 2, /giả không/));
+  assert.ok(coLy(r, 2, /lâm nguyệt kiến/) && coLy(r, 2, /tuần không nhưng đang vượng tướng: không coi là không/));
   assert.ok(coLy(r, 1, /hồi đầu khắc/) && coLy(r, 1, /nhập mộ tại nhật/));
   assert.ok(coLy(r, 5, /nguyệt phá/)); assert.ok(coLy(r, 6, /nhật phá/)); assert.ok(coLy(r, 3, /lâm nhật thần/));
   assert.ok(r.lucHao[1].diem > r.lucHao[4].diem, 'Dần lâm nguyệt phải mạnh hơn Thân nguyệt phá');
-  assert.ok(['mạnh', 'khá'].includes(r.dungThan.muc)); assert.equal(r.lucHao[4].diem, -1, 'Thân: nguyệt phá −3, được ngày Thìn sinh +2');
+  assert.ok(['mạnh', 'khá'].includes(r.dungThan.muc)); assert.equal(r.lucHao[4].diem, 1, 'Thân: nguyệt phá nhưng được ngày Thìn sinh trợ −1, nhật sinh +2');
+  assert.ok(coLy(r, 5, /nguyệt phá nhưng được nhật thần hay hào động sinh trợ/));
+  assert.equal(r.kyThan.coLuc, false, 'Kỵ thần tĩnh lâm nguyệt phá không hại được Dụng thần');
+  assert.ok(r.loi.some(l => l.loai === 'tot' && /Kỵ thần.*không hại được Dụng thần \(tĩnh lại lâm tuần không, nguyệt phá\)/.test(l.chu)));
+  assert.equal(r.nguyenThan.coLuc, false);
+  assert.ok(r.loi.some(l => /Nguyên thần.*không có lực \(.*suy mà nhập mộ.*\): không sinh nổi Dụng thần/.test(l.chu)));
+  assert.ok(r.loi.some(l => l.loai === 'xau' && /Quẻ phản ngâm ở nội quái/.test(l.chu)));
   assert.ok(r.ungKy.some(x => /tuần không/.test(x) && /Dần/.test(x) && /Thân/.test(x)));
   assert.ok(r.loi.some(l => /Quẻ lục xung/.test(l.chu)));
   assert.ok(r.loi.some(l => /tam hợp Thủy cục/.test(l.chu) && /sinh Dụng thần/.test(l.chu)));
@@ -64,31 +70,63 @@ const coLy = (r, viTri, mau) => r.lucHao[viTri - 1].lyDo.some(l => mau.test(l.ch
   assert.ok(r.dungThan.lyDo.some(l => /đang phục/.test(l.chu)));
   assert.ok(r.dungThan.lyDo.some(l => /được phi thần \(hào 2\) sinh/.test(l.chu)), 'phi thần Hợi Thủy sinh phục thần Dần Mộc');
   assert.ok(r.loi.some(l => /phục thần/.test(l.chu)));
-  const r2 = luan(tinh('Hỏa Địa Tấn'), 'conCai');   // Tử Tôn Tý phục dưới hào sơ Mùi Thổ: phi khắc phục
-  assert.equal(r2.dungThan.phucDuoiHao, 1); assert.ok(r2.dungThan.lyDo.some(l => /bị phi thần/.test(l.chu)));
+  // tháng Dần có nguyệt kiến Dần chính là Thê Tài: sách cho lấy luôn nguyệt kiến làm Dụng thần
+  assert.ok(r.loi.some(l => l.loai === 'tot' && /nguyệt kiến Dần chính là Thê Tài: lấy luôn làm Dụng thần/.test(l.chu)));
+  assert.ok(r.dungThan.phucThan.dungDuoc.includes('được phi thần sinh') && r.dungThan.phucThan.coDung);
+  // Hỏa Địa Tấn hỏi con cái: Tử Tôn Tý phục dưới hào sơ Mùi Thổ (phi khắc phục)
+  let r2 = luan(tinh('Hỏa Địa Tấn'), 'conCai');   // tháng Dần: phi thần Mùi bị tháng khắc, yếu → không tính là bị phi thần vượng tướng khắc
+  assert.equal(r2.dungThan.phucDuoiHao, 1);
+  assert.ok(r2.dungThan.phucThan.dungDuoc.includes('phi thần không, phá, hưu tù hoặc mộ tuyệt') && !r2.dungThan.phucThan.voDung.includes('bị phi thần vượng tướng khắc'));
+  r2 = luan(tinh('Hỏa Địa Tấn'), 'conCai', T(2024, 6, 11));   // tháng Ngọ ngày Ngọ: phi thần Mùi được tháng sinh (tướng), khắc phục thần Tý; Tý lại nguyệt phá, nhật phá
+  assert.ok(r2.dungThan.lyDo.some(l => /bị phi thần \(hào 1\) vượng tướng khắc/.test(l.chu)));
+  assert.ok(r2.dungThan.phucThan.voDung.includes('bị phi thần vượng tướng khắc') && r2.dungThan.phucThan.voDung.includes('bị nhật nguyệt xung khắc') && !r2.dungThan.phucThan.coDung);
+  assert.ok(r2.loi.some(l => l.loai === 'xau' && /Phục thần khó dùng/.test(l.chu)));
 }
 
-// Dụng thần hiện hai nơi: ưu tiên trì Thế, rồi hào động
+// Dụng thần hiện hai nơi (ch. 32): hào tuần không / nguyệt phá trước (nghiệm của Dã Hạc), rồi hào động, rồi hào vượng hơn
 {
-  let r = luan(tinh('Thuần Càn'), 'chaMe');             // Phụ Mẫu ở hào 3 và hào 6 (Thế)
-  assert.deepEqual([r.dungThan.hao, r.dungThan.haoKhac], [6, [3]]);
-  r = luan(dong('Thiên Phong Cấu', 5), 'anhEm');        // Huynh Đệ ở hào 3 (Dậu) và hào 5 (Thân, động); Thế ở hào sơ
+  let r = luan(tinh('Thuần Càn'), 'chaMe');             // Phụ Mẫu ở hào 3 (Thìn, lâm nhật) và hào 6 (Tuất, nhật phá), đều tĩnh → lấy hào vượng hơn
+  assert.deepEqual([r.dungThan.hao, r.dungThan.haoKhac], [3, [6]]);
+  assert.ok(r.loi.some(l => /lấy hào 3 vì vượng hơn/.test(l.chu)));
+  r = luan(tinh('Thuần Càn'), 'chaMe', T(2024, 1, 31));  // ngày Giáp Ngọ, tuần không Thìn Tỵ → lấy hào 3 Thìn đang tuần không
+  assert.deepEqual(Q.anQue({ hao: tinh('Thuần Càn'), thoiGian: T(2024, 1, 31) }).canChi.tuanKhong.chi.map(c => D.CHI[c]), ['Thìn', 'Tỵ']);
+  assert.equal(r.dungThan.hao, 3); assert.ok(r.loi.some(l => /lấy hào 3 vì đang tuần không \(theo nghiệm của Dã Hạc/.test(l.chu)));
+  r = luan(tinh('Thuần Càn'), 'chaMe', T(2024, 10, 20));  // tháng Tuất: Thìn nguyệt phá → lấy hào 3
+  assert.equal(r.dungThan.hao, 3); assert.ok(r.loi.some(l => /lấy hào 3 vì đang nguyệt phá/.test(l.chu)));
+  r = luan(dong('Thiên Phong Cấu', 5), 'anhEm', T(2024, 9, 20));   // Huynh Đệ ở hào 3 (Dậu) và hào 5 (Thân, động); không hào nào không, phá → lấy hào động
   assert.deepEqual([r.dungThan.hao, r.dungThan.haoKhac, r.dungThan.dong], [5, [3], true]);
   assert.ok(r.loi.some(l => /lấy hào 5 vì đang động/.test(l.chu)));
+  r = luan(dong('Thiên Phong Cấu', 5), 'anhEm');                   // tháng Dần: hào 5 Thân nguyệt phá → lấy vì phá
+  assert.equal(r.dungThan.hao, 5); assert.ok(r.loi.some(l => /lấy hào 5 vì đang nguyệt phá/.test(l.chu)));
 }
 
-// Kỵ thần động một mình thì xấu; Kỵ và Nguyên cùng động thì thành tham sinh quên khắc
+// Nguyên thần, Kỵ thần có lực hay không (ch. 10): tĩnh mà vượng vẫn sinh khắc được; động mà bị khắc thì không; Kỵ và Nguyên cùng động thì tham sinh quên khắc
 {
-  const t = T(2024, 9, 20);   // tháng Dậu (Kim vượng): Kỵ thần Thân có lực, Nguyên thần Tý được tháng sinh
-  const a = luan(dong('Thuần Càn', 5), 'taiLoc', t), b = luan(dong('Thuần Càn', 4, 5), 'taiLoc', t), c = luan(tinh('Thuần Càn'), 'taiLoc', t);
-  assert.ok(a.loi.some(l => l.loai === 'xau' && /Kỵ thần.*động, khắc Dụng thần/.test(l.chu)));
+  const t = T(2024, 9, 20);   // tháng Dậu ngày Đinh Hợi: Kỵ thần Thân (Kim) vượng, Nguyên thần Tý (Thủy) được tháng sinh
+  assert.equal(Q.anQue({ hao: tinh('Thuần Càn'), thoiGian: t }).canChi.ngay.ten, 'Đinh Hợi');
+  const a = luan(dong('Thuần Càn', 5), 'taiLoc', t), c = luan(tinh('Thuần Càn'), 'taiLoc', t), d = luan(dong('Thuần Càn', 1, 5), 'taiLoc', t);
+  // quẻ tĩnh: cả hai đều tĩnh mà có lực
+  assert.deepEqual([c.nguyenThan.coLuc, c.kyThan.coLuc], [true, true]);
+  assert.ok(c.loi.some(l => l.loai === 'tot' && /Nguyên thần.*tĩnh nhưng có lực \(vượng tướng.*\): vẫn sinh được Dụng thần/.test(l.chu)));
+  assert.ok(c.loi.some(l => l.loai === 'xau' && /Kỵ thần.*tĩnh nhưng có lực \(vượng tướng.*\): vẫn khắc được Dụng thần/.test(l.chu)));
+  // Kỵ thần động một mình: có lực, là cản trở chính
+  assert.ok(a.loi.some(l => l.loai === 'xau' && /Kỵ thần.*động và có lực, khắc Dụng thần.*động hóa hồi đầu sinh/.test(l.chu)));
   assert.ok(coLy(a, 2, /bị hào 5 Huynh Đệ động khắc/));
-  assert.ok(a.ketLuan.diem < c.ketLuan.diem, 'Kỵ thần động phải xấu hơn quẻ tĩnh');
-  assert.ok(c.loi.some(l => /Kỵ thần.*tĩnh/.test(l.chu)));
-  assert.ok(b.loi.every(l => !/tham sinh/.test(l.chu)), 'hào 4 là Quan Quỷ, không phải Nguyên thần');
-  const d = luan(dong('Thuần Càn', 1, 5), 'taiLoc', t);
+  assert.ok(a.ketLuan.diem < c.ketLuan.diem, 'Kỵ thần động phải xấu hơn Kỵ thần tĩnh');
+  assert.deepEqual(a.kyThan.xet.map(x => [x.hao, x.dong, x.coLuc]), [[5, true, true]]);
+  // Kỵ và Nguyên cùng động
   assert.ok(d.loi.some(l => l.loai === 'tot' && /tham sinh quên khắc/.test(l.chu)));
-  assert.ok(d.ketLuan.diem > a.ketLuan.diem);
+  assert.ok(d.loi.some(l => /Nguyên thần.*động và có lực.*cùng động với Kỵ thần/.test(l.chu)));
+  assert.equal(d.kyThan.coLuc, false); assert.ok(d.kyThan.xet[0].voLuc.includes('cùng động với Nguyên thần'));
+  assert.ok(d.ketLuan.diem > a.ketLuan.diem && d.ketLuan.diem > c.ketLuan.diem);
+  assert.ok(luan(dong('Thuần Càn', 4, 5), 'taiLoc', t).loi.every(l => !/tham sinh/.test(l.chu)), 'hào 4 là Quan Quỷ, không phải Nguyên thần');
+  // tháng Ngọ ngày Bính Ngọ: Thân bị cả tháng lẫn ngày khắc → động cũng không hại được; Tý hưu tù, nguyệt phá → không sinh nổi
+  const y = luan(dong('Thuần Càn', 5), 'taiLoc', T(2024, 6, 11));
+  assert.equal(Q.anQue({ hao: tinh('Thuần Càn'), thoiGian: T(2024, 6, 11) }).canChi.ngay.ten, 'Bính Ngọ');
+  assert.deepEqual([y.nguyenThan.coLuc, y.kyThan.coLuc], [false, false]);
+  assert.ok(y.loi.some(l => l.loai === 'tot' && /Kỵ thần.*không hại được Dụng thần \(động mà bị nhật nguyệt hay hào động khắc\)/.test(l.chu)));
+  assert.ok(y.loi.some(l => /Nguyên thần.*không có lực \(hưu tù lại không động; hưu tù lại gặp tuần không, nguyệt phá\)/.test(l.chu)));
+  assert.ok(!coLy(y, 2, /bị hào 5/), 'hào động quá yếu không khắc nổi hào khác');
 }
 
 // Tiến thần, thoái thần của Dụng / Nguyên / Kỵ thần
@@ -122,7 +160,7 @@ const coLy = (r, viTri, mau) => r.lucHao[viTri - 1].lyDo.some(l => mau.test(l.ch
 // Sinh khắc giữa các hào; Thế và Ứng
 {
   const co = (ds, loai, mau) => assert.ok(ds.some(l => (!loai || l.loai === loai) && mau.test(l.chu)), String(mau) + ' — ' + ds.map(l => l.chu).join(' | '));
-  const THU = T(2024, 9, 20);   // tháng Dậu ngày Bính Tuất
+  const THU = T(2024, 9, 20);   // tháng Dậu ngày Đinh Hợi
   // quẻ tĩnh, không ám động: hào tĩnh không sinh khắc nhau
   let r = luan(tinh('Thuần Càn'), 'taiLoc', T(2024, 2, 12));
   co(r.sinhKhac, 'thuong', /các hào tĩnh không sinh khắc nhau/); assert.equal(r.sinhKhac.length, 1);
@@ -163,11 +201,65 @@ const coLy = (r, viTri, mau) => r.lucHao[viTri - 1].lyDo.some(l => mau.test(l.ch
   co(r.theUng, 'xau', /^Ứng lâm tuần không/);
 }
 
-// Hào động quá yếu không sinh khắc được hào khác
+// Các quy tắc đối chiếu từ Tăng San Bốc Dịch: hợp khởi / hợp bán, tuần không, nguyệt phá, tam mộ, phản ngâm, phục ngâm, ứng kỳ
 {
-  const r = luan(dong('Thuần Càn', 5), 'taiLoc', T(2024, 6, 11));   // tháng Ngọ ngày Bính Ngọ: Thân bị cả tháng lẫn ngày khắc, dù động cũng không khắc nổi Dần
-  assert.equal(Q.anQue({ hao: tinh('Thuần Càn'), thoiGian: T(2024, 6, 11) }).canChi.ngay.ten, 'Bính Ngọ');
-  assert.ok(!coLy(r, 2, /bị hào 5/)); assert.ok(r.loi.some(l => /Kỵ thần.*có động nhưng lực/.test(l.chu)));
+  const ngay = t => Q.anQue({ hao: tinh('Thuần Càn'), thoiGian: t }).canChi;
+  const THU = T(2024, 9, 20);   // tháng Dậu ngày Đinh Hợi
+  // hợp (ch. 19): hào tĩnh Dần được ngày Hợi hợp là hợp khởi; Dần động mà gặp hợp là hợp bán, tạm không tác động được
+  let r = luan(tinh('Thuần Càn'), 'taiLoc', THU);
+  assert.ok(coLy(r, 2, /tĩnh mà được nhật thần hợp \(hợp khởi\)/));
+  r = luan(dong('Thuần Càn', 2), 'dungPM', THU);
+  assert.ok(coLy(r, 2, /động mà bị nhật thần hợp giữ \(hợp bán\)/) && r.lucHao[1].hopBan);
+  assert.ok(!coLy(r, 3, /bị hào 2/), 'hào bị hợp bán không khắc được hào khác');
+  assert.ok(r.sinhKhac.some(l => /^Hào 2 .*đang bị nhật nguyệt hợp giữ \(hợp bán\)/.test(l.chu)));
+
+  // tuần không (ch. 26)
+  assert.deepEqual([ngay(T(2024, 3, 3)).ngay.ten, ngay(T(2024, 3, 3)).thang.ten], ['Bính Dần', 'Bính Dần']);   // tuần Giáp Tý, không vong Tuất Hợi
+  r = luan(tinh('Thuần Càn'), 'taiLoc', T(2024, 3, 3));
+  assert.ok(coLy(r, 6, /tuần không lại bị tháng khắc \(chân không\)/), 'Tuất Thổ tháng Dần ngày Dần: xuân Thổ là chân không');
+  r = luan(tinh('Thuần Càn'), 'taiLoc', T(2024, 3, 1));   // ngày Giáp Tý: hào 4 Ngọ ám động sinh Tuất → không coi là không
+  assert.ok(coLy(r, 6, /tuần không nhưng được nhật thần hay hào động sinh phù/) && coLy(r, 6, /được hào 4 Quan Quỷ ám động sinh/));
+  assert.equal(ngay(T(2024, 6, 17)).ngay.ten, 'Nhâm Tý');                                                     // tuần Giáp Thìn, không vong Dần Mão; tháng Ngọ
+  r = luan(tinh('Thuần Càn'), 'taiLoc', T(2024, 6, 17));
+  assert.ok(coLy(r, 2, /tuần không nhưng được nhật thần hay hào động sinh phù: không coi là không/), 'Dần hưu ở tháng Ngọ nhưng được ngày Tý sinh');
+  r = luan(dong('Thuần Càn', 2), 'taiLoc');   // Dần tuần không mà động
+  assert.ok(coLy(r, 2, /tuần không nhưng đang động: không coi là không/));
+
+  // nguyệt phá (ch. 27): tĩnh mà không ai sinh trợ là phá hẳn; động thì vẫn tác động được
+  r = luan(tinh('Thuần Càn'), 'taiLoc', T(2024, 6, 11));
+  assert.ok(coLy(r, 1, /nguyệt phá, tĩnh mà không ai sinh trợ: phá hẳn/));
+  r = luan(dong('Thuần Càn', 5), 'taiLoc');
+  assert.ok(coLy(r, 5, /nguyệt phá nhưng đang động: vẫn tác động được/));
+
+  // tam mộ (ch. 30): nhập mộ ở hào động; hóa mộ khi đang có khí thì không đáng lo
+  r = luan(dong('Thuần Càn', 3), 'taiLoc');
+  assert.ok(coLy(r, 1, /^nhập mộ ở hào 3 đang động$/) && coLy(r, 1, /hưu tù lại nhập mộ tại nhật/));
+  r = luan(dong('Thuần Ly', 6), 'dungHD');    // Tỵ Hỏa (tháng Dần sinh) hóa Tuất
+  assert.ok(coLy(r, 6, /hóa mộ \(Tuất\) nhưng đang có khí, không đáng lo/));
+  assert.ok(r.ungKy.some(x => /Dụng thần hóa mộ: ứng lúc mộ bị xung mở, tức ngày hoặc tháng Thìn\./.test(x)));
+  r = luan(dong('Thuần Khôn', 6), 'dungTT', T(2024, 2, 12));  // Dậu Kim (tháng Dần: tù, ngày Ngọ khắc) hóa Dần: hóa tuyệt
+  assert.ok(coLy(r, 6, /hóa tuyệt \(Dần\)/) && r.ungKy.some(x => /Dụng thần hóa tuyệt: chờ lúc được sinh vượng/.test(x)));
+
+  // phản ngâm, phục ngâm (ch. 25)
+  r = luan(dong('Thuần Càn', 2, 3), 'taiLoc');
+  assert.ok(r.loi.some(l => /Quẻ phục ngâm ở nội quái: động mà như không động/.test(l.chu)) && r.loi.some(l => /Dụng thần phục ngâm/.test(l.chu)));
+  r = luan(dong('Thuần Khôn', 2, 3), 'dungPM');   // Phụ Mẫu Tỵ hóa Hợi
+  assert.ok(r.loi.some(l => l.loai === 'xau' && /Dụng thần động hóa Hợi hồi đầu xung \(hào phản ngâm\)/.test(l.chu)));
+  assert.ok(coLy(r, 2, /hóa Hợi hồi đầu xung \(hào phản ngâm\)/));
+  r = luan(dong('Thuần Khảm', 1, 2, 3, 4, 5, 6), 'banThan');
+  assert.ok(r.loi.some(l => /Quẻ phản ngâm ở nội và ngoại quái/.test(l.chu)));
+
+  // ứng kỳ (chương Ứng kỳ tổng chú)
+  const uk = (rr, mau) => assert.ok(rr.ungKy.some(x => mau.test(x)), String(mau) + ' — ' + rr.ungKy.join(' | '));
+  uk(luan(dong('Thuần Chấn', 5), 'dungQUAN', THU), /hóa tiến thần: ứng vào ngày hoặc tháng Thân \(trị\) hay Tỵ \(hợp\)\./);
+  uk(luan(dong('Thuần Đoài', 5), 'dungHD', THU), /hóa thoái thần: kỵ gặp trị, gặp xung — việc lùi rõ vào ngày hoặc tháng Thân hay Dần\./);
+  assert.equal(ngay(T(2024, 2, 20)).ngay.ten, 'Giáp Dần');
+  uk(luan(tinh('Thuần Càn'), 'taiLoc', T(2024, 2, 20)), /Dụng thần quá vượng: ứng lúc gặp mộ \(Mùi\) hay gặp xung \(Thân\)\./);
+  assert.equal(ngay(T(2024, 9, 17)).ngay.ten, 'Giáp Thân');
+  uk(luan(tinh('Thuần Càn'), 'taiLoc', T(2024, 9, 17)), /Dụng thần suy yếu: chờ lúc được sinh vượng, tức ngày hoặc tháng Tý hay Dần hay Mão hay Hợi\./);
+  uk(luan(tinh('Thuần Càn'), 'taiLoc', THU), /Đại thể tốt nhưng Dụng thần đang bị Kỵ thần Thân khắc: chờ lúc Kỵ thần bị chế, tức ngày hoặc tháng Dần\./);
+  uk(luan(dong('Thuần Càn', 5), 'taiLoc', THU), /Đại thể xấu, Dụng thần lại bị Kỵ thần khắc: đề phòng lúc Kỵ thần được sinh vượng, tức ngày hoặc tháng Thân hay Dậu\./);
+  uk(luan(tinh('Thuần Càn'), 'taiLoc'), /Việc gần thì ứng theo ngày, giờ; việc xa thì ứng theo tháng, năm\./);
 }
 
 // Mọi quẻ × mọi loại việc × vài thời điểm, tĩnh và động: luận được, đủ trường, lời luận không rỗng
