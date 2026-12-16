@@ -119,6 +119,50 @@ const coLy = (r, viTri, mau) => r.lucHao[viTri - 1].lyDo.some(l => mau.test(l.ch
   assert.ok(luan(dong('Thuần Càn', 1), 'taiLoc').loi.every(l => !/tiến thần|thoái thần/.test(l.chu)));
 }
 
+// Sinh khắc giữa các hào; Thế và Ứng
+{
+  const co = (ds, loai, mau) => assert.ok(ds.some(l => (!loai || l.loai === loai) && mau.test(l.chu)), String(mau) + ' — ' + ds.map(l => l.chu).join(' | '));
+  const THU = T(2024, 9, 20);   // tháng Dậu ngày Bính Tuất
+  // quẻ tĩnh, không ám động: hào tĩnh không sinh khắc nhau
+  let r = luan(tinh('Thuần Càn'), 'taiLoc', T(2024, 2, 12));
+  co(r.sinhKhac, 'thuong', /các hào tĩnh không sinh khắc nhau/); assert.equal(r.sinhKhac.length, 1);
+  // Thuần Càn động hào 5 (Huynh Đệ Thân, Kim vượng): khắc Dụng thần Dần, sinh Nguyên thần Tý, xung Dần
+  r = luan(dong('Thuần Càn', 5), 'taiLoc', THU);
+  co(r.sinhKhac, 'xau', /^Hào 5 Huynh Đệ Nhâm Thân \(Kim\) \[Kỵ thần\] động: sinh hào 1 Tử Tôn Tý \[Nguyên thần\]; khắc hào 2 Thê Tài Dần \[Dụng thần\]; xung hào 2 Thê Tài Dần \[Dụng thần\]\.$/);
+  // hào động quá yếu: vẫn liệt kê nhưng ghi rõ sinh khắc không đáng kể
+  r = luan(dong('Thuần Càn', 5), 'taiLoc', T(2024, 6, 11));
+  co(r.sinhKhac, 'thuong', /^Hào 5 .*Nhưng hào này đang quá yếu nên sinh khắc không đáng kể\.$/);
+  // liên tục tương sinh: hào 5 Thân (Kim) sinh hào 1 Tý (Thủy), Tý sinh Dụng thần Mộc
+  r = luan(dong('Thuần Càn', 1, 5), 'taiLoc', THU);
+  co(r.sinhKhac, 'tot', /Liên tục tương sinh: hào 5 Huynh Đệ sinh hào 1 Tử Tôn, hào 1 lại sinh Dụng thần\./);
+  // ám động cũng là tác nhân: Thuần Càn tĩnh, tháng Ngọ ngày Thìn → hào 6 Tuất ám động, sinh Thân, khắc Tý
+  r = luan(tinh('Thuần Càn'), 'taiLoc', T(2024, 6, 9));
+  co(r.sinhKhac, null, /^Hào 6 Phụ Mẫu Nhâm Tuất \(Thổ\) \[Cừu thần, Thế\] ám động: sinh hào 5 Huynh Đệ Thân \[Kỵ thần\]; khắc hào 1 Tử Tôn Tý \[Nguyên thần\]/);
+
+  // Thế – Ứng: Thuần Càn, Thế Tuất (hào 6) – Ứng Thìn (hào 3): tương xung
+  r = luan(tinh('Thuần Càn'), 'taiLoc', T(2024, 2, 12));
+  co(r.theUng, 'xau', /Thế Ứng tương xung \(Tuất – Thìn\)/);
+  co(r.theUng, null, /^Hào Thế \(mình\) là Phụ Mẫu Nhâm Tuất \(Thổ\) ở hào 6, tĩnh, lực /); co(r.theUng, null, /^Hào Ứng .* ở hào 3, tĩnh, lực /);
+  co(r.theUng, 'thuong', /Dụng thần khắc Thế.*Dụng thần đang tĩnh nên đây mới là thế, chưa thành việc\./);
+  // Địa Thiên Thái: Thế Thìn (hào 3) – Ứng Dậu (hào 6): tương hợp
+  co(luan(tinh('Địa Thiên Thái'), 'taiLoc').theUng, 'tot', /Thế Ứng tương hợp \(Thìn – Dậu\)/);
+  // Thiên Phong Cấu: Thế Sửu Thổ (hào sơ) – Ứng Ngọ Hỏa (hào 4): Ứng sinh Thế; Ứng tĩnh thì mới là thế, Ứng động thì là thật
+  co(luan(tinh('Thiên Phong Cấu'), 'taiLoc', THU).theUng, 'tot', /Ứng sinh Thế \(Hỏa sinh Thổ\).*Ứng đang tĩnh nên đây mới là thế của hai bên/);
+  r = luan(dong('Thiên Phong Cấu', 4), 'taiLoc', T(2024, 6, 11));   // tháng Ngọ: Ứng Ngọ lâm nguyệt, động
+  co(r.theUng, 'tot', /Ứng sinh Thế.*Ứng đang động nên việc này là thật\./); co(r.theUng, 'thuong', /^Ứng động hóa /);
+  // Sơn Hỏa Bí: Thế Mão Mộc (hào sơ) – Ứng Tuất Thổ (hào 4): vừa hợp (Mão – Tuất) vừa khắc, lấy hợp
+  co(luan(tinh('Sơn Hỏa Bí'), 'taiLoc').theUng, 'tot', /Thế Ứng tương hợp \(Mão – Tuất\)/);
+  // Thế động: Thuần Càn động hào 6, Nhâm Tuất hóa Đinh Mùi
+  r = luan(dong('Thuần Càn', 6), 'taiLoc');
+  co(r.theUng, null, /^Hào Thế .* đang động, lực /); co(r.theUng, null, /^Thế động hóa Phụ Mẫu Đinh Mùi/);
+  // gián hào động: Thuần Càn (Thế 6, Ứng 3) động hào 4 Ngọ Hỏa → sinh Thế Thổ
+  co(luan(dong('Thuần Càn', 4), 'taiLoc', T(2024, 6, 11)).theUng, 'tot', /Gián hào 4 Quan Quỷ \(giữa Thế và Ứng\) động: có người hoặc việc chen vào giữa hai bên, sinh Thế: giúp cho mình\./);
+  // Ứng tuần không: ngày Giáp Dần 20/2/2024 (không vong Tý Sửu), Thủy Hỏa Ký Tế có Ứng là Tý
+  r = luan(tinh('Thủy Hỏa Ký Tế'), 'taiLoc', T(2024, 2, 20));
+  assert.equal(Q.anQue({ hao: tinh('Thủy Hỏa Ký Tế'), thoiGian: T(2024, 2, 20) }).canChi.ngay.ten, 'Giáp Dần');
+  co(r.theUng, 'xau', /^Ứng lâm tuần không/);
+}
+
 // Hào động quá yếu không sinh khắc được hào khác
 {
   const r = luan(dong('Thuần Càn', 5), 'taiLoc', T(2024, 6, 11));   // tháng Ngọ ngày Bính Ngọ: Thân bị cả tháng lẫn ngày khắc, dù động cũng không khắc nổi Dần
@@ -135,9 +179,10 @@ const coLy = (r, viTri, mau) => r.lucHao[viTri - 1].lyDo.some(l => mau.test(l.ch
       const hao = q.hao.map((b, i) => (k && (i + q.thuTu) % (k + 1) === 0 ? (b ? 9 : 6) : b ? 7 : 8)), que = Q.anQue({ hao, thoiGian: t });
       for (const v of L.LOAI_VIEC) {
         const r = L.luan(que, v.ma); n++;
-        assert.ok(KL.includes(r.ketLuan.ten)); assert.equal(r.lucHao.length, 6); assert.ok(r.loi.length >= 4 && r.ungKy.length >= 1);
+        assert.ok(KL.includes(r.ketLuan.ten)); assert.equal(r.lucHao.length, 6); assert.ok(r.loi.length >= 3 && r.ungKy.length >= 1 && r.sinhKhac.length >= 1 && r.theUng.length >= 3);
         assert.ok(r.loi.every(l => l.chu && !/undefined|null|NaN/.test(l.chu)), q.ten + ' ' + v.ma + ': ' + r.loi.map(l => l.chu).join(' | '));
         assert.ok(r.ungKy.every(x => !/undefined|null|NaN/.test(x)));
+        for (const l of [...r.sinhKhac, ...r.theUng]) assert.ok(l.chu && !/undefined|null|NaN/.test(l.chu), q.ten + ' ' + v.ma + ': ' + l.chu);
         assert.ok(Number.isInteger(r.ketLuan.diem) && Number.isInteger(r.dungThan.diem));
         assert.ok(r.dungThan.hao || r.dungThan.phucDuoiHao);
       }

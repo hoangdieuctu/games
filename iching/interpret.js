@@ -86,7 +86,7 @@
         if (D.khac(y.hanh, x.hanh)) ly.push({ diem: -k, chu: `bị ${ten} khắc` });
       });
       const diem = tong(ly);
-      return { viTri: x.viTri, diem, muc: xepMuc(diem), lyDo: ly };
+      return { viTri: x.viTri, diem, diemCoBan: d0[i], muc: xepMuc(diem), lyDo: ly };
     });
   }
 
@@ -202,26 +202,83 @@
     if (!phuc) xetTienThoai('Dụng', [dungHao]);
     xetTienThoai('Nguyên', haoCua(nguyen)); xetTienThoai('Kỵ', haoCua(ky)); xetTienThoai('Cừu', haoCua(cuu));
 
-    // ── Thế, Ứng ──
-    const lucThe = lucCua(the), lucUng = lucCua(ung);
-    if (dungKieu !== 'the') {
-      noi(lucThe.diem >= 1 ? 'tot' : lucThe.diem <= -2 ? 'xau' : 'thuong', `Hào Thế (mình) là ${moTa(the)} ở hào ${the.viTri}, lực ${lucThe.muc}.`);
-      if (dungKieu === 'lucThan' && !phuc && !dungHao.the) {
-        const qh = D.quanHe(H, the.hanh);
-        if (D.LUC_HOP[dungHao.chi] === the.chi) noi('tot', 'Dụng thần hợp với Thế: việc gắn với mình.');
-        else if (qh === 'sinh') noi('tot', 'Dụng thần sinh Thế: việc tự tìm đến mình.');
-        else if (qh === 'khac') noi('thuong', 'Dụng thần khắc Thế: việc đến nhanh nhưng gây áp lực lên mình.');
-        else if (qh === 'duocSinh') noi('thuong', 'Thế sinh Dụng thần: mình phải bỏ công sức cho việc này.');
-        else if (qh === 'biKhac') noi('thuong', 'Thế khắc Dụng thần: mình chủ động theo đuổi, được nhưng vất vả.');
-        else noi('thuong', 'Dụng thần cùng hành với Thế.');
-      } else if (dungKieu === 'lucThan' && !phuc) noi('tot', 'Dụng thần trì Thế: việc nằm trong tầm tay mình.');
+    // ── Sinh khắc giữa các hào ──
+    // Chỉ hào động (và hào ám động) mới sinh khắc, xung, hợp được hào khác; hào tĩnh không tác động lên hào nào.
+    // Hào động mà quá yếu (hưu tù lại bị phá, bị khắc) thì sinh khắc không đáng kể.
+    const sinhKhac = [], theUng = [];
+    const vaiHao = x => {
+      const v = [];
+      if (!phuc && x.viTri === dungHao.viTri) v.push('Dụng thần');
+      else if (x.hanh === nguyen.hanh) v.push('Nguyên thần'); else if (x.hanh === ky.hanh) v.push('Kỵ thần'); else if (x.hanh === cuu.hanh) v.push('Cừu thần');
+      if (x.the) v.push('Thế'); if (x.ung) v.push('Ứng');
+      return v.length ? ` [${v.join(', ')}]` : '';
+    };
+    const goi = x => `hào ${x.viTri} ${x.tenLucThan} ${tenChi(x.chi)}${vaiHao(x)}`;
+    const duLuc = x => lucCua(x).diemCoBan > -2;
+    const tacNhan = q.hao.filter(y => y.dong || y.amDong);
+    if (!tacNhan.length) sinhKhac.push({ loai: 'thuong', chu: 'Quẻ không có hào động hay ám động: các hào tĩnh không sinh khắc nhau, chỉ xét từng hào với nguyệt kiến và nhật thần.' });
+    for (const y of tacNhan) {
+      const khac_ = q.hao.filter(x => x !== y), phan = [];
+      const ds = (f, chu) => { const l = khac_.filter(f); if (l.length) phan.push(chu + ' ' + l.map(goi).join(', ')); };
+      ds(x => D.sinh(y.hanh, x.hanh), 'sinh'); ds(x => D.khac(y.hanh, x.hanh), 'khắc');
+      ds(x => D.LUC_XUNG[y.chi] === x.chi, 'xung'); ds(x => x.dong && D.LUC_HOP[y.chi] === x.chi, 'hợp với hào cùng động');
+      if (phuc && D.sinh(y.hanh, H)) phan.push('sinh Dụng thần đang phục'); if (phuc && D.khac(y.hanh, H)) phan.push('khắc Dụng thần đang phục');
+      const yeu = !duLuc(y), laDung = !phuc && y.viTri === dungHao.viTri;
+      sinhKhac.push({
+        loai: yeu || laDung ? 'thuong' : D.sinh(y.hanh, H) ? 'tot' : D.khac(y.hanh, H) ? 'xau' : 'thuong',
+        chu: `Hào ${y.viTri} ${y.tenLucThan} ${y.ten} (${tenHanh(y.hanh)})${vaiHao(y)} ${y.dong ? 'động' : 'ám động'}: ${phan.length ? phan.join('; ') : 'không sinh khắc hào nào'}.`
+          + (yeu ? ' Nhưng hào này đang quá yếu nên sinh khắc không đáng kể.' : ''),
+      });
     }
-    if (the.trangThai.tuanKhong) noi('xau', 'Thế lâm tuần không: lòng mình chưa quyết, hoặc việc chưa có thực.');
-    if (dungKieu !== 'ung') {
+    // liên tục tương sinh: hào động này sinh hào động kia, hào kia lại sinh Dụng thần
+    for (const a of tacNhan) for (const bb of tacNhan) {
+      if (a !== bb && a.dong && bb.dong && duLuc(a) && duLuc(bb) && D.sinh(a.hanh, bb.hanh) && D.sinh(bb.hanh, H))
+        sinhKhac.push({ loai: 'tot', chu: `Liên tục tương sinh: hào ${a.viTri} ${a.tenLucThan} sinh hào ${bb.viTri} ${bb.tenLucThan}, hào ${bb.viTri} lại sinh Dụng thần.` });
+    }
+
+    // ── Thế và Ứng ──
+    const lucThe = lucCua(the), lucUng = lucCua(ung), noiTU = (loai, chu) => theUng.push({ loai, chu });
+    const hoaGi = x => (x.bien.hoiDauKhac ? 'hồi đầu khắc' : x.bien.hoiDauSinh ? 'hồi đầu sinh' : x.bien.hoaTien ? 'hóa tiến' : x.bien.hoaThoai ? 'hóa thoái' : '');
+    noiTU(lucThe.diem >= 1 ? 'tot' : lucThe.diem <= -2 ? 'xau' : 'thuong', `Hào Thế (mình) là ${moTa(the)} ở hào ${the.viTri}, ${the.dong ? 'đang động' : the.amDong ? 'ám động' : 'tĩnh'}, lực ${lucThe.muc}.`);
+    if (the.dong) {
+      const g = hoaGi(the);
+      noiTU(g === 'hồi đầu khắc' ? 'xau' : g === 'hồi đầu sinh' || g === 'hóa tiến' ? 'tot' : 'thuong', `Thế động hóa ${the.bien.tenLucThan} ${the.bien.ten}${g ? ' (' + g + ')' : ''}: `
+        + (g === 'hồi đầu khắc' ? 'mình tự đổi ý hoặc tự làm khó mình.' : g === 'hồi đầu sinh' ? 'mình chủ động thay đổi và sự thay đổi ấy có lợi cho mình.' : 'mình đang muốn thay đổi, không ngồi yên.'));
+    }
+    if (dungKieu === 'lucThan' && !phuc && !dungHao.the) {
+      const qh = D.quanHe(H, the.hanh), tinhDung = dungHao.dong || dungHao.amDong ? '' : ' Dụng thần đang tĩnh nên đây mới là thế, chưa thành việc.';
+      if (D.LUC_HOP[dungHao.chi] === the.chi) noiTU('tot', 'Dụng thần hợp với Thế: việc gắn với mình.');
+      else if (D.LUC_XUNG[dungHao.chi] === the.chi) noiTU('xau', 'Dụng thần xung Thế: việc và mình trái nhau, khó nắm giữ.');
+      else if (qh === 'sinh') noiTU('tot', 'Dụng thần sinh Thế: việc tự tìm đến mình.' + tinhDung);
+      else if (qh === 'khac') noiTU('thuong', 'Dụng thần khắc Thế: việc đến nhanh nhưng gây áp lực lên mình.' + tinhDung);
+      else if (qh === 'duocSinh') noiTU('thuong', 'Thế sinh Dụng thần: mình phải bỏ công sức cho việc này.');
+      else if (qh === 'biKhac') noiTU('thuong', 'Thế khắc Dụng thần: mình chủ động theo đuổi, được nhưng vất vả.');
+      else noiTU('thuong', 'Dụng thần cùng hành với Thế.');
+    } else if (dungKieu === 'lucThan' && !phuc) noiTU('tot', 'Dụng thần trì Thế: việc nằm trong tầm tay mình.');
+    if (the.trangThai.tuanKhong) noiTU('xau', 'Thế lâm tuần không: lòng mình chưa quyết, hoặc việc chưa có thực.');
+
+    noiTU('thuong', `Hào Ứng (đối phương, hoàn cảnh) là ${moTa(ung)} ở hào ${ung.viTri}, ${ung.dong ? 'đang động' : ung.amDong ? 'ám động' : 'tĩnh'}, lực ${lucUng.muc}.`);
+    if (ung.dong) { const g = hoaGi(ung); noiTU('thuong', `Ứng động hóa ${ung.bien.tenLucThan} ${ung.bien.ten}${g ? ' (' + g + ')' : ''}: bên kia đang có biến chuyển${g === 'hồi đầu khắc' ? ', và tự gặp trở ngại' : g === 'hóa thoái' ? ', có ý lùi' : ''}.`); }
+    if (ung.trangThai.tuanKhong) noiTU('xau', the.trangThai.tuanKhong ? 'Cả Thế lẫn Ứng đều tuần không: hai bên đều chưa thực lòng, việc khó thành.' : 'Ứng lâm tuần không: bên kia chưa thật lòng, vắng mặt hoặc không đáng trông cậy.');
+    {
+      // quan hệ Thế – Ứng: hợp, xung, sinh, khắc; bên nào tác động thì bên ấy phải động và đủ lực mới thành việc
       const qh = D.quanHe(ung.hanh, the.hanh);
-      const chu = D.LUC_HOP[ung.chi] === the.chi ? 'Ứng hợp Thế: hai bên thuận lòng' : D.LUC_XUNG[ung.chi] === the.chi ? 'Ứng xung Thế: hai bên trái ý nhau'
-        : { sinh: 'Ứng sinh Thế: bên kia có lợi cho mình', khac: 'Ứng khắc Thế: bên kia gây khó cho mình', duocSinh: 'Thế sinh Ứng: mình chiều theo bên kia', biKhac: 'Thế khắc Ứng: mình lấn được bên kia', dong: 'Thế Ứng cùng hành: hai bên ngang nhau' }[qh];
-      noi(/hợp Thế|sinh Thế/.test(chu) ? 'tot' : /xung Thế|khắc Thế/.test(chu) ? 'xau' : 'thuong', `Hào Ứng (đối phương, hoàn cảnh) là ${moTa(ung)}, lực ${lucUng.muc}. ${chu}.${ung.trangThai.tuanKhong ? ' Ứng lâm tuần không: bên kia chưa thật lòng hoặc vắng mặt.' : ''}`);
+      const ben = (x, ten) => (!(x.dong || x.amDong) ? ` ${ten} đang tĩnh nên đây mới là thế của hai bên, chưa thành việc.` : !duLuc(x) ? ` Nhưng ${ten} đang quá yếu nên sức ấy không lớn.` : ` ${ten} đang động nên việc này là thật.`);
+      if (D.LUC_HOP[ung.chi] === the.chi) noiTU('tot', `Thế Ứng tương hợp (${tenChi(the.chi)} – ${tenChi(ung.chi)}): hai bên thuận lòng, dễ thỏa thuận.`);
+      else if (D.LUC_XUNG[ung.chi] === the.chi) noiTU('xau', `Thế Ứng tương xung (${tenChi(the.chi)} – ${tenChi(ung.chi)}): hai bên trái ý, dễ đổ vỡ.`);
+      else if (qh === 'sinh') noiTU('tot', `Ứng sinh Thế (${tenHanh(ung.hanh)} sinh ${tenHanh(the.hanh)}): bên kia có lợi cho mình.` + ben(ung, 'Ứng'));
+      else if (qh === 'khac') noiTU('xau', `Ứng khắc Thế (${tenHanh(ung.hanh)} khắc ${tenHanh(the.hanh)}): bên kia gây khó cho mình.` + ben(ung, 'Ứng'));
+      else if (qh === 'duocSinh') noiTU('thuong', `Thế sinh Ứng (${tenHanh(the.hanh)} sinh ${tenHanh(ung.hanh)}): mình chiều theo, hao sức vì bên kia.` + ben(the, 'Thế'));
+      else if (qh === 'biKhac') noiTU('thuong', `Thế khắc Ứng (${tenHanh(the.hanh)} khắc ${tenHanh(ung.hanh)}): mình lấn được bên kia.` + ben(the, 'Thế'));
+      else noiTU('thuong', `Thế Ứng cùng hành ${tenHanh(the.hanh)} (tỷ hòa): hai bên ngang nhau, không ai hại ai.`);
+      const lech = lucThe.diem - lucUng.diem;
+      if (lech >= 3) noiTU('tot', 'Thế mạnh hơn Ứng rõ rệt: mình ở thế chủ động.'); else if (lech <= -3) noiTU('thuong', 'Ứng mạnh hơn Thế rõ rệt: bên kia hoặc hoàn cảnh nắm phần quyết định.');
+      // gián hào: hai hào nằm giữa Thế và Ứng
+      const lo = Math.min(the.viTri, ung.viTri), gian = q.hao.filter(x => x.viTri > lo && x.viTri < lo + 3 && x.dong);
+      for (const g of gian) {
+        const k = D.khac(g.hanh, the.hanh) ? ', khắc Thế: gây trở ngại cho mình' : D.sinh(g.hanh, the.hanh) ? ', sinh Thế: giúp cho mình' : D.khac(g.hanh, ung.hanh) ? ', khắc Ứng: gây trở ngại cho bên kia' : '';
+        noiTU(/khắc Thế/.test(k) ? 'xau' : /sinh Thế/.test(k) ? 'tot' : 'thuong', `Gián hào ${g.viTri} ${g.tenLucThan} (giữa Thế và Ứng) động: có người hoặc việc chen vào giữa hai bên${k}.`);
+      }
     }
 
     // ── Thế quẻ ──
@@ -252,7 +309,7 @@
 
     return {
       loaiViec: viec.ma, tenLoaiViec: viec.ten, dungThan, nguyenThan: nguyen, kyThan: ky, cuuThan: cuu,
-      lucHao: luc, ketLuan, loi, ungKy: goiYUngKy(dungHao, dungThan.dong, q),
+      lucHao: luc, ketLuan, loi, sinhKhac, theUng, ungKy: goiYUngKy(dungHao, dungThan.dong, q),
     };
   }
 

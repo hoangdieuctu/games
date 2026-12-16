@@ -102,6 +102,8 @@ Không thấy chỗ nào sai trong các bảng đề bài cung cấp (nạp giá
 - Lực hào (`chamCoBan`): cộng trừ theo nguyệt kiến, nhật thần, tuần không (vượng hoặc động thì coi là giả không), hào biến; sau đó cộng trừ phần sinh khắc của các hào động và ám động còn có lực.
 - Kỵ thần và Nguyên thần cùng động: tham sinh quên khắc, tính là có lợi.
 - Tiến thần, thoái thần của Dụng/Nguyên/Kỵ/Cừu thần: Dụng và Nguyên tiến là tốt, thoái là xấu; Kỵ và Cừu thì ngược lại. Tiến mà hào biến tuần không hoặc nguyệt phá, hay hào động đang hưu tù, thì chưa tiến ngay; thoái mà hào động đang vượng tướng thì chưa lùi ngay.
+- Sinh khắc giữa các hào: chỉ hào động và hào ám động mới sinh, khắc, xung, hợp hào khác; hào tĩnh không tác động. Hào động quá yếu thì ghi rõ sinh khắc không đáng kể. Có nêu chuỗi liên tục tương sinh tới Dụng thần.
+- Thế và Ứng: lực và động tĩnh của từng bên, Thế/Ứng động hóa gì, tương hợp, tương xung, sinh, khắc, tỷ hòa (bên tác động phải động và đủ lực mới coi là thật), so lực hai bên, tuần không, gián hào động.
 - Nhận định chung = lực Dụng thần, cộng trừ theo Nguyên/Kỵ/Cừu thần động và lực hào Thế.
 - Ứng kỳ của Dụng thần: tuần không → điền thực hoặc xung không; nguyệt phá → thực phá hoặc hợp phá; nhập mộ → xung mộ; bị hợp → gặp xung; động → trị hoặc hợp; tĩnh → trị hoặc xung.
 
@@ -109,7 +111,7 @@ Không thấy chỗ nào sai trong các bảng đề bài cung cấp (nạp giá
 1. **Thang điểm lực hào và ngưỡng nhận định là thang tự đặt** (ví dụ lâm nguyệt +3, nguyệt phá −3, hồi đầu khắc −3). Sách không chấm điểm; thang này chỉ để xếp mạnh yếu và có thể cho nhận định sai ở quẻ phức tạp.
 2. Thứ tự ưu tiên khi Dụng thần hiện hai nơi.
 3. Bảng loại việc → Dụng thần, nhất là xem bệnh (hiện chỉ lấy Thế, nhắc xem thêm Quan Quỷ và Tử Tôn) và các việc có Dụng thần đổi theo người hỏi.
-4. Câu chữ về quan hệ Dụng thần – Thế, Thế – Ứng, quẻ lục xung/lục hợp.
+4. Câu chữ về quan hệ Dụng thần – Thế, Thế – Ứng, gián hào, quẻ lục xung/lục hợp; và quy ước "bên tác động đang tĩnh thì mới là thế, chưa thành việc".
 5. Quy tắc ứng kỳ: mới là gợi ý chi ngày/tháng, chưa xét xa gần (ngày, tháng hay năm).
 6. Điều kiện "tiến chưa tiến, thoái chưa thoái" (đang lấy: hào biến không/phá, hào động hưu tù hay vượng tướng).
 7. Chưa xét: độc phát, độc tĩnh, tam hình, lục hại, phản ngâm, phục ngâm, hóa mộ, hóa tuyệt, hợp xứ phùng xung, xung trung phùng hợp theo nhật nguyệt, lục thú.
