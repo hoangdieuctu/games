@@ -19,6 +19,7 @@
     { ma: 'chaMe', ten: 'Cha mẹ, bề trên, thầy', dung: PM },
     { ma: 'anhEm', ten: 'Anh chị em, bạn bè', dung: HD },
     { ma: 'benh', ten: 'Bệnh của bản thân', dung: 'the', ghiChu: 'Xem bệnh: Quan Quỷ là bệnh, Tử Tôn là thuốc và thầy thuốc — nên xem thêm lực của hai lục thân này ở bảng dưới.' },
+    { ma: 'thoNguyen', ten: 'Thọ nguyên, sức khỏe lâu dài của bản thân', dung: 'the', ghiChu: 'Xem thọ nguyên: chỉ luận gốc thọ vững hay yếu và lúc nên giữ gìn, không đoán số tuổi. Xem cho người thân thì gieo quẻ riêng và chọn Dụng thần theo lục thân của người ấy (cha mẹ: Phụ Mẫu; vợ: Thê Tài; chồng: Quan Quỷ; con: Tử Tôn).' },
     { ma: 'doiPhuong', ten: 'Đối phương, người ngoài', dung: 'ung' },
     { ma: 'dungHD', ten: 'Dụng thần Huynh Đệ', dung: HD },
     { ma: 'dungTT', ten: 'Dụng thần Tử Tôn', dung: TT },
@@ -256,7 +257,7 @@
     else if (D.sinh(hM, H)) noi('thuong', `Bản mệnh ${tuoi} (${tenHanh(hM)}) sinh ${tenD} (${tenHanh(H)}): người hỏi phải bỏ công sức cho việc này.`);
     else if (D.khac(hM, H)) noi('thuong', `Bản mệnh ${tuoi} (${tenHanh(hM)}) khắc ${tenD} (${tenHanh(H)}): người hỏi nắm được việc nhưng vất vả.`);
     else noi('thuong', `${tenD} cùng hành ${tenHanh(H)} với bản mệnh ${tuoi}.`);
-    if (c.laBenh && loi.some(l => l.loai === 'xau')) noi('xau', 'Xem bệnh thì cổ pháp coi trọng bản mệnh: bản mệnh đang có điểm xấu nêu trên nên cần thận trọng hơn.');
+    if (c.laBenh && loi.some(l => l.loai === 'xau')) noi('xau', 'Xem bệnh, xem thọ thì cổ pháp coi trọng bản mệnh: bản mệnh đang có điểm xấu nêu trên nên cần thận trọng hơn.');
     return { nam, can, chi: M, hanh: hM, ten: D.CAN[can] + ' ' + tuoi, loi };
   }
 
@@ -502,11 +503,41 @@
     });
     const tranh = ngayNenTranh({ x: dungHao, dong: dungThan.dong, q, diem: dungDiem, kyCoLuc: ky.coLuc && !thamSinh });
 
+    // ── Thọ nguyên: đọc riêng cho việc xem thọ của bản thân (Thế là thân mình, Nguyên thần là nguồn nuôi thọ, Quan Quỷ là bệnh, Tử Tôn là phúc thần) ──
+    // Chỉ nói gốc thọ vững hay yếu và lúc nên giữ gìn; cố ý KHÔNG suy số tuổi hay năm mất. Viết theo hiểu biết chung, chưa đối chiếu chương Thọ nguyên của sách.
+    let thoNguyen = null;
+    if (viec.ma === 'thoNguyen') {
+      const tl = [], n2 = (loai, chu) => tl.push({ loai, chu }), t = the.trangThai, bt = the.bien, dT = lucThe.diem;
+      const MT = [[4, 'Gốc thọ vững'], [1, 'Gốc thọ khá'], [-1, 'Gốc thọ trung bình, cần giữ gìn'], [-Infinity, 'Gốc thọ yếu, cần chăm sóc sức khỏe kỹ']];
+      n2(dT >= 1 ? 'tot' : dT <= -2 ? 'xau' : 'thuong', `Hào Thế ${the.ten} (${tenHanh(H)}) là thân mình, lực ${lucThe.muc}: `
+        + (dT >= 1 ? 'khí lực đầy, nền sức khỏe tốt.' : dT <= -2 ? 'khí lực kém, thân thể dễ suy, cần bồi dưỡng.' : 'khí lực vừa phải.'));
+      if (!nguyen.hao.length) n2('thuong', `Nguyên thần ${noiHao(nguyen)} không hiện: thiếu nguồn nuôi dưỡng lâu dài, sức khỏe trông vào việc tự giữ gìn.`);
+      else if (nguyen.coLuc) n2('tot', `Nguyên thần ${noiHao(nguyen)} có lực${nguyenDong ? ' và đang động' : ''}: nguồn nuôi thọ còn dồi dào, có bệnh cũng dễ hồi phục.`);
+      else n2('thuong', `Nguyên thần ${noiHao(nguyen)} không có lực: nguồn nuôi thọ mỏng, hồi phục chậm.`);
+      if (kyDong && !thamSinh) n2('xau', `Kỵ thần ${noiHao(ky)} động và có lực, khắc Thế: có điều đang bào mòn sức khỏe, nên tìm ra và trừ sớm.`);
+      if (t.tuanKhong) n2('xau', 'Thế lâm tuần không: tinh thần trống trải, sức chưa thực; rõ hơn khi ra khỏi tuần.');
+      if (t.nguyetPha) n2('xau', 'Thế bị nguyệt phá: sức khỏe đang lúc tổn hao, trước mắt nên nghỉ ngơi.');
+      if (the.nhapMo.nhat || the.nhapMo.dong.length) n2('xau', 'Thế nhập mộ: tinh thần u uất, người trì trệ, nên vận động và cởi mở hơn.');
+      if (bt && bt.hoiDauKhac) n2('xau', 'Thế động hóa hồi đầu khắc: tự mình làm tổn mình — nếp sống, thói quen đang hại sức.');
+      if (bt && (bt.hoaMo || bt.hoaTuyet)) n2('xau', `Thế động hóa ${bt.hoaMo ? 'mộ' : 'tuyệt'}: sức khỏe về sau dễ sa sút nếu không đổi nếp sống.`);
+      if (bt && bt.hoaThoai) n2('xau', 'Thế hóa thoái thần: sức giảm dần theo năm tháng, cần bồi dưỡng đều.');
+      if (bt && bt.hoiDauSinh) n2('tot', 'Thế động hóa hồi đầu sinh: biết tự bồi dưỡng, càng giữ gìn càng khỏe.');
+      if (bt && bt.hoaTien) n2('tot', 'Thế hóa tiến thần: sức khỏe về sau còn khá lên.');
+      if (the.lucThan === QUAN) n2('xau', 'Quan Quỷ trì Thế: bệnh tật hoặc lo âu hay đeo theo thân, nên khám định kỳ.');
+      if (the.lucThan === TT) n2('tot', 'Tử Tôn trì Thế: phúc thần ở ngay thân mình, ít bệnh, tâm an.');
+      const dongCoLuc = lt => q.hao.filter(x => x.lucThan === lt && !x.the && (x.dong || x.amDong) && duLuc(x));
+      const quy = dongCoLuc(QUAN).filter(x => D.khac(x.hanh, H)), phuc_ = dongCoLuc(TT);
+      if (quy.length) n2('xau', `Quan Quỷ hào ${quy.map(x => x.viTri).join(', ')} động khắc Thế: đề phòng bệnh hoặc tai nạn từ bên ngoài đưa tới.`);
+      if (phuc_.length) n2('tot', `Tử Tôn hào ${phuc_.map(x => x.viTri).join(', ')} động: phúc thần chế Quan Quỷ, có thuốc có thầy, gặp bệnh dễ qua.`);
+      n2('thuong', `Xem thọ là việc dài nên ứng theo năm: những năm ${tranh.chi.map(tenChi).join(', ')} (lý do ở mục "Ngày, tháng nên dè chừng") là lúc nên giữ gìn sức khỏe hơn thường lệ.`);
+      thoNguyen = { ten: MT.find(m => diem >= m[0])[1], loai: ketLuan.loai, loi: tl };
+    }
+
     // bản mệnh người hỏi (tùy chọn): chỉ để tham khảo, không tính vào nhận định
-    const banMenh = Number.isInteger(tuy.namSinh) ? xetBanMenh({ q, luc, nam: tuy.namSinh, dungHao, laBenh: viec.ma === 'benh' }) : null;
+    const banMenh = Number.isInteger(tuy.namSinh) ? xetBanMenh({ q, luc, nam: tuy.namSinh, dungHao, laBenh: viec.ma === 'benh' || viec.ma === 'thoNguyen' }) : null;
 
     return {
-      banMenh,
+      banMenh, thoNguyen,   // thoNguyen: chỉ có khi loại việc là 'thoNguyen'
       loaiViec: viec.ma, tenLoaiViec: viec.ten, dungThan, nguyenThan: nguyen, kyThan: ky, cuuThan: cuu,
       ngayTranh: tranh.loi, ngayTranhChi: tranh.chi,   // ngày, tháng nên dè chừng (suy từ sinh khắc, không phải ứng kỳ của sách)
       lucHao: luc, ketLuan, loi, sinhKhac, theUng, ungKy: uk.loi, ungKyChi: uk.chi,   // ungKyChi: các chi nhắc tới trong gợi ý ứng kỳ, để tra ra ngày

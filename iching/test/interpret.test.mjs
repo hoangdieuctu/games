@@ -301,10 +301,35 @@ const coLy = (r, viTri, mau) => r.lucHao[viTri - 1].lyDo.some(l => mau.test(l.ch
   co(b, /Bản mệnh Sửu không hiện ở quẻ chủ/);
   b = bm(dong('Thuần Càn', 4), 1984);   // hào 4 Ngọ động xung bản mệnh Tý
   co(b, /^Hào 4 Quan Quỷ Ngọ động xung bản mệnh Tý/);
-  co(bm(can, 1994, 'benh'), /Xem bệnh thì cổ pháp coi trọng bản mệnh/); khong(bm(can, 1994), /Xem bệnh/);
+  co(bm(can, 1994, 'benh'), /Xem bệnh, xem thọ thì cổ pháp coi trọng bản mệnh/); khong(bm(can, 1994), /Xem bệnh/);
   // không đổi nhận định, lực hào, ứng kỳ
   const a = luan(dong('Thuần Càn', 4), 'taiLoc'), c = L.luan(Q.anQue({ hao: dong('Thuần Càn', 4), thoiGian: GIAP_THIN }), 'taiLoc', { namSinh: 1984 });
   assert.deepEqual({ ...c, banMenh: null }, a);
+}
+
+// Thọ nguyên: Dụng thần là hào Thế, có mục đọc riêng, không đoán số tuổi
+{
+  const co = (r, mau) => assert.ok(r.thoNguyen.loi.some(l => mau.test(l.chu)), String(mau) + ' không có trong: ' + r.thoNguyen.loi.map(l => l.chu).join(' | '));
+  const MUC = ['Gốc thọ vững', 'Gốc thọ khá', 'Gốc thọ trung bình, cần giữ gìn', 'Gốc thọ yếu, cần chăm sóc sức khỏe kỹ'];
+  assert.equal(luan(tinh('Thuần Càn'), 'banThan').thoNguyen, null);
+  let r = luan(tinh('Thuần Càn'), 'thoNguyen');
+  assert.deepEqual([r.dungThan.kieu, r.dungThan.hao], ['the', 6]); assert.ok(MUC.includes(r.thoNguyen.ten));
+  assert.equal(r.ketLuan.diem, luan(tinh('Thuần Càn'), 'banThan').ketLuan.diem);   // cùng Dụng thần nên cùng điểm với việc bản thân
+  co(r, /Hào Thế Nhâm Tuất \(Thổ\) là thân mình/); co(r, /Xem thọ là việc dài nên ứng theo năm: những năm /);
+  r = luan(tinh('Thiên Phong Cấu'), 'thoNguyen');     // Thế hào 1 Sửu: Phụ Mẫu
+  assert.equal(r.dungThan.hao, 1);
+  r = luan(tinh('Thiên Sơn Độn'), 'thoNguyen');       // Thế hào 2 Ngọ: Quan Quỷ trì Thế
+  co(r, /Quan Quỷ trì Thế/);
+  r = luan(tinh('Thuần Đoài'), 'thoNguyen');          // Thế hào 6 Mùi... kiểm tra không lỗi
+  assert.ok(r.thoNguyen.loi.length >= 3);
+  let soTT = 0, soMuc = new Set();
+  for (const q of D.QUE) for (const k of [0, 1, 2]) {
+    const hao = q.hao.map((b, i) => (k && (i + q.thuTu) % (k + 1) === 0 ? (b ? 9 : 6) : b ? 7 : 8)), x = luan(hao, 'thoNguyen', T(2026, 12, 17));
+    assert.ok(MUC.includes(x.thoNguyen.ten)); soMuc.add(x.thoNguyen.ten);
+    assert.ok(x.thoNguyen.loi.every(l => l.chu && !/undefined|null|NaN|\d+ tuổi|năm mất|chết/.test(l.chu)), q.ten + ': ' + x.thoNguyen.loi.map(l => l.chu).join(' | '));
+    if (x.thoNguyen.loi.some(l => /Tử Tôn trì Thế/.test(l.chu))) soTT++;
+  }
+  assert.ok(soTT > 0 && soMuc.size >= 3);
 }
 
 // Mọi quẻ × mọi loại việc × vài thời điểm, tĩnh và động: luận được, đủ trường, lời luận không rỗng

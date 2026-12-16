@@ -153,6 +153,8 @@ Thang điểm lực sáu hào vẫn là thang tự đặt; nó chỉ còn dùng 
 
 - Bản mệnh người hỏi (`xetBanMenh`, tùy chọn): nhập năm sinh âm lịch ở phần luận quẻ (lưu theo từng quẻ ở `namSinh`, năm vừa nhập được điền sẵn cho quẻ gieo sau), truyền vào `luan(q, ma, { namSinh })`, kết quả ở `luanGiai.banMenh`. Chỉ dùng địa chi của tuổi: hào mang chi ấy mạnh yếu ra sao (không, phá, mộ, hồi đầu khắc); Thái Tuế, nguyệt kiến, nhật thần trùng, xung, hợp, sinh, khắc tuổi; tuổi rơi tuần không; hào động còn lực xung, hợp, sinh, khắc tuổi; Dụng thần với tuổi. **Không cộng trừ vào nhận định chung**, và **chưa đối chiếu Tăng San Bốc Dịch** — làm theo cách dùng chung của Bốc Phệ. Không dùng tháng, ngày, giờ sinh (đó là việc của Tứ Trụ, không thuộc Lục Hào). Năm đổi theo Tết do người dùng tự quy (sinh trước Tết thì nhập năm trước).
 
+- Thọ nguyên (loại việc `thoNguyen`, Dụng thần là hào Thế): ngoài phần luận chung còn có mục riêng ở `luanGiai.thoNguyen` — lực hào Thế, Nguyên thần là nguồn nuôi thọ, Kỵ thần động, Thế không / phá / mộ / hóa khắc / hóa mộ tuyệt / tiến thoái, Quan Quỷ hay Tử Tôn trì Thế, Quan Quỷ động khắc Thế, Tử Tôn động, và các năm nên giữ gìn (lấy từ `ngayNenTranh`, hiểu theo năm). Nhận định hiện là "Gốc thọ vững / khá / trung bình / yếu". **Cố ý không suy số tuổi hay năm mất.** Viết theo hiểu biết chung, **chưa đối chiếu chương Thọ nguyên của Tăng San Bốc Dịch**.
+
 **Cần đối chiếu sách — phần này độ tin cậy thấp hơn phần an quẻ**
 1. **Thang điểm lực hào và ngưỡng nhận định là thang tự đặt** (ví dụ lâm nguyệt +3, nguyệt phá −3, hồi đầu khắc −3). Sách không chấm điểm; thang này chỉ để xếp mạnh yếu và có thể cho nhận định sai ở quẻ phức tạp.
 2. Thứ tự ưu tiên khi Dụng thần hiện hai nơi.

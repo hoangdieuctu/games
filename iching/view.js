@@ -132,12 +132,16 @@
       h('span', { class: 'hanh h' + g.hanh }, D.HANH[g.hanh]), h('small', null, g.hao.length ? ` hào ${g.hao.join(', ')}${g.dong.length ? ' · động' : ''} · lực ${g.muc}` : ' không hiện'));
     const d = lg.dungThan;
     return [
-      h('p', { class: 'ket-luan ' + lg.ketLuan.loai }, 'Nhận định: ', h('b', null, lg.ketLuan.ten)),
+      h('p', { class: 'ket-luan ' + lg.ketLuan.loai }, 'Nhận định: ', h('b', null, lg.thoNguyen ? lg.thoNguyen.ten : lg.ketLuan.ten)),
       h('div', { class: 'bon-than' },
         h('div', { class: 'than' }, h('span', { class: 'vai v-Dụng' }, 'Dụng'), h('b', null, d.kieu === 'the' ? 'Hào Thế' : d.kieu === 'ung' ? 'Hào Ứng' : d.tenLucThan), ' ',
           h('span', { class: 'hanh h' + d.hanh }, D.HANH[d.hanh]), h('small', null, ` ${d.ten} · ${d.hao ? 'hào ' + d.hao : 'phục dưới hào ' + d.phucDuoiHao}${d.dong ? ' · động' : ''} · lực ${d.muc}`)),
         than('Nguyên', 'Nguyên', lg.nguyenThan), than('Kỵ', 'Kỵ', lg.kyThan), than('Cừu', 'Cừu', lg.cuuThan)),
       h('ul', { class: 'loi-luan' }, lg.loi.map(l => h('li', { class: l.loai }, l.chu))),
+      lg.thoNguyen && [
+        h('p', { class: 'lbl' }, 'Thọ nguyên'),
+        h('ul', { class: 'loi-luan' }, lg.thoNguyen.loi.map(l => h('li', { class: l.loai }, l.chu))),
+        h('p', { class: 'mo' }, 'Chỉ luận gốc thọ vững hay yếu và lúc nên giữ gìn; ứng dụng không đoán số tuổi hay năm mất, và không thay cho việc khám sức khỏe.')],
       h('p', { class: 'lbl' }, 'Sinh khắc giữa các hào'),
       h('ul', { class: 'loi-luan' }, lg.sinhKhac.map(l => h('li', { class: l.loai }, l.chu))),
       h('p', { class: 'lbl' }, 'Thế và Ứng'),
