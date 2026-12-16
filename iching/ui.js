@@ -129,7 +129,11 @@
   function veQue() {
     const ban = S.lichSu.find(x => x.id === P.dangXem), khung = $('pQue');
     if (!ban) return khung.replaceChildren(trong('Chưa mở quẻ nào. Gieo một quẻ hoặc chọn trong lịch sử.', nutGieo()));
-    const q = Q.anQue(ban), o = q.tuyChon;
+    const q = Q.anQue(ban), o = q.tuyChon, L = window.LHInterpret;
+    if (ban.loaiViec && L.LOAI_VIEC.some(v => v.ma === ban.loaiViec)) q.luanGiai = L.luan(q, ban.loaiViec);
+    const chonViec = h('select', { 'aria-label': 'Loại việc', onchange: () => { ban.loaiViec = chonViec.value || undefined; luu(); veQue(); } },
+      h('option', { value: '' }, '— Chọn loại việc để luận —'), L.LOAI_VIEC.map(v => h('option', { value: v.ma }, v.ten)));
+    chonViec.value = q.luanGiai ? ban.loaiViec : '';
     const ghiChu = h('textarea', { rows: 3, maxlength: 2000, placeholder: 'Sau này việc diễn ra thế nào? Ghi lại để chiêm nghiệm.', oninput: () => { ban.ghiChu = ghiChu.value; luu(); } });
     ghiChu.value = ban.ghiChu || '';
     const hien = h('input', { type: 'checkbox', checked: S.caiDat.anTrangThai ? null : true, onchange: () => { S.caiDat.anTrangThai = !hien.checked; luu(); veQue(); } });
@@ -145,8 +149,7 @@
       V.bangQue(q, !S.caiDat.anTrangThai),
       h('p', { class: 'mo chu-giai' }, '○ lão dương động · ✕ lão âm động · chữ nghiêng "Phục" là phục thần nằm dưới hào đó.'),
       V.ghiChuQue(q),
-      // Chỗ nối giai đoạn 4: khi có lớp luận giải (window.LHInterpret) thì nó nhận object an quẻ và trả về phần hiển thị.
-      window.LHInterpret && window.LHInterpret.ve(q),
+      h('div', { class: 'the luan' }, h('label', { class: 'lbl' }, 'Luận quẻ — việc hỏi thuộc loại nào?'), chonViec, q.luanGiai && V.luanQue(q)),
       h('div', { class: 'the' }, h('label', { class: 'lbl' }, 'Ghi chú kết quả thực tế'), ghiChu),
       h('p', { class: 'mo' }, `Cách tính: đổi ngày lúc ${o.doiNgay23 ? '23:00' : '00:00'} · Thổ trường sinh ở ${o.thoTruongSinh === 'dan' ? 'Dần' : 'Thân'} · ám động khi ${o.amDongKhi.join(' hoặc ')}.`),
       h('div', { class: 'hang-nut' }, nutGieo(), nutChep, nutXoa)].filter(Boolean));

@@ -1,0 +1,229 @@
+// Luận quẻ Lục Hào bằng quy tắc (không gọi AI). Code thuần, không đụng DOM; cần data.js nạp trước. Test: test/interpret.test.mjs.
+// Đầu vào là object của LHChart.anQue; đầu ra là một object JSON thuần: Dụng thần, Nguyên / Kỵ / Cừu thần, lực sáu hào, kết luận, lời luận, gợi ý ứng kỳ.
+// LƯU Ý: thang điểm lực hào và ngưỡng kết luận là thang TỰ ĐẶT để xếp hạng mạnh yếu, không có trong Tăng San Bốc Dịch.
+// Các quy tắc (chọn Dụng thần, tuần không thật giả, tham sinh quên khắc, ứng kỳ…) viết theo hiểu biết chung, cần người biết Lục Hào đối chiếu — xem NOTES.md.
+(function (root) {
+  const D = root.LHData;
+  const HD = 0, TT = 1, TAI = 2, QUAN = 3, PM = 4;   // chỉ số lục thân trong D.LUC_THAN
+
+  // Loại việc → Dụng thần. dung: số = lục thân; 'the' = hào Thế; 'ung' = hào Ứng.
+  const LOAI_VIEC = [
+    { ma: 'banThan', ten: 'Việc của bản thân (chung)', dung: 'the' },
+    { ma: 'taiLoc', ten: 'Tài lộc, buôn bán, tiền bạc', dung: TAI },
+    { ma: 'congDanh', ten: 'Công danh, sự nghiệp, xin việc', dung: QUAN },
+    { ma: 'thiCu', ten: 'Thi cử, giấy tờ, hợp đồng, tin tức', dung: PM },
+    { ma: 'nhaXe', ten: 'Nhà cửa, xe cộ', dung: PM },
+    { ma: 'vo', ten: 'Tình duyên — nam hỏi về vợ, người yêu', dung: TAI },
+    { ma: 'chong', ten: 'Tình duyên — nữ hỏi về chồng, người yêu', dung: QUAN },
+    { ma: 'conCai', ten: 'Con cái', dung: TT },
+    { ma: 'chaMe', ten: 'Cha mẹ, bề trên, thầy', dung: PM },
+    { ma: 'anhEm', ten: 'Anh chị em, bạn bè', dung: HD },
+    { ma: 'benh', ten: 'Bệnh của bản thân', dung: 'the', ghiChu: 'Xem bệnh: Quan Quỷ là bệnh, Tử Tôn là thuốc và thầy thuốc — nên xem thêm lực của hai lục thân này ở bảng dưới.' },
+    { ma: 'doiPhuong', ten: 'Đối phương, người ngoài', dung: 'ung' },
+    { ma: 'dungHD', ten: 'Tự chọn Dụng thần: Huynh Đệ', dung: HD },
+    { ma: 'dungTT', ten: 'Tự chọn Dụng thần: Tử Tôn', dung: TT },
+    { ma: 'dungTAI', ten: 'Tự chọn Dụng thần: Thê Tài', dung: TAI },
+    { ma: 'dungQUAN', ten: 'Tự chọn Dụng thần: Quan Quỷ', dung: QUAN },
+    { ma: 'dungPM', ten: 'Tự chọn Dụng thần: Phụ Mẫu', dung: PM },
+  ];
+
+  const tenChi = c => D.CHI[c], tenHanh = h => D.HANH[h];
+  const moTa = x => `${x.tenLucThan} ${x.ten} (${tenHanh(x.hanh)})`;
+  // Xếp mức theo điểm (thang tự đặt).
+  const MUC = [[4, 'mạnh'], [1, 'khá'], [-1, 'trung bình'], [-3, 'yếu'], [-Infinity, 'rất yếu']];
+  const xepMuc = d => MUC.find(m => d >= m[0])[1];
+
+  // Chấm lực của một hào (hoặc phục thần) theo nguyệt kiến, nhật thần, tuần không và hào biến. Trả về danh sách lý do kèm điểm.
+  function chamCoBan(x) {
+    const t = x.trangThai, ly = [], them = (diem, chu) => ly.push({ diem, chu });
+    // nguyệt kiến
+    if (t.nguyetPha) them(-3, 'bị nguyệt kiến xung (nguyệt phá)');
+    else if (t.lamNguyet) them(3, 'lâm nguyệt kiến');
+    else them({ 'Vượng': 2, 'Tướng': 2, 'Hưu': -1, 'Tù': -1, 'Tử': -2 }[t.vuongSuy],
+      { 'Vượng': 'cùng hành với tháng (vượng)', 'Tướng': 'được tháng sinh (tướng)', 'Hưu': 'sinh cho tháng (hưu)', 'Tù': 'khắc tháng (tù)', 'Tử': 'bị tháng khắc (tử)' }[t.vuongSuy]);
+    if (t.nguyetHop && !t.nguyetPha) them(1, 'hợp với nguyệt kiến');
+    // nhật thần
+    if (t.lamNhat) them(3, 'lâm nhật thần');
+    else if (x.nhatPha) them(-3, 'hưu tù lại bị nhật thần xung (nhật phá)');
+    else {
+      if (x.amDong) them(1, 'vượng tướng được nhật thần xung (ám động)');
+      if (t.nhat === 'sinh') them(2, 'được nhật thần sinh');
+      if (t.nhat === 'dong' && !t.nhatXung) them(2, 'cùng hành với nhật thần (nhật phù)');
+      if (t.nhat === 'khac') them(-2, 'bị nhật thần khắc');
+      if (t.nhatHop && t.nhat !== 'khac') them(1, 'được nhật thần hợp');
+      if (t.tenTruongSinh === 'Trường Sinh') them(1, 'trường sinh tại nhật');
+      if (t.tenTruongSinh === 'Mộ') them(-1, 'nhập mộ tại nhật');
+      if (t.tenTruongSinh === 'Tuyệt') them(-1, 'tuyệt tại nhật');
+    }
+    // tuần không: vượng hoặc động thì không coi là không thật ("vượng bất vi không, động bất vi không")
+    if (t.tuanKhong) {
+      const coKhi = x.dong || ly.reduce((s, l) => s + l.diem, 0) > 0;
+      them(coKhi ? 0 : -2, coKhi ? 'tuần không nhưng có khí (giả không), ra khỏi tuần là dùng được' : 'tuần không lại hưu tù (chân không)');
+    }
+    // hào biến quay lại tác động hào động
+    const b = x.bien;
+    if (b) {
+      if (b.hoiDauSinh) them(2, `hóa ${b.ten} hồi đầu sinh`);
+      if (b.hoiDauKhac) them(-3, `hóa ${b.ten} hồi đầu khắc`);
+      if (b.hoaTien) them(1, `hóa tiến thần (${tenChi(x.chi)} → ${tenChi(b.chi)})`);
+      if (b.hoaThoai) them(-1, `hóa thoái thần (${tenChi(x.chi)} → ${tenChi(b.chi)})`);
+      if (b.trangThai.tuanKhong) them(-1, 'hóa không');
+      if (b.trangThai.nguyetPha) them(-1, 'hóa phá');
+    }
+    return ly;
+  }
+  const tong = ly => ly.reduce((s, l) => s + l.diem, 0);
+
+  // Lực sáu hào: điểm cơ bản, rồi cộng trừ phần sinh khắc từ các hào động / ám động còn có lực.
+  function chamSauHao(q) {
+    const coBan = q.hao.map(chamCoBan), d0 = coBan.map(tong);
+    return q.hao.map((x, i) => {
+      const ly = coBan[i].slice();
+      q.hao.forEach((y, j) => {
+        if (i === j || !(y.dong || y.amDong) || d0[j] <= -2) return;   // hào động quá yếu thì không sinh khắc nổi ai
+        const k = y.dong ? 2 : 1, ten = `hào ${y.viTri} ${y.tenLucThan} ${y.dong ? 'động' : 'ám động'}`;
+        if (D.sinh(y.hanh, x.hanh)) ly.push({ diem: k, chu: `được ${ten} sinh` });
+        if (D.khac(y.hanh, x.hanh)) ly.push({ diem: -k, chu: `bị ${ten} khắc` });
+      });
+      const diem = tong(ly);
+      return { viTri: x.viTri, diem, muc: xepMuc(diem), lyDo: ly };
+    });
+  }
+
+  // Nhóm hào theo hành (dùng cho Nguyên / Kỵ / Cừu thần).
+  function nhom(q, luc, hanhCan, hanhCung) {
+    const hao = q.hao.filter(x => x.hanh === hanhCan), lt = D.lucThan(hanhCung, hanhCan);
+    const manh = hao.slice().sort((a, b) => (b.dong - a.dong) || (luc[b.viTri - 1].diem - luc[a.viTri - 1].diem))[0];
+    return {
+      lucThan: lt, tenLucThan: D.LUC_THAN[lt], hanh: hanhCan, hao: hao.map(x => x.viTri),
+      dong: hao.filter(x => x.dong).map(x => x.viTri), amDong: hao.filter(x => x.amDong).map(x => x.viTri),
+      chinh: manh ? manh.viTri : null, diem: manh ? luc[manh.viTri - 1].diem : null, muc: manh ? luc[manh.viTri - 1].muc : null,
+    };
+  }
+  const coLuc = g => g.diem != null && g.diem > -2;
+
+  // Gợi ý ứng kỳ của Dụng thần (chi ngày / tháng dễ ứng nghiệm).
+  function goiYUngKy(x, dong, q) {
+    const t = x.trangThai, c = x.chi, kq = [], xung = tenChi(D.LUC_XUNG[c]), hop = tenChi(D.LUC_HOP[c]);
+    if (t.tuanKhong) kq.push(`Dụng thần tuần không: chờ ra khỏi tuần ${q.canChi.tuanKhong.tuan.ten}, ứng vào ngày hoặc tháng ${tenChi(c)} (điền thực) hay ${xung} (xung không).`);
+    if (t.nguyetPha) kq.push(`Dụng thần nguyệt phá: ứng vào ngày hoặc tháng ${tenChi(c)} (thực phá) hay ${hop} (hợp phá), hoặc khi qua khỏi tháng này.`);
+    if (!t.lamNhat && t.tenTruongSinh === 'Mộ') kq.push(`Dụng thần nhập mộ tại nhật: ứng lúc mộ bị xung mở, tức ngày hoặc tháng ${tenChi(D.LUC_XUNG[q.canChi.ngay.chi])}.`);
+    if (t.nhatHop || (x.bien && D.LUC_HOP[c] === x.bien.chi)) kq.push(`Dụng thần bị hợp giữ: ứng lúc gặp xung, tức ngày hoặc tháng ${xung}.`);
+    if (!kq.length) kq.push(dong ? `Dụng thần động: thường ứng vào ngày hoặc tháng ${tenChi(c)} (trị) hay ${hop} (hợp).`
+      : `Dụng thần tĩnh: thường ứng vào ngày hoặc tháng ${tenChi(c)} (trị) hay ${xung} (xung động).`);
+    return kq;
+  }
+
+  // Luận quẻ. q: object của LHChart.anQue; maLoaiViec: một `ma` trong LOAI_VIEC.
+  function luan(q, maLoaiViec) {
+    const viec = LOAI_VIEC.find(v => v.ma === maLoaiViec);
+    if (!viec) throw new Error('Chưa chọn loại việc');
+    const luc = chamSauHao(q), cung = q.queChu.hanhCung, the = q.hao[q.queChu.the - 1], ung = q.hao[q.queChu.ung - 1];
+    const loi = [], noi = (loai, chu) => loi.push({ loai, chu });
+    const lucCua = x => luc[x.viTri - 1];
+
+    // ── Dụng thần ──
+    let dungHao, phuc = null, dungKieu = typeof viec.dung === 'number' ? 'lucThan' : viec.dung, dsKhac = [];
+    if (dungKieu === 'the') dungHao = the;
+    else if (dungKieu === 'ung') dungHao = ung;
+    else {
+      const ds = q.hao.filter(x => x.lucThan === viec.dung);
+      if (ds.length) {
+        // Dụng thần hiện hai nơi: ưu tiên hào trì Thế, rồi hào động, rồi hào có lực hơn. CẦN ĐỐI CHIẾU SÁCH.
+        ds.sort((a, b) => (b.the - a.the) || (b.dong - a.dong) || (lucCua(b).diem - lucCua(a).diem));
+        dungHao = ds[0]; dsKhac = ds.slice(1).map(x => x.viTri);
+      } else {
+        const phi = q.hao.find(x => x.phucThan && x.phucThan.lucThan === viec.dung);
+        phuc = { phi: phi.viTri, lyDo: chamCoBan(phi.phucThan) };
+        // phi thần (hào đè lên) sinh hay khắc phục thần
+        if (D.sinh(phi.hanh, phi.phucThan.hanh)) phuc.lyDo.push({ diem: 1, chu: `được phi thần (hào ${phi.viTri}) sinh` });
+        if (D.khac(phi.hanh, phi.phucThan.hanh)) phuc.lyDo.push({ diem: -2, chu: `bị phi thần (hào ${phi.viTri}) khắc` });
+        phuc.lyDo.push({ diem: -1, chu: 'đang phục, chưa xuất hiện' });
+        dungHao = phi.phucThan;
+      }
+    }
+    const dungDiem = phuc ? tong(phuc.lyDo) : lucCua(dungHao).diem, dungLy = phuc ? phuc.lyDo : lucCua(dungHao).lyDo;
+    const H = dungHao.hanh;
+    const dungThan = {
+      kieu: dungKieu, lucThan: dungHao.lucThan, tenLucThan: dungHao.tenLucThan, can: dungHao.can, chi: dungHao.chi, hanh: H, ten: dungHao.ten,
+      hao: phuc ? null : dungHao.viTri, phucDuoiHao: phuc ? phuc.phi : null, haoKhac: dsKhac,
+      dong: !phuc && dungHao.dong, diem: dungDiem, muc: xepMuc(dungDiem), lyDo: dungLy,
+    };
+    const viTriDung = phuc ? `phục dưới hào ${phuc.phi}` : `ở hào ${dungHao.viTri}`;
+    noi(dungDiem >= 1 ? 'tot' : dungDiem <= -2 ? 'xau' : 'thuong',
+      `Dụng thần là ${dungKieu === 'the' ? 'hào Thế' : dungKieu === 'ung' ? 'hào Ứng' : dungHao.tenLucThan}: ${dungHao.ten} (${tenHanh(H)}) ${viTriDung}`
+      + `${!phuc && dungHao.the && dungKieu === 'lucThan' ? ', trì Thế' : ''}${dungThan.dong ? ', đang động' : ''}. Lực ${dungThan.muc}: ${dungLy.map(l => l.chu).join('; ')}.`);
+    if (dsKhac.length) noi('thuong', `Quẻ có ${dsKhac.length + 1} hào ${dungHao.tenLucThan}; lấy hào ${dungHao.viTri} vì ${dungHao.the ? 'trì Thế' : dungHao.dong ? 'đang động' : 'có lực hơn'} (hào còn lại: ${dsKhac.join(', ')}).`);
+    if (phuc) noi('xau', `Dụng thần không hiện trong quẻ, phải dùng phục thần: việc còn ẩn, chưa đến lúc. Chờ khi phục thần được nhật nguyệt trợ hoặc phi thần bị xung.`);
+
+    // ── Nguyên thần (sinh Dụng), Kỵ thần (khắc Dụng), Cừu thần (khắc Nguyên, sinh Kỵ) ──
+    const nguyen = nhom(q, luc, (H + 4) % 5, cung), ky = nhom(q, luc, (H + 3) % 5, cung), cuu = nhom(q, luc, (H + 2) % 5, cung);
+    const noiHao = g => (g.hao.length ? `${g.tenLucThan} (${tenHanh(g.hanh)}, hào ${g.hao.join(', ')})` : `${g.tenLucThan} (${tenHanh(g.hanh)})`);
+    const nguyenDong = nguyen.dong.length > 0 && coLuc(nguyen), kyDong = ky.dong.length > 0 && coLuc(ky), cuuDong = cuu.dong.length > 0 && coLuc(cuu);
+    if (!nguyen.hao.length) noi('thuong', `Nguyên thần ${noiHao(nguyen)} không hiện trong quẻ: Dụng thần thiếu nguồn sinh.`);
+    else if (nguyenDong) noi('tot', `Nguyên thần ${noiHao(nguyen)} động, sinh cho Dụng thần: việc có gốc, có người hoặc điều kiện trợ giúp.`);
+    else if (nguyen.dong.length) noi('thuong', `Nguyên thần ${noiHao(nguyen)} có động nhưng lực ${nguyen.muc}, sinh không nổi Dụng thần.`);
+    else noi(nguyen.diem >= 1 ? 'tot' : 'thuong', `Nguyên thần ${noiHao(nguyen)} tĩnh, lực ${nguyen.muc}${nguyen.diem >= 1 ? ': nguồn sinh còn đó, chờ lúc được xung động' : ': chưa giúp được gì'}.`);
+    let thamSinh = false;
+    if (!ky.hao.length) noi('tot', `Kỵ thần ${noiHao(ky)} không hiện trong quẻ.`);
+    else if (kyDong && nguyenDong) { thamSinh = true; noi('tot', `Kỵ thần ${noiHao(ky)} động nhưng Nguyên thần cũng động: Kỵ sinh Nguyên, Nguyên sinh Dụng (tham sinh quên khắc), thành ra có lợi.`); }
+    else if (kyDong) noi('xau', `Kỵ thần ${noiHao(ky)} động, khắc Dụng thần: đây là chỗ cản trở chính.`);
+    else if (ky.dong.length) noi('thuong', `Kỵ thần ${noiHao(ky)} có động nhưng lực ${ky.muc}, khắc không mạnh.`);
+    else noi('thuong', `Kỵ thần ${noiHao(ky)} tĩnh, lực ${ky.muc}: chưa gây hại${ky.diem >= 4 ? ', nhưng đang mạnh nên cần dè chừng khi nó được xung động' : ''}.`);
+    if (cuuDong) noi('xau', `Cừu thần ${noiHao(cuu)} động: khắc Nguyên thần và tiếp sức cho Kỵ thần.`);
+
+    // ── Thế, Ứng ──
+    const lucThe = lucCua(the), lucUng = lucCua(ung);
+    if (dungKieu !== 'the') {
+      noi(lucThe.diem >= 1 ? 'tot' : lucThe.diem <= -2 ? 'xau' : 'thuong', `Hào Thế (mình) là ${moTa(the)} ở hào ${the.viTri}, lực ${lucThe.muc}.`);
+      if (dungKieu === 'lucThan' && !phuc && !dungHao.the) {
+        const qh = D.quanHe(H, the.hanh);
+        if (D.LUC_HOP[dungHao.chi] === the.chi) noi('tot', 'Dụng thần hợp với Thế: việc gắn với mình.');
+        else if (qh === 'sinh') noi('tot', 'Dụng thần sinh Thế: việc tự tìm đến mình.');
+        else if (qh === 'khac') noi('thuong', 'Dụng thần khắc Thế: việc đến nhanh nhưng gây áp lực lên mình.');
+        else if (qh === 'duocSinh') noi('thuong', 'Thế sinh Dụng thần: mình phải bỏ công sức cho việc này.');
+        else if (qh === 'biKhac') noi('thuong', 'Thế khắc Dụng thần: mình chủ động theo đuổi, được nhưng vất vả.');
+        else noi('thuong', 'Dụng thần cùng hành với Thế.');
+      } else if (dungKieu === 'lucThan' && !phuc) noi('tot', 'Dụng thần trì Thế: việc nằm trong tầm tay mình.');
+    }
+    if (the.trangThai.tuanKhong) noi('xau', 'Thế lâm tuần không: lòng mình chưa quyết, hoặc việc chưa có thực.');
+    if (dungKieu !== 'ung') {
+      const qh = D.quanHe(ung.hanh, the.hanh);
+      const chu = D.LUC_HOP[ung.chi] === the.chi ? 'Ứng hợp Thế: hai bên thuận lòng' : D.LUC_XUNG[ung.chi] === the.chi ? 'Ứng xung Thế: hai bên trái ý nhau'
+        : { sinh: 'Ứng sinh Thế: bên kia có lợi cho mình', khac: 'Ứng khắc Thế: bên kia gây khó cho mình', duocSinh: 'Thế sinh Ứng: mình chiều theo bên kia', biKhac: 'Thế khắc Ứng: mình lấn được bên kia', dong: 'Thế Ứng cùng hành: hai bên ngang nhau' }[qh];
+      noi(/hợp Thế|sinh Thế/.test(chu) ? 'tot' : /xung Thế|khắc Thế/.test(chu) ? 'xau' : 'thuong', `Hào Ứng (đối phương, hoàn cảnh) là ${moTa(ung)}, lực ${lucUng.muc}. ${chu}.${ung.trangThai.tuanKhong ? ' Ứng lâm tuần không: bên kia chưa thật lòng hoặc vắng mặt.' : ''}`);
+    }
+
+    // ── Thế quẻ ──
+    const c = q.queChu, b = q.queBien;
+    if (c.lucXung && b && b.lucHop) noi('tot', 'Quẻ lục xung biến lục hợp: trước trắc trở, tan rồi lại hợp, về sau thành.');
+    else if (c.lucHop && b && b.lucXung) noi('xau', 'Quẻ lục hợp biến lục xung: trước thuận sau tan, khó bền.');
+    else if (c.lucXung) noi('thuong', 'Quẻ lục xung: việc dễ tan, dễ đổi; việc xấu thì mau qua, việc mong bền thì khó giữ.');
+    else if (c.lucHop) noi('thuong', 'Quẻ lục hợp: việc có chiều gắn kết, bền nhưng chậm.');
+    const soDong = q.hao.filter(x => x.dong).length;
+    if (!soDong) noi('thuong', 'Quẻ tĩnh: không hào nào động, việc chưa chuyển; xét Dụng thần với nhật nguyệt là chính.');
+    else if (soDong >= 4) noi('thuong', `Quẻ có ${soDong} hào động (loạn động): việc rối, nhiều biến đổi, khó định.`);
+    for (const t of q.tamHop) {
+      const qh = D.quanHe(t.hanh, H);
+      const y = qh === 'dong' ? 'chính là cục của Dụng thần, trợ lực lớn' : qh === 'sinh' ? 'sinh Dụng thần' : qh === 'khac' ? 'khắc Dụng thần' : qh === 'duocSinh' ? 'làm hao khí Dụng thần' : 'bị Dụng thần khắc';
+      noi(qh === 'dong' || qh === 'sinh' ? 'tot' : qh === 'khac' ? 'xau' : 'thuong', `Có tam hợp ${t.ten}${t.coHaoTinh ? ' (còn chờ hào tĩnh)' : ''}: ${y}.`);
+    }
+    if (viec.ghiChu) noi('thuong', viec.ghiChu);
+
+    // ── Kết luận: lực Dụng thần, cộng trừ theo Nguyên / Kỵ / Cừu thần và lực hào Thế ──
+    let diem = dungDiem;
+    if (nguyenDong) diem += 2;
+    if (kyDong) diem += thamSinh ? 1 : -3;
+    if (cuuDong && !thamSinh) diem -= 1;
+    if (dungKieu !== 'the') diem += lucThe.diem >= 4 ? 1 : lucThe.diem <= -4 ? -1 : 0;
+    const KL = [[4, 'Thuận lợi'], [1, 'Tương đối thuận'], [-1, 'Còn giằng co, chưa rõ'], [-3, 'Khó'], [-Infinity, 'Bất lợi']];
+    const ketLuan = { diem, ten: KL.find(k => diem >= k[0])[1], loai: diem >= 1 ? 'tot' : diem <= -2 ? 'xau' : 'thuong' };
+
+    return {
+      loaiViec: viec.ma, tenLoaiViec: viec.ten, dungThan, nguyenThan: nguyen, kyThan: ky, cuuThan: cuu,
+      lucHao: luc, ketLuan, loi, ungKy: goiYUngKy(dungHao, dungThan.dong, q),
+    };
+  }
+
+  root.LHInterpret = { LOAI_VIEC, luan };
+})(typeof window !== 'undefined' ? window : globalThis);

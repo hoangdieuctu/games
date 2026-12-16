@@ -9,10 +9,11 @@ Trang tĩnh, JS thuần, không cần build. Toàn bộ phép tính là code có
 |---|---|
 | `data.js` | 8 quái, 64 quẻ (sinh bằng thuật toán bát cung), nạp giáp, các bảng tra |
 | `calendar.js` | tiết khí theo kinh độ mặt trời, can chi năm/tháng/ngày/giờ, tuần không |
-| `chart.js` | gieo xu, an quẻ, trạng thái hào → một object JSON thuần |
+| `chart.js` | gieo xu, an quẻ, trạng thái hào → một object JSON thuần; đọc quẻ dán vào |
+| `interpret.js` | luận quẻ bằng quy tắc: Dụng thần, Nguyên/Kỵ/Cừu thần, lực sáu hào, lời luận, ứng kỳ |
 | `store.js` | lịch sử quẻ, cài đặt, phiên đang dở (localStorage) |
 | `view.js`, `lookup.js`, `ui.js` | hiển thị: bảng quẻ, mục tra cứu, màn gieo / lịch sử / cài đặt |
-| `test/*.test.mjs` | test của ba tệp tính toán |
+| `test/*.test.mjs` | test của bốn tệp tính toán |
 
 Chạy test:
 
@@ -20,6 +21,7 @@ Chạy test:
 node iching/test/data.test.mjs
 node iching/test/calendar.test.mjs
 node iching/test/chart.test.mjs
+node iching/test/interpret.test.mjs
 ```
 
 ## Quy tắc đã áp dụng
@@ -89,11 +91,25 @@ Không thấy chỗ nào sai trong các bảng đề bài cung cấp (nạp giá
 - Hóa mộ, hóa tuyệt, phản ngâm, phục ngâm, tam hình, lục hại.
 - Giờ mặt trời thực theo kinh độ nơi gieo; lịch sử múi giờ Việt Nam trước 1975.
 
-## Chỗ nối giai đoạn 4 (luận giải)
+## Luận quẻ (giai đoạn 4)
 
-Chưa làm; thiết kế sẵn như sau:
+`LHInterpret.luan(q, maLoaiViec)` nhận object an quẻ và trả về object JSON thuần; giao diện gán vào `q.luanGiai` rồi hiển thị. Không gọi AI: lời luận ghép từ mẫu câu theo kết quả của quy tắc. Loại việc lưu theo từng quẻ trong lịch sử.
 
-- `LHChart.anQue(...)` trả về object JSON thuần có `phienBan: 1`. Mỗi hào mang đủ `can`, `chi`, `hanh`, `lucThan`, `lucThu`, `the`, `ung`, `dong`, `bien`, `phucThan`, `trangThai`, `amDong`, `nhatPha`; ngoài ra có `canChi`, `queChu`, `queBien`, `tamHop`, `lucThanThieu`.
-- Trường `luanGiai` hiện là `null`, dành cho lớp luận giải điền: loại việc, Dụng thần, Nguyên thần, Kỵ thần, Cừu thần, điểm lực từng hào, lời luận.
-- Giao diện: nếu có `window.LHInterpret`, `ui.js` gọi `LHInterpret.ve(q)` và chèn phần tử trả về vào dưới bảng quẻ. Lớp này nên tách thành `interpret.js` (code thuần: chọn Dụng thần, chấm lực hào bằng quy tắc) và phần sinh lời (mẫu câu hoặc AI) chỉ đọc object an quẻ.
-- Nút "Sao chép dữ liệu quẻ (JSON)" ở bảng quẻ cho ra đúng object này.
+**Quy tắc đã áp dụng**
+- Loại việc → Dụng thần (`LOAI_VIEC`): bản thân, bệnh của mình → hào Thế; tài lộc, vợ → Thê Tài; công danh, chồng → Quan Quỷ; thi cử, giấy tờ, nhà xe, cha mẹ → Phụ Mẫu; con cái → Tử Tôn; anh em, bạn bè → Huynh Đệ; đối phương → hào Ứng. Có thể tự chọn thẳng lục thân làm Dụng thần.
+- Nguyên thần = hành sinh Dụng; Kỵ thần = hành khắc Dụng; Cừu thần = hành khắc Nguyên và sinh Kỵ.
+- Dụng thần hiện hai nơi: ưu tiên hào trì Thế, rồi hào động, rồi hào có lực hơn. Dụng thần không hiện: dùng phục thần, xét phi thần sinh hay khắc phục thần.
+- Lực hào (`chamCoBan`): cộng trừ theo nguyệt kiến, nhật thần, tuần không (vượng hoặc động thì coi là giả không), hào biến; sau đó cộng trừ phần sinh khắc của các hào động và ám động còn có lực.
+- Kỵ thần và Nguyên thần cùng động: tham sinh quên khắc, tính là có lợi.
+- Nhận định chung = lực Dụng thần, cộng trừ theo Nguyên/Kỵ/Cừu thần động và lực hào Thế.
+- Ứng kỳ của Dụng thần: tuần không → điền thực hoặc xung không; nguyệt phá → thực phá hoặc hợp phá; nhập mộ → xung mộ; bị hợp → gặp xung; động → trị hoặc hợp; tĩnh → trị hoặc xung.
+
+**Cần đối chiếu sách — phần này độ tin cậy thấp hơn phần an quẻ**
+1. **Thang điểm lực hào và ngưỡng nhận định là thang tự đặt** (ví dụ lâm nguyệt +3, nguyệt phá −3, hồi đầu khắc −3). Sách không chấm điểm; thang này chỉ để xếp mạnh yếu và có thể cho nhận định sai ở quẻ phức tạp.
+2. Thứ tự ưu tiên khi Dụng thần hiện hai nơi.
+3. Bảng loại việc → Dụng thần, nhất là xem bệnh (hiện chỉ lấy Thế, nhắc xem thêm Quan Quỷ và Tử Tôn) và các việc có Dụng thần đổi theo người hỏi.
+4. Câu chữ về quan hệ Dụng thần – Thế, Thế – Ứng, quẻ lục xung/lục hợp.
+5. Quy tắc ứng kỳ: mới là gợi ý chi ngày/tháng, chưa xét xa gần (ngày, tháng hay năm).
+6. Chưa xét: tiến thoái của Nguyên/Kỵ thần, độc phát, độc tĩnh, tam hình, lục hại, phản ngâm, phục ngâm, hóa mộ, hóa tuyệt, hợp xứ phùng xung, xung trung phùng hợp theo nhật nguyệt, lục thú.
+
+Muốn thêm lớp sinh lời bằng AI sau này: chỉ cần đọc `q.luanGiai` (đã có đủ Dụng thần, lực hào, lý do) và viết lại thành văn; phần tính vẫn nằm ở `interpret.js`.

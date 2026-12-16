@@ -81,11 +81,18 @@
   // Bảng quẻ theo bố cục truyền thống, hào thượng ở trên.
   // Mỗi dòng: lục thú | lục thân, can chi, ngũ hành (kèm phục thần) | vạch hào | Thế/Ứng, dấu động | hào biến.
   function bangQue(q, hienTrangThai) {
+    // nếu quẻ đã được luận thì gắn nhãn Dụng / Nguyên / Kỵ / Cừu thần vào từng hào
+    const lg = q.luanGiai, vai = {};
+    if (lg) {
+      for (const [g, ten] of [[lg.cuuThan, 'Cừu'], [lg.kyThan, 'Kỵ'], [lg.nguyenThan, 'Nguyên']]) for (const v of g.hao) vai[v] = ten;
+      if (lg.dungThan.hao) vai[lg.dungThan.hao] = 'Dụng';
+    }
+    const nhanVai = x => vai[x.viTri] && h('span', { class: 'vai v-' + vai[x.viTri], title: vai[x.viTri] + ' thần' }, vai[x.viTri]);
     const dong = x => h('div', { class: 'hao' + (x.the ? ' la-the' : '') + (x.dong ? ' la-dong' : '') },
       h('div', { class: 'o-thu' }, x.tenLucThu),
       h('div', { class: 'o-chu' },
-        h('b', null, x.tenLucThan), h('span', null, canChiHanh(x)),
-        x.phucThan && h('em', { class: 'phuc', title: 'Phục thần nằm dưới hào này' }, 'Phục: ', x.phucThan.tenLucThan, ' ', canChiHanh(x.phucThan), x.phucThan.trangThai.tuanKhong && ' (không)')),
+        h('b', null, x.tenLucThan, nhanVai(x)), h('span', null, canChiHanh(x)),
+        x.phucThan && h('em', { class: 'phuc', title: 'Phục thần nằm dưới hào này' }, lg && lg.dungThan.phucDuoiHao === x.viTri && h('span', { class: 'vai v-Dụng' }, 'Dụng'), 'Phục: ', x.phucThan.tenLucThan, ' ', canChiHanh(x.phucThan), x.phucThan.trangThai.tuanKhong && ' (không)')),
       h('div', { class: 'o-vach' }, vach(x.duong, x.dong)),
       h('div', { class: 'o-dau' },
         x.the && h('span', { class: 'dau the-ung', title: 'Hào Thế' }, 'Thế'), x.ung && h('span', { class: 'dau the-ung ung', title: 'Hào Ứng' }, 'Ứng'),
@@ -110,5 +117,26 @@
     return dongs.length ? h('div', { class: 'the ghi-chu-que' }, dongs) : null;
   }
 
-  root.LHView = { h, p2, tenGio, tenGioDay, tenMuiGio, vach, hinhQue, chip, canChiHanh, dauQue, bangQue, ghiChuQue };
+  // Phần luận quẻ: kết luận, Dụng / Nguyên / Kỵ / Cừu thần, lời luận, ứng kỳ, lực sáu hào. lg = q.luanGiai (object của LHInterpret.luan).
+  function luanQue(q) {
+    const lg = q.luanGiai, dau = d => (d > 0 ? '+' + d : d < 0 ? '−' + -d : '0');
+    const than = (nhan, lop, g) => h('div', { class: 'than' }, h('span', { class: 'vai v-' + lop }, nhan), h('b', null, g.tenLucThan), ' ',
+      h('span', { class: 'hanh h' + g.hanh }, D.HANH[g.hanh]), h('small', null, g.hao.length ? ` hào ${g.hao.join(', ')}${g.dong.length ? ' · động' : ''} · lực ${g.muc}` : ' không hiện'));
+    const d = lg.dungThan;
+    return [
+      h('p', { class: 'ket-luan ' + lg.ketLuan.loai }, 'Nhận định: ', h('b', null, lg.ketLuan.ten)),
+      h('div', { class: 'bon-than' },
+        h('div', { class: 'than' }, h('span', { class: 'vai v-Dụng' }, 'Dụng'), h('b', null, d.kieu === 'the' ? 'Hào Thế' : d.kieu === 'ung' ? 'Hào Ứng' : d.tenLucThan), ' ',
+          h('span', { class: 'hanh h' + d.hanh }, D.HANH[d.hanh]), h('small', null, ` ${d.ten} · ${d.hao ? 'hào ' + d.hao : 'phục dưới hào ' + d.phucDuoiHao}${d.dong ? ' · động' : ''} · lực ${d.muc}`)),
+        than('Nguyên', 'Nguyên', lg.nguyenThan), than('Kỵ', 'Kỵ', lg.kyThan), than('Cừu', 'Cừu', lg.cuuThan)),
+      h('ul', { class: 'loi-luan' }, lg.loi.map(l => h('li', { class: l.loai }, l.chu))),
+      h('p', { class: 'lbl' }, 'Ứng kỳ (gợi ý)'),
+      h('ul', { class: 'loi-luan' }, lg.ungKy.map(x => h('li', null, x))),
+      h('details', { class: 'luc-hao' }, h('summary', null, 'Lực sáu hào và lý do'),
+        lg.lucHao.slice().reverse().map(l => { const x = q.hao[l.viTri - 1]; return h('p', null, h('b', null, `Hào ${l.viTri} · ${x.tenLucThan} ${x.ten}`), ` — ${l.muc} (${dau(l.diem)}): `, l.lyDo.map(r => `${r.chu} ${dau(r.diem)}`).join('; '), '.'); })),
+      h('p', { class: 'mo' }, 'Lời luận sinh tự động theo quy tắc, không dùng AI. Thang điểm lực là thang tự đặt để so mạnh yếu, chỉ để tham khảo; quẻ thật cần người luận xét thêm.'),
+    ];
+  }
+
+  root.LHView = { h, p2, tenGio, tenGioDay, tenMuiGio, vach, hinhQue, chip, canChiHanh, dauQue, bangQue, ghiChuQue, luanQue };
 })(window);

@@ -153,6 +153,21 @@ input[type=datetime-local] { margin-top: 8px; }
 .bat-tat input { width: 18px; height: 18px; accent-color: var(--son); }
 .ghi-chu-que p { font-size: 14px; }
 
+/* luận quẻ */
+.vai { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 4px; font-size: 10.5px; font-weight: 700; font-style: normal; line-height: 1.6; color: #fff; vertical-align: 1px; white-space: nowrap; }
+.phuc .vai, .than .vai { margin: 0 6px 0 0; }
+.v-Dụng { background: var(--son); } .v-Nguyên { background: var(--tot); } .v-Kỵ { background: #4a4038; } .v-Cừu { background: #8a7a68; }
+.ket-luan { margin: 12px 0 8px; padding: 8px 12px; border-radius: 8px; background: #f3ead6; font-size: 16px; }
+.ket-luan.tot { background: #e3f1e7; color: #1f5a37; } .ket-luan.xau { background: var(--son-nhat); color: #8a2a1c; }
+.bon-than { display: grid; gap: 4px; margin-bottom: 8px; }
+.than small { color: var(--mo); }
+.loi-luan { margin: 4px 0 8px; padding-left: 20px; font-size: 14.5px; }
+.loi-luan li { margin: 5px 0; }
+.loi-luan li.tot::marker { color: var(--tot); } .loi-luan li.xau::marker { color: var(--xau); }
+.loi-luan li::marker { content: '● '; font-size: 11px; color: #b9aa93; }
+.luc-hao { margin-top: 6px; font-size: 13.5px; }
+.luc-hao summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+
 /* lịch sử */
 .muc-su { display: flex; gap: 14px; align-items: center; width: 100%; text-align: left; }
 .muc-su .hinh-que { gap: 4px; }
