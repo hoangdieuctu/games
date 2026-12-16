@@ -136,7 +136,6 @@
     const ghiChu = h('textarea', { rows: 3, maxlength: 2000, placeholder: 'Sau này việc diễn ra thế nào? Ghi lại để chiêm nghiệm.', oninput: () => { ban.ghiChu = ghiChu.value; luu(); } });
     ghiChu.value = ban.ghiChu || '';
     const hien = h('input', { type: 'checkbox', checked: S.caiDat.anTrangThai ? null : true, onchange: () => { S.caiDat.anTrangThai = !hien.checked; luu(); veQue(); } });
-    const nutChep = h('button', { class: 'btn', onclick: () => navigator.clipboard.writeText(JSON.stringify(q, null, 1)).then(() => { nutChep.textContent = 'Đã sao chép'; }, () => { nutChep.textContent = 'Không sao chép được'; }) }, 'Sao chép dữ liệu quẻ (JSON)');
     let choXoa = false;
     const nutXoa = h('button', { class: 'btn nguy', onclick: () => {
       if (!choXoa) { choXoa = true; nutXoa.textContent = 'Bấm lần nữa để xóa'; return; }
@@ -151,7 +150,7 @@
       h('div', { class: 'the luan' }, h('label', { class: 'lbl' }, 'Luận quẻ — việc hỏi thuộc loại nào?'), chonViec, q.luanGiai && V.luanQue(q, chi => { P.traUngKy = { chi, tu: ban.thoiGian }; traDaVe = false; moTab('tra'); })),
       h('div', { class: 'the' }, h('label', { class: 'lbl' }, 'Ghi chú kết quả thực tế'), ghiChu),
       h('p', { class: 'mo' }, `Cách tính: đổi ngày lúc ${o.doiNgay23 ? '23:00' : '00:00'} · Thổ trường sinh ở ${o.thoTruongSinh === 'dan' ? 'Dần' : 'Thân'} · ám động khi ${o.amDongKhi.join(' hoặc ')}.`),
-      h('div', { class: 'hang-nut' }, nutGieo(), h('button', { class: 'btn', onclick: () => { ban.sao = !ban.sao; luu(); veQue(); } }, ban.sao ? '★ Bỏ đánh dấu sao' : '☆ Đánh dấu sao'), nutChep, nutXoa)].filter(Boolean));
+      h('div', { class: 'hang-nut' }, nutGieo(), h('button', { class: 'btn', onclick: () => { ban.sao = !ban.sao; luu(); veQue(); } }, ban.sao ? '★ Bỏ đánh dấu sao' : '☆ Đánh dấu sao'), nutXoa)].filter(Boolean));
   }
 
   // ── lịch sử: mở quẻ, đánh dấu sao, xóa từng quẻ, xóa toàn bộ ──
