@@ -17,7 +17,7 @@
     for (const b of $('tabs').children) b.classList.toggle('bat', b.dataset.tab === P.tab);
     if (P.tab === 'que') veQue();
     if (P.tab === 'su') veLichSu();
-    if (P.tab === 'tra' && !traDaVe) { window.LHLookup.ve($('pTra'), tuyChon, P.traUngKy); P.traUngKy = null; luu(); traDaVe = true; }
+    if (P.tab === 'tra' && !traDaVe) { window.LHLookup.ve($('pTra'), tuyChon); traDaVe = true; }
     window.scrollTo(0, 0);
   }
   $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) moTab(b.dataset.tab); });
@@ -147,7 +147,7 @@
       V.bangQue(q, !S.caiDat.anTrangThai),
       h('p', { class: 'mo chu-giai' }, 'Vạch đỏ là hào động (lão dương, lão âm) · chữ nghiêng "Phục" là phục thần nằm dưới hào đó.'),
       V.ghiChuQue(q),
-      h('div', { class: 'the luan' }, h('label', { class: 'lbl' }, 'Luận quẻ — việc hỏi thuộc loại nào?'), chonViec, q.luanGiai && V.luanQue(q, chi => { P.traUngKy = { chi, tu: ban.thoiGian }; traDaVe = false; moTab('tra'); })),
+      h('div', { class: 'the luan' }, h('label', { class: 'lbl' }, 'Luận quẻ — việc hỏi thuộc loại nào?'), chonViec, q.luanGiai && V.luanQue(q)),
       h('div', { class: 'the' }, h('label', { class: 'lbl' }, 'Ghi chú kết quả thực tế'), ghiChu),
       h('p', { class: 'mo' }, `Cách tính: đổi ngày lúc ${o.doiNgay23 ? '23:00' : '00:00'} · Thổ trường sinh ở ${o.thoTruongSinh === 'dan' ? 'Dần' : 'Thân'} · ám động khi ${o.amDongKhi.join(' hoặc ')}.`),
       h('div', { class: 'hang-nut' }, nutGieo(), h('button', { class: 'btn', onclick: () => { ban.sao = !ban.sao; luu(); veQue(); } }, ban.sao ? '★ Bỏ đánh dấu sao' : '☆ Đánh dấu sao'), nutXoa)].filter(Boolean));

@@ -115,9 +115,9 @@
   const tenDuong = t => `${V.p2(t.d)}/${V.p2(t.m)}/${t.y}`;
 
   // Tìm ngày theo ứng kỳ: chọn một chi (tùy ý thêm can), ra các ngày, tháng, năm mang chi đó kể từ một ngày mốc — kèm ngày âm lịch.
-  function veUngKy(san) {
-    const kq = h('div', { class: 'kq' }), t0 = (san && san.tu) || C.bayGio(tuyChon().tz);
-    let chi = san ? san.chi : C.canChi(t0, tuyChon()).ngay.chi;
+  function veUngKy() {
+    const kq = h('div', { class: 'kq' }), t0 = C.bayGio(tuyChon().tz);
+    let chi = C.canChi(t0, tuyChon()).ngay.chi;
     const tu = h('input', { type: 'date', value: `${t0.y}-${V.p2(t0.m)}-${V.p2(t0.d)}`, onchange: ve });
     const can = h('select', { onchange: ve }, h('option', { value: '' }, 'Can bất kỳ'), D.CAN.map((c, i) => h('option', { value: i }, c)));
     const nut = D.CHI.map((c, i) => h('button', { class: 'nut-chon', type: 'button', onclick: () => { chi = i; ve(); } }, c));
@@ -162,12 +162,10 @@
 
   let tuyChon = () => Q.MAC_DINH;
   // Vẽ mục tra cứu vào `khung`. layTuyChon() trả về tùy chọn theo phái đang dùng (múi giờ, đổi ngày, trường sinh của Thổ).
-  // ungKy = { chi, tu } (tùy chọn): mở sẵn mục tìm ngày với chi và ngày mốc lấy từ phần luận quẻ.
-  function ve(khung, layTuyChon, ungKy) {
+  function ve(khung, layTuyChon) {
     tuyChon = layTuyChon;
-    const mucUngKy = muc('Tìm ngày theo ứng kỳ — dương lịch, âm lịch', veUngKy(ungKy));
     khung.replaceChildren(
-      mucUngKy,
+      muc('Tìm ngày theo ứng kỳ — dương lịch, âm lịch', veUngKy()),
       muc('Ngũ hành — tương sinh, tương khắc', veNguHanh()),
       muc('Địa chi — nhị hợp, lục xung, tam hợp', veDiaChi()),
       muc('Thiên can — lục thú, khởi tháng, khởi giờ', veThienCan()),
@@ -175,7 +173,6 @@
       muc('Lục thân theo cung', veLucThan()),
       muc('64 quẻ — bát cung, nạp giáp, Thế Ứng', ve64Que()),
       muc('Lịch can chi, âm lịch và tiết khí', veLich()));
-    if (ungKy) { mucUngKy.open = true; mucUngKy.scrollIntoView({ block: 'start' }); }
   }
 
   root.LHLookup = { ve };
