@@ -102,6 +102,47 @@
     return timKinhDo(jdn(nam, 1, 1) - 0.5 + ngay, 315 + so * 15);
   }
 
+  // ── Âm lịch Việt Nam (để đổi ngày ứng kỳ ra ngày âm) ──
+  // Thuật toán của Hồ Ngọc Đức: tháng âm bắt đầu ở ngày có điểm sóc, tháng 11 chứa Đông Chí, tháng không có trung khí là tháng nhuận.
+  // Tính theo kinh tuyến 105° Đông (UTC+7) như lịch nhà nước Việt Nam, không phụ thuộc múi giờ cài đặt.
+  // Âm lịch chỉ để tra ngày; an quẻ KHÔNG dùng tháng âm (nguyệt kiến theo tiết khí).
+  const ngayTuJdn = n => { const t = gioTuJd(n, 0); return { y: t.y, m: t.m, d: t.d }; };
+  function ngaySoc(k) {   // JDN (giờ Việt Nam) của điểm sóc thứ k kể từ 1/1/1900
+    const T = k / 1236.85, T2 = T * T, T3 = T2 * T;
+    let jd = 2415020.75933 + 29.53058868 * k + 0.0001178 * T2 - 0.000000155 * T3 + 0.00033 * Math.sin((166.56 + 132.87 * T - 0.009173 * T2) * RAD);
+    const M = (359.2242 + 29.10535608 * k - 0.0000333 * T2 - 0.00000347 * T3) * RAD, Mp = (306.0253 + 385.81691806 * k + 0.0107306 * T2 + 0.00001236 * T3) * RAD,
+      F = (21.2964 + 390.67050646 * k - 0.0016528 * T2 - 0.00000239 * T3) * RAD;
+    jd += (0.1734 - 0.000393 * T) * Math.sin(M) + 0.0021 * Math.sin(2 * M) - 0.4068 * Math.sin(Mp) + 0.0161 * Math.sin(2 * Mp) - 0.0004 * Math.sin(3 * Mp)
+      + 0.0104 * Math.sin(2 * F) - 0.0051 * Math.sin(M + Mp) - 0.0074 * Math.sin(M - Mp) + 0.0004 * Math.sin(2 * F + M) - 0.0004 * Math.sin(2 * F - M)
+      - 0.0006 * Math.sin(2 * F + Mp) + 0.0010 * Math.sin(2 * F - Mp) + 0.0005 * Math.sin(2 * Mp + M);
+    jd -= T < -11 ? 0.001 + 0.000839 * T + 0.0002261 * T2 - 0.00000845 * T3 - 0.000000081 * T * T3 : -0.000278 + 0.000265 * T + 0.000262 * T2;
+    return Math.floor(jd + 0.5 + 7 / 24);
+  }
+  const cungMatTroi = n => Math.floor(sunLongitude(n - 0.5 - 7 / 24) / 30);   // cung 30° của mặt trời lúc 0 giờ Việt Nam ngày n
+  function thang11(nam) {   // ngày mồng 1 tháng 11 âm (tháng chứa Đông Chí) rơi trong năm dương `nam`
+    const k = Math.floor((jdn(nam, 12, 31) - 2415021) / 29.530588853), s = ngaySoc(k);
+    return cungMatTroi(s) >= 9 ? ngaySoc(k - 1) : s;
+  }
+  function viTriNhuan(a11) {   // tháng nhuận là tháng thứ mấy sau tháng 11
+    const k = Math.floor((a11 - 2415021.076998695) / 29.530588853 + 0.5);
+    let i = 1, cung = cungMatTroi(ngaySoc(k + i)), truoc;
+    do { truoc = cung; i++; cung = cungMatTroi(ngaySoc(k + i)); } while (cung !== truoc && i < 14);
+    return i - 1;
+  }
+  // Ngày dương (y, m, d) → ngày âm { ngay, thang, nam, nhuan }.
+  function amLich(y, m, d) {
+    const n = jdn(y, m, d), k = Math.floor((n - 2415021.076998695) / 29.530588853);
+    let dau = ngaySoc(k + 1); if (dau > n) dau = ngaySoc(k);
+    let a11 = thang11(y), b11 = a11, nam;
+    if (a11 >= dau) { nam = y; a11 = thang11(y - 1); } else { nam = y + 1; b11 = thang11(y + 1); }
+    const cach = Math.floor((dau - a11) / 29);
+    let thang = cach + 11, nhuan = false;
+    if (b11 - a11 > 365) { const vt = viTriNhuan(a11); if (cach >= vt) { thang = cach + 10; nhuan = cach === vt; } }
+    if (thang > 12) thang -= 12;
+    if (thang >= 11 && cach < 4) nam -= 1;
+    return { ngay: n - dau + 1, thang, nam, nhuan };
+  }
+
   // Can chi năm, tháng, ngày, giờ của giờ dân dụng t = {y, m, d, h, mi}.
   // opt.tz: phút lệch UTC (mặc định 420 = Asia/Ho_Chi_Minh).
   // opt.doiNgay23 — KHÁC PHÁI: true (mặc định) = sang ngày mới từ 23:00 (đầu giờ Tý); false = ngày đổi lúc 00:00,
@@ -121,5 +162,5 @@
     };
   }
 
-  root.LHCalendar = { TIET_KHI, MUI_GIO: TZ, deltaT, sunLongitude, jdn, jdTuGio, gioTuJd, bayGio, tietKhi, timTietKhi, canChi };
+  root.LHCalendar = { TIET_KHI, MUI_GIO: TZ, deltaT, sunLongitude, jdn, ngayTuJdn, jdTuGio, gioTuJd, bayGio, tietKhi, timTietKhi, canChi, amLich };
 })(typeof window !== 'undefined' ? window : globalThis);

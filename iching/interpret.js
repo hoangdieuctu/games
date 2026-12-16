@@ -104,14 +104,19 @@
 
   // Gợi ý ứng kỳ của Dụng thần (chi ngày / tháng dễ ứng nghiệm).
   function goiYUngKy(x, dong, q) {
-    const t = x.trangThai, c = x.chi, kq = [], xung = tenChi(D.LUC_XUNG[c]), hop = tenChi(D.LUC_HOP[c]);
+    const t = x.trangThai, c = x.chi, kq = [], chi = new Set(), xung = tenChi(D.LUC_XUNG[c]), hop = tenChi(D.LUC_HOP[c]);
+    if (t.tuanKhong) { chi.add(c).add(D.LUC_XUNG[c]); } if (t.nguyetPha) { chi.add(c).add(D.LUC_HOP[c]); }
     if (t.tuanKhong) kq.push(`Dụng thần tuần không: chờ ra khỏi tuần ${q.canChi.tuanKhong.tuan.ten}, ứng vào ngày hoặc tháng ${tenChi(c)} (điền thực) hay ${xung} (xung không).`);
     if (t.nguyetPha) kq.push(`Dụng thần nguyệt phá: ứng vào ngày hoặc tháng ${tenChi(c)} (thực phá) hay ${hop} (hợp phá), hoặc khi qua khỏi tháng này.`);
+    if (!t.lamNhat && t.tenTruongSinh === 'Mộ') chi.add(D.LUC_XUNG[q.canChi.ngay.chi]);
     if (!t.lamNhat && t.tenTruongSinh === 'Mộ') kq.push(`Dụng thần nhập mộ tại nhật: ứng lúc mộ bị xung mở, tức ngày hoặc tháng ${tenChi(D.LUC_XUNG[q.canChi.ngay.chi])}.`);
+    if (t.nhatHop || (x.bien && D.LUC_HOP[c] === x.bien.chi)) chi.add(D.LUC_XUNG[c]);
     if (t.nhatHop || (x.bien && D.LUC_HOP[c] === x.bien.chi)) kq.push(`Dụng thần bị hợp giữ: ứng lúc gặp xung, tức ngày hoặc tháng ${xung}.`);
+    if (!kq.length) chi.add(c).add(dong ? D.LUC_HOP[c] : D.LUC_XUNG[c]);
+    if (!chi.size) chi.add(c);
     if (!kq.length) kq.push(dong ? `Dụng thần động: thường ứng vào ngày hoặc tháng ${tenChi(c)} (trị) hay ${hop} (hợp).`
       : `Dụng thần tĩnh: thường ứng vào ngày hoặc tháng ${tenChi(c)} (trị) hay ${xung} (xung động).`);
-    return kq;
+    return { loi: kq, chi: [...chi] };
   }
 
   // Luận quẻ. q: object của LHChart.anQue; maLoaiViec: một `ma` trong LOAI_VIEC.
@@ -304,12 +309,13 @@
     if (cuuDong && !thamSinh) diem -= 1;
     diem += diemTienThoai;   // Nguyên thần tiến / Kỵ thần thoái thì cộng, ngược lại thì trừ (tiến thoái của chính Dụng thần đã tính trong lực hào)
     if (dungKieu !== 'the') diem += lucThe.diem >= 4 ? 1 : lucThe.diem <= -4 ? -1 : 0;
+    const uk = goiYUngKy(dungHao, dungThan.dong, q);
     const KL = [[4, 'Thuận lợi'], [1, 'Tương đối thuận'], [-1, 'Còn giằng co, chưa rõ'], [-3, 'Khó'], [-Infinity, 'Bất lợi']];
     const ketLuan = { diem, ten: KL.find(k => diem >= k[0])[1], loai: diem >= 1 ? 'tot' : diem <= -2 ? 'xau' : 'thuong' };
 
     return {
       loaiViec: viec.ma, tenLoaiViec: viec.ten, dungThan, nguyenThan: nguyen, kyThan: ky, cuuThan: cuu,
-      lucHao: luc, ketLuan, loi, sinhKhac, theUng, ungKy: goiYUngKy(dungHao, dungThan.dong, q),
+      lucHao: luc, ketLuan, loi, sinhKhac, theUng, ungKy: uk.loi, ungKyChi: uk.chi,   // ungKyChi: các chi nhắc tới trong gợi ý ứng kỳ, để tra ra ngày
     };
   }
 

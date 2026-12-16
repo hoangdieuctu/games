@@ -185,6 +185,7 @@ const coLy = (r, viTri, mau) => r.lucHao[viTri - 1].lyDo.some(l => mau.test(l.ch
         for (const l of [...r.sinhKhac, ...r.theUng]) assert.ok(l.chu && !/undefined|null|NaN/.test(l.chu), q.ten + ' ' + v.ma + ': ' + l.chu);
         assert.ok(Number.isInteger(r.ketLuan.diem) && Number.isInteger(r.dungThan.diem));
         assert.ok(r.dungThan.hao || r.dungThan.phucDuoiHao);
+        assert.ok(r.ungKyChi.length >= 1 && r.ungKyChi.every(c => Number.isInteger(c) && c >= 0 && c < 12 && r.ungKy.join(' ').includes(D.CHI[c])), 'chi ứng kỳ phải có trong lời gợi ý');
       }
     }
   assert.equal(n, 4 * 64 * 4 * L.LOAI_VIEC.length);

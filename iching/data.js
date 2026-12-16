@@ -43,9 +43,9 @@
   }
 
   // Hóa tiến thần: hào động biến sang chi cùng hành đứng kế sau. HOA_TIEN[chi động] = chi biến. Hóa thoái là chiều ngược lại.
-  // Dần→Mão, Tỵ→Ngọ, Thân→Dậu, Hợi→Tý; riêng Thổ: Sửu→Thìn→Mùi→Tuất→Sửu.
-  // CẦN ĐỐI CHIẾU SÁCH: vòng tiến thoái của bốn chi Thổ.
-  const HOA_TIEN = { 2: 3, 5: 6, 8: 9, 11: 0, 1: 4, 4: 7, 7: 10, 10: 1 };
+  // Dần→Mão, Tỵ→Ngọ, Thân→Dậu, Hợi→Tý; riêng Thổ: Sửu→Thìn, Thìn→Mùi, Mùi→Tuất.
+  // Theo Tăng San Bốc Dịch, chương Tiến thoái (bản chữ Hán trên Wikisource): Tuất hóa Sửu KHÔNG tính là tiến, Sửu hóa Tuất không tính là thoái.
+  const HOA_TIEN = { 2: 3, 5: 6, 8: 9, 11: 0, 1: 4, 4: 7, 7: 10 };
 
   // Lục thân tính theo hành của cung: [đồng hành, cung sinh, cung khắc, khắc cung, sinh cung].
   const LUC_THAN = ['Huynh Đệ', 'Tử Tôn', 'Thê Tài', 'Quan Quỷ', 'Phụ Mẫu'];

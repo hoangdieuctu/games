@@ -17,7 +17,7 @@
     for (const b of $('tabs').children) b.classList.toggle('bat', b.dataset.tab === P.tab);
     if (P.tab === 'que') veQue();
     if (P.tab === 'su') veLichSu();
-    if (P.tab === 'tra' && !traDaVe) { window.LHLookup.ve($('pTra'), tuyChon); traDaVe = true; }
+    if (P.tab === 'tra' && !traDaVe) { window.LHLookup.ve($('pTra'), tuyChon, P.traUngKy); P.traUngKy = null; luu(); traDaVe = true; }
     window.scrollTo(0, 0);
   }
   $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) moTab(b.dataset.tab); });
@@ -148,27 +148,48 @@
       V.bangQue(q, !S.caiDat.anTrangThai),
       h('p', { class: 'mo chu-giai' }, 'Vạch đỏ là hào động (lão dương, lão âm) · chữ nghiêng "Phục" là phục thần nằm dưới hào đó.'),
       V.ghiChuQue(q),
-      h('div', { class: 'the luan' }, h('label', { class: 'lbl' }, 'Luận quẻ — việc hỏi thuộc loại nào?'), chonViec, q.luanGiai && V.luanQue(q)),
+      h('div', { class: 'the luan' }, h('label', { class: 'lbl' }, 'Luận quẻ — việc hỏi thuộc loại nào?'), chonViec, q.luanGiai && V.luanQue(q, chi => { P.traUngKy = { chi, tu: ban.thoiGian }; traDaVe = false; moTab('tra'); })),
       h('div', { class: 'the' }, h('label', { class: 'lbl' }, 'Ghi chú kết quả thực tế'), ghiChu),
       h('p', { class: 'mo' }, `Cách tính: đổi ngày lúc ${o.doiNgay23 ? '23:00' : '00:00'} · Thổ trường sinh ở ${o.thoTruongSinh === 'dan' ? 'Dần' : 'Thân'} · ám động khi ${o.amDongKhi.join(' hoặc ')}.`),
-      h('div', { class: 'hang-nut' }, nutGieo(), nutChep, nutXoa)].filter(Boolean));
+      h('div', { class: 'hang-nut' }, nutGieo(), h('button', { class: 'btn', onclick: () => { ban.sao = !ban.sao; luu(); veQue(); } }, ban.sao ? '★ Bỏ đánh dấu sao' : '☆ Đánh dấu sao'), nutChep, nutXoa)].filter(Boolean));
   }
 
-  // ── lịch sử ──
+  // ── lịch sử: mở quẻ, đánh dấu sao, xóa từng quẻ, xóa toàn bộ ──
+  // Nút xóa nào cũng phải bấm hai lần: lần đầu chỉ đổi chữ trên nút để hỏi lại.
+  function nutHaiLan(lop, chu, chuHoi, lam) {
+    let cho = false;
+    const b = h('button', { class: lop, type: 'button', onclick: () => { if (cho) return lam(); cho = true; b.textContent = chuHoi; b.classList.add('dang-hoi'); } }, chu);
+    return b;
+  }
   function veLichSu() {
     const khung = $('pSu');
     if (!S.lichSu.length) return khung.replaceChildren(trong('Chưa có quẻ nào được lưu. Mỗi quẻ gieo xong sẽ tự lưu trên máy này.', nutGieo()));
-    khung.replaceChildren(h('p', { class: 'mo' }, `${S.lichSu.length} quẻ, lưu trên máy này.`), ...S.lichSu.map(ban => {
-      const chu = D.timQue(ban.hao.map(v => v % 2)), coDong = ban.hao.some(v => v === 6 || v === 9);
-      const bien = coDong && D.timQue(ban.hao.map(v => (v === 6 ? 1 : v === 9 ? 0 : v % 2)));
-      return h('button', { class: 'the muc-su', onclick: () => { P.dangXem = ban.id; moTab('que'); } },
-        V.hinhQue(chu.hao),
-        h('span', { class: 'nd' },
-          h('b', null, ban.cauHoi || '(không ghi câu hỏi)'),
-          h('span', null, chu.ten + (bien ? ' → ' + bien.ten : '')),
-          h('small', null, V.tenGioDay(ban.thoiGian)),
-          ban.ghiChu && h('small', { class: 'gc' }, 'Ghi chú: ' + ban.ghiChu)));
-    }));
+    const xoa = giu => { S.lichSu = S.lichSu.filter(giu); if (!S.lichSu.some(x => x.id === P.dangXem)) P.dangXem = null; luu(); veLichSu(); };
+    const soSao = S.lichSu.filter(x => x.sao).length, chiSao = P.chiSao && soSao > 0;
+    const loc = h('input', { type: 'checkbox', checked: chiSao ? true : null, onchange: () => { P.chiSao = loc.checked; luu(); veLichSu(); } });
+    khung.replaceChildren(
+      h('div', { class: 'dau-su' },
+        h('p', { class: 'mo' }, `${S.lichSu.length} quẻ lưu trên máy này${soSao ? `, ${soSao} quẻ đánh dấu sao` : ''}.`),
+        soSao > 0 && h('label', { class: 'bat-tat' }, loc, ' Chỉ hiện quẻ có sao'),
+        h('div', { class: 'hang-nut' },
+          soSao > 0 && soSao < S.lichSu.length && nutHaiLan('btn nguy nho', 'Xóa quẻ không có sao', `Bấm lần nữa để xóa ${S.lichSu.length - soSao} quẻ không có sao`, () => xoa(x => x.sao)),
+          nutHaiLan('btn nguy nho', 'Xóa toàn bộ', `Bấm lần nữa để xóa cả ${S.lichSu.length} quẻ${soSao ? ', kể cả quẻ có sao' : ''}`, () => xoa(() => false)))),
+      ...S.lichSu.filter(x => !chiSao || x.sao).map(ban => {
+        const chu = D.timQue(ban.hao.map(v => v % 2)), coDong = ban.hao.some(v => v === 6 || v === 9);
+        const bien = coDong && D.timQue(ban.hao.map(v => (v === 6 ? 1 : v === 9 ? 0 : v % 2)));
+        return h('div', { class: 'the muc-su' + (ban.sao ? ' co-sao' : '') },
+          h('button', { class: 'mo-que', type: 'button', onclick: () => { P.dangXem = ban.id; moTab('que'); } },
+            V.hinhQue(chu.hao),
+            h('span', { class: 'nd' },
+              h('b', null, ban.cauHoi || '(không ghi câu hỏi)'),
+              h('span', null, chu.ten + (bien ? ' → ' + bien.ten : '')),
+              h('small', null, V.tenGioDay(ban.thoiGian)),
+              ban.ghiChu && h('small', { class: 'gc' }, 'Ghi chú: ' + ban.ghiChu))),
+          h('div', { class: 'nut-su' },
+            h('button', { class: 'nut-sao', type: 'button', title: ban.sao ? 'Bỏ đánh dấu sao' : 'Đánh dấu sao', 'aria-label': ban.sao ? 'Bỏ đánh dấu sao' : 'Đánh dấu sao', 'aria-pressed': ban.sao ? 'true' : 'false',
+              onclick: () => { ban.sao = !ban.sao; luu(); veLichSu(); } }, ban.sao ? '★' : '☆'),
+            nutHaiLan('nut-xoa', 'Xóa', 'Xóa?', () => xoa(x => x !== ban))));
+      }));
   }
 
   // ── cài đặt ──
@@ -184,11 +205,6 @@
     luu(); traDaVe = false; moTab(P.tab);
   });
   $('cdDong').addEventListener('click', () => $('dCaiDat').close());
-
-  // ── toàn màn hình ──
-  const goc = document.documentElement;
-  if (!goc.requestFullscreen) $('bFull').hidden = true;
-  $('bFull').addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : goc.requestFullscreen()));
 
   veXu(); veTay(); veDan(); moTab(P.tab);
 })();

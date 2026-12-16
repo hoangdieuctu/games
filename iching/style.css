@@ -168,12 +168,23 @@ input[type=datetime-local] { margin-top: 8px; }
 .luc-hao summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
 
 /* lịch sử */
-.muc-su { display: flex; gap: 14px; align-items: center; width: 100%; text-align: left; }
-.muc-su .hinh-que { gap: 4px; }
-.muc-su .nd { display: flex; flex-direction: column; min-width: 0; }
-.muc-su .nd > span { color: var(--son); font-size: 14px; }
-.muc-su small { color: var(--mo); font-size: 12px; }
-.muc-su .gc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dau-su { margin: 0 2px 12px; }
+.dau-su .hang-nut { margin-top: 6px; }
+.btn.nho { flex: 0 1 auto; padding: 6px 12px; min-height: 38px; font-size: 13.5px; }
+.muc-su { display: flex; align-items: stretch; gap: 4px; padding: 0; overflow: hidden; }
+.muc-su.co-sao { border-color: #dcc48a; background: #fff7e2; }
+.mo-que { flex: 1; min-width: 0; display: flex; gap: 14px; align-items: center; padding: 12px 6px 12px 14px; border: 0; background: none; text-align: left; }
+.mo-que .hinh-que { gap: 4px; }
+.mo-que .nd { display: flex; flex-direction: column; min-width: 0; }
+.mo-que .nd > span { color: var(--son); font-size: 14px; }
+.mo-que small { color: var(--mo); font-size: 12px; }
+.mo-que .gc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.nut-su { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 6px 8px 6px 0; }
+.nut-sao, .nut-xoa { min-width: 48px; min-height: 40px; border: 0; border-radius: 8px; background: none; }
+.nut-sao { font-size: 22px; line-height: 1; color: #b9aa93; }
+.co-sao .nut-sao { color: var(--vang); }
+.nut-xoa { font-size: 12.5px; color: var(--mo); }
+.nut-xoa.dang-hoi, .btn.dang-hoi { color: #fff; background: var(--xau); border-color: var(--xau); font-weight: 700; }
 
 /* tra cứu */
 .tra { padding: 0; }
@@ -183,7 +194,11 @@ input[type=datetime-local] { margin-top: 8px; }
 .nut-chon { padding: 6px 12px; border: 1px solid var(--vien); border-radius: 999px; background: #fff; min-height: 38px; }
 .nut-chon.bat { background: var(--son); border-color: var(--son); color: #fff; }
 .kq { margin-top: 10px; }
-.kq .nhan-tra { display: inline-block; min-width: 96px; color: var(--mo); font-size: 13px; }
+.dong-tra { display: grid; grid-template-columns: 96px minmax(0, 1fr); column-gap: 8px; align-items: baseline; }
+.kq .nhan-tra { color: var(--mo); font-size: 13px; }
+.day-nut.deu { display: grid; grid-template-columns: repeat(var(--n2), minmax(0, 1fr)); }
+.day-nut.deu .nut-chon { padding: 6px 2px; text-align: center; white-space: nowrap; }
+.dong-chon input[type=date] { padding: 8px 10px; border: 1px solid var(--vien); border-radius: 8px; background: #fff; min-height: 42px; flex: 1; }
 .dong-chon { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 14px; }
 .dong-chon label { display: flex; align-items: center; gap: 6px; flex: 1 1 200px; white-space: nowrap; }
 label.dong-chon { white-space: nowrap; }
@@ -198,6 +213,12 @@ label.dong-chon { white-space: nowrap; }
 .luoi-tiet span { display: flex; flex-direction: column; padding: 3px 0; border-top: 1px solid var(--vien); }
 .luoi-tiet .dam { font-weight: 700; }
 .luoi-tiet small { color: var(--mo); font-weight: 400; }
+
+.luoi-ngay { display: grid; gap: 0; font-size: 14px; }
+.luoi-ngay span { display: flex; flex-direction: column; padding: 5px 0; border-top: 1px solid var(--vien); }
+.luoi-ngay small { color: var(--mo); font-size: 12.5px; }
+.tra .lbl { margin-top: 12px; }
+.tra .day-nut + .dong-chon { margin-top: 10px; }
 
 /* cài đặt */
 dialog { border: 1px solid var(--vien); border-radius: 14px; background: var(--the); color: var(--muc); padding: 18px; width: min(420px, calc(100vw - 32px)); }
@@ -222,6 +243,7 @@ dialog .btn { width: 100%; margin-top: 10px; }
   .o-vach.bien .vach { width: 40px; height: 8px; }
   .o-dau { flex-direction: row; justify-content: center; gap: 4px; }
   .cung { grid-template-columns: repeat(8, 1fr); }
+  .day-nut.deu { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
   .luoi-tiet { grid-template-columns: repeat(4, 1fr); }
   .xu-trong { width: 92px; height: 92px; }
   .mat.ngua span { font-size: 18px; }

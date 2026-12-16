@@ -117,7 +117,7 @@
   }
 
   // Phần luận quẻ: kết luận, Dụng / Nguyên / Kỵ / Cừu thần, lời luận, ứng kỳ, lực sáu hào. lg = q.luanGiai (object của LHInterpret.luan).
-  function luanQue(q) {
+  function luanQue(q, timNgay) {
     const lg = q.luanGiai, dau = d => (d > 0 ? '+' + d : d < 0 ? '−' + -d : '0');
     const than = (nhan, lop, g) => h('div', { class: 'than' }, h('span', { class: 'vai v-' + lop }, nhan), h('b', null, g.tenLucThan), ' ',
       h('span', { class: 'hanh h' + g.hanh }, D.HANH[g.hanh]), h('small', null, g.hao.length ? ` hào ${g.hao.join(', ')}${g.dong.length ? ' · động' : ''} · lực ${g.muc}` : ' không hiện'));
@@ -135,6 +135,7 @@
       h('ul', { class: 'loi-luan' }, lg.theUng.map(l => h('li', { class: l.loai }, l.chu))),
       h('p', { class: 'lbl' }, 'Ứng kỳ (gợi ý)'),
       h('ul', { class: 'loi-luan' }, lg.ungKy.map(x => h('li', null, x))),
+      timNgay && h('div', { class: 'day-nut' }, lg.ungKyChi.map(c => h('button', { class: 'nut-chon', type: 'button', onclick: () => timNgay(c) }, `Tìm ngày, tháng ${D.CHI[c]}`))),
       h('details', { class: 'luc-hao' }, h('summary', null, 'Lực sáu hào và lý do'),
         lg.lucHao.slice().reverse().map(l => { const x = q.hao[l.viTri - 1]; return h('p', null, h('b', null, `Hào ${l.viTri} · ${x.tenLucThan} ${x.ten}`), ` — ${l.muc} (${dau(l.diem)}): `, l.lyDo.map(r => `${r.chu} ${dau(r.diem)}`).join('; '), '.'); })),
       h('p', { class: 'mo' }, 'Lời luận sinh tự động theo quy tắc, không dùng AI. Thang điểm lực là thang tự đặt để so mạnh yếu, chỉ để tham khảo; quẻ thật cần người luận xét thêm.'),

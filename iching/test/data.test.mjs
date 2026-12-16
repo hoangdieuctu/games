@@ -131,7 +131,8 @@ assert.deepEqual(D.QUAI.map(q => q.ten + ' ' + D.HANH[q.hanh]),
 
 // hóa tiến: cùng hành, không trùng chi
 for (const [a, b] of Object.entries(D.HOA_TIEN)) { assert.equal(D.CHI_HANH[a], D.CHI_HANH[b]); assert.notEqual(+a, b); }
-assert.equal(new Set(Object.values(D.HOA_TIEN)).size, 8);
+assert.equal(new Set(Object.values(D.HOA_TIEN)).size, 7);
+assert.equal(D.HOA_TIEN[D.CHI.indexOf('Tuất')], undefined, 'Tuất hóa Sửu không phải tiến thần');
 
 // lục thân theo hành cung
 {

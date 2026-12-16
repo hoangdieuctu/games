@@ -8,7 +8,7 @@ Trang tĩnh, JS thuần, không cần build. Toàn bộ phép tính là code có
 | Tệp | Việc |
 |---|---|
 | `data.js` | 8 quái, 64 quẻ (sinh bằng thuật toán bát cung), nạp giáp, các bảng tra |
-| `calendar.js` | tiết khí theo kinh độ mặt trời, can chi năm/tháng/ngày/giờ, tuần không |
+| `calendar.js` | tiết khí theo kinh độ mặt trời, can chi năm/tháng/ngày/giờ, tuần không, âm lịch Việt Nam |
 | `chart.js` | gieo xu, an quẻ, trạng thái hào → một object JSON thuần; đọc quẻ dán vào |
 | `interpret.js` | luận quẻ bằng quy tắc: Dụng thần, Nguyên/Kỵ/Cừu thần, lực sáu hào, lời luận, ứng kỳ |
 | `store.js` | lịch sử quẻ, cài đặt, phiên đang dở (localStorage) |
@@ -56,7 +56,7 @@ node iching/test/interpret.test.mjs
 - Lâm nguyệt, nguyệt phá (bị nguyệt kiến xung), nguyệt hợp; lâm nhật, nhật sinh, nhật khắc, nhật phù (đồng hành), nhật hợp, nhật xung.
 - Hào **tĩnh** bị nhật xung: đang Vượng/Tướng là ám động, còn lại là nhật phá. Hào động bị nhật xung chỉ ghi "nhật xung".
 - Tuần không theo tuần giáp của ngày.
-- Hóa tiến / hóa thoái: Dần↔Mão, Tỵ↔Ngọ, Thân↔Dậu, Hợi↔Tý; Thổ: Sửu→Thìn→Mùi→Tuất→Sửu là tiến.
+- Hóa tiến / hóa thoái: Dần↔Mão, Tỵ↔Ngọ, Thân↔Dậu, Hợi↔Tý; Thổ: Sửu→Thìn, Thìn→Mùi, Mùi→Tuất là tiến (đã sửa theo sách: Tuất→Sửu không tính).
 - Hồi đầu sinh / khắc: hành hào biến sinh / khắc hành hào động.
 - Tam hợp cục: liệt kê khi đủ ba chi (lấy từ hào động, hào biến, hào tĩnh, nhật thần, nguyệt kiến) và có ít nhất một hào động; đánh dấu khi còn chờ hào tĩnh.
 
@@ -75,8 +75,8 @@ node iching/test/interpret.test.mjs
 
 Các mục dưới đây tôi làm theo hiểu biết chung, **chưa đối chiếu nguyên văn Tăng San Bốc Dịch**:
 
-1. **Vòng tiến thoái của bốn chi Thổ** (`HOA_TIEN` trong `data.js`): Sửu→Thìn→Mùi→Tuất→Sửu.
-2. **Trường sinh của Thổ** (`TRUONG_SINH_KHOI`): mặc định theo Thủy.
+1. ~~Vòng tiến thoái của bốn chi Thổ~~ — đã đối chiếu và sửa, xem mục "Đối chiếu với Tăng San Bốc Dịch".
+2. ~~Trường sinh của Thổ~~ — sách xác nhận Thổ trường sinh ở Thân.
 3. **Điều kiện ám động / nhật phá**: hiện chỉ xét vượng suy theo tháng; sách có thể xét thêm hào động khác sinh phù.
 4. **Tam hợp cục**: ứng dụng chỉ liệt kê thành phần, không kết luận "thành cục". Cần đối chiếu điều kiện thành cục (hai hào động một hào tĩnh, hào động với hào biến, mượn nhật nguyệt…).
 5. **Phục thần khi quẻ thuần có hai hào cùng lục thân**: hiện ghi cả hai.
@@ -86,10 +86,48 @@ Các mục dưới đây tôi làm theo hiểu biết chung, **chưa đối chi�
 
 Không thấy chỗ nào sai trong các bảng đề bài cung cấp (nạp giáp, lục thú, Thế/Ứng, hành của cung).
 
+## Đối chiếu với Tăng San Bốc Dịch (16/12/2026)
+
+Nguồn: bản chữ Hán 增刪卜易 trên Wikisource (https://zh.wikisource.org/zh-hant/增刪卜易), đọc bằng công cụ tự động. Bản này ghi rõ là **chưa hiệu đính**, và tôi đọc qua bản tóm lược của công cụ chứ không tự soát từng chữ — nên coi đây là đối chiếu sơ bộ, người biết chữ Hán nên xem lại các chương được dẫn. Không tìm được bản dịch tiếng Việt toàn văn trên mạng.
+
+**Sách xác nhận cách ứng dụng đang làm**
+- Lục thú khởi theo can ngày; 10 quẻ lục xung; lục hợp, lục xung, tam hợp cục (chương 18–20).
+- Thổ trường sinh ở Thân cùng Thủy; tác giả bác thuyết ở Dần (chương Sinh vượng mộ tuyệt).
+- Hào tĩnh vượng tướng bị nhật xung là ám động, hưu tù là nhật phá (chương 22). Hào động bị nhật xung nói chung không "tán" (chương 23).
+- Hào biến chỉ sinh khắc xung hợp được chính hào động sinh ra nó; hào khác không tác động được hào biến, chỉ nhật nguyệt mới được (chương 15).
+- Nguyên, Kỵ, Cừu thần định nghĩa đúng (chương 9). Kỵ thần và Nguyên thần cùng động thì hóa hung thành cát (chương 10, có ví dụ).
+- Lục thú chỉ là thần phụ thêm, không dùng để định cát hung (chương 18) — ứng dụng không chấm điểm lục thú là đúng hướng.
+- Ứng kỳ: tĩnh gặp trị gặp xung, động gặp hợp gặp trị, nhập mộ chờ xung, bị hợp chờ xung, nguyệt phá chờ điền thực hoặc hợp, tuần không chờ điền hoặc xung.
+
+**Đã sửa theo sách**
+- Tiến thoái của Thổ (chương 29): chỉ có Sửu→Thìn, Thìn→Mùi, Mùi→Tuất là tiến và chiều ngược lại là thoái. Bản trước tính thêm Tuất→Sửu là tiến — sai, đã bỏ.
+
+**Sách nói khác hoặc nói thêm — nên áp dụng, CHƯA làm** (xếp theo mức ảnh hưởng tới lời luận)
+1. **Dụng thần lưỡng hiện** (chương 32). Cổ pháp: bỏ hưu tù dùng vượng tướng, bỏ tĩnh dùng động, bỏ phá dùng không phá, bỏ không dùng không không, bỏ bị thương dùng không thương. Dã Hạc nghiệm lại: ngược lại nên dùng hào **tuần không, nguyệt phá**. Ứng dụng đang ưu tiên trì Thế → động → lực mạnh; "trì Thế" không có trong sách.
+2. **Nguyên thần, Kỵ thần có lực hay không** (chương 10): sách liệt kê hẳn 5 trường hợp Nguyên thần sinh được, 6 trường hợp không sinh được; 5 và 7 trường hợp cho Kỵ thần (vượng tướng, lâm nhật nguyệt, hóa hồi đầu sinh, hóa tiến/thoái, trường sinh đế vượng tại nhật, nhập tam mộ, suy mà tuyệt, hóa tuyệt/khắc/phá, lâm không…). Ứng dụng đang dùng thang điểm tự đặt thay cho các danh sách này; nên thay bằng đúng danh sách của sách. Sách còn nói Nguyên thần tĩnh mà vượng tướng vẫn sinh được, ứng dụng hiện đòi phải động.
+3. **Tuần không** (chương 26): vượng, động, được nhật thần hay hào động sinh phù, động mà hóa không, phục mà vượng tướng đều không coi là không; chân không là hành bị tháng khắc (xuân Thổ, hạ Kim, thu Mộc, đông Hỏa). Ứng dụng xét gần đúng (có khí hay không), nên viết lại đúng từng điều.
+4. **Nguyệt phá** (chương 27): phá mà động, hoặc được nhật thần, hào động sinh trợ thì ra khỏi tháng hết phá; tĩnh mà không ai sinh trợ mới là phá hẳn. Kỵ thần bị phá thì không hại được, Nguyên thần bị phá thì vô dụng.
+5. **Phục thần** (chương 28): 6 trường hợp dùng được (được nhật nguyệt sinh; vượng tướng; được phi thần sinh; được hào động sinh; nhật nguyệt hoặc hào động xung khắc phi thần; phi thần không, phá, hưu tù, mộ tuyệt) và 5 trường hợp vô dụng. Ứng dụng mới xét phi thần sinh khắc và nhật nguyệt. Sách còn nói quẻ không có Dụng thần mà nguyệt kiến là Dụng thần thì dùng luôn, không cần tìm phục.
+6. **Tam mộ, hóa mộ, hóa tuyệt** (chương 30): ba loại mộ là nhập mộ tại nhật, nhập mộ ở hào động, động mà hóa mộ; chỉ đáng lo khi Dụng thần hoặc Thế đang yếu. Ứng dụng mới có nhập mộ tại nhật.
+7. **Hợp** (chương 19): hào tĩnh gặp hợp là hợp khởi (được nâng lên), hào động gặp hợp là hợp bán (bị giữ lại, không động được). Ứng dụng đang cộng điểm như nhau.
+8. **Tam hợp cục** (chương 19): một động hai tĩnh, hai động một tĩnh, sơ và tam động cùng hào biến, tứ và lục động cùng hào biến; ám động cũng tính là động; mới có hai chi thì chờ chi thứ ba (hư nhất đãi dụng); cục có Thế hoặc sinh Thế là tốt, khắc Thế là xấu.
+9. **Phản ngâm, phục ngâm** (chương 25): quẻ phản ngâm, hào phản ngâm (biến sang chi xung), phục ngâm (biến mà can chi không đổi); chủ thành rồi bại, bại rồi thành, phản ngâm nặng hơn. Ứng dụng chưa có.
+10. **Hào tĩnh trong quẻ lục hào an tĩnh** (chương 14): hào tĩnh vượng tướng sinh khắc được hào tĩnh hưu tù. Ứng dụng đang coi hào tĩnh không tác động gì.
+11. **Ứng kỳ còn thiếu** (chương Ứng kỳ tổng chú): quá vượng thì chờ mộ hoặc xung; suy tuyệt thì chờ sinh vượng; hóa tiến ứng lúc trị hoặc hợp; hóa thoái kỵ trị kỵ xung; đại tượng tốt mà bị khắc thì chờ thần khắc bị khắc; việc xa ứng năm tháng, việc gần ứng ngày giờ.
+12. **Tiến thoái** (chương 29): sách chia bốn trường hợp cho tiến và bốn cho thoái (vượng tướng thì tiến ngay; hưu tù thì chờ thời; hào động hay hào biến gặp không phá thì chờ ngày điền thực) và **không** nhận thuyết "tiến mà không tiến". Câu chữ của ứng dụng ("chưa tiến ngay, phải chờ thời") cùng ý nhưng nên chỉnh cho khớp.
+13. **Vượng suy theo tháng** (chương 15): sách chỉ chia ba bậc vượng, tướng, còn lại là hưu tù; tháng Thìn thì Thìn vượng, Sửu Mùi kém hơn. Ứng dụng chia năm bậc (thêm tù, tử) — là cách của sách khác, vô hại nhưng không phải của Dã Hạc.
+14. **Bảng Dụng thần**: anh rể, em rể dùng hào Thế; xem bệnh cho người thân thì dùng lục thân của người ấy.
+
+**Không thấy trong sách**: quy tắc Thế – Ứng sinh khắc hợp xung và gián hào. Phần "Thế và Ứng" của ứng dụng là theo hiểu biết chung (các sách khác như Bốc Phệ Chính Tông), không phải theo Tăng San Bốc Dịch; sách này coi Dụng thần là chính.
+
+**Chưa đọc được**: Hoàng Kim Sách (chương 34), các chương chiêm theo từng loại việc (quyển 3 trở đi).
+
 ## Chưa làm trong bản này
 
 - Hóa mộ, hóa tuyệt, phản ngâm, phục ngâm, tam hình, lục hại.
 - Giờ mặt trời thực theo kinh độ nơi gieo; lịch sử múi giờ Việt Nam trước 1975.
+- Đổi ngày âm sang ngày dương (hiện chỉ có dương sang âm).
+- Chế độ toàn màn hình: đã bỏ theo yêu cầu (khác quy tắc 15 trong `RULES.md`).
 
 ## Luận quẻ (giai đoạn 4)
 

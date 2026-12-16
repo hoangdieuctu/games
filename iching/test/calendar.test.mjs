@@ -115,4 +115,28 @@ for (const nam of [1901, 1968, 2026, 2099]) {
   assert.equal(C.MUI_GIO, 420);
 }
 
+// âm lịch Việt Nam: các ngày mốc đã biết
+{
+  const al = (y, m, d) => { const r = C.amLich(y, m, d); return `${r.ngay}/${r.thang}${r.nhuan ? 'n' : ''}/${r.nam}`; };
+  assert.equal(al(2024, 2, 10), '1/1/2024');    // Tết Giáp Thìn
+  assert.equal(al(2024, 2, 9), '30/12/2023');
+  assert.equal(al(2023, 1, 22), '1/1/2023');    // Tết Quý Mão
+  assert.equal(al(2025, 1, 29), '1/1/2025');    // Tết Ất Tỵ
+  assert.equal(al(2026, 2, 17), '1/1/2026');    // Tết Bính Ngọ
+  assert.equal(al(2024, 9, 17), '15/8/2024');   // Trung thu 2024
+  assert.equal(al(2023, 3, 22), '1/2n/2023');   // năm Quý Mão nhuận tháng 2
+  assert.equal(al(2025, 7, 25), '1/6n/2025');   // năm Ất Tỵ nhuận tháng 6
+  assert.equal(al(1985, 1, 21), '1/1/1985');    // Tết Ất Sửu ở Việt Nam sớm hơn Trung Quốc một tháng (khác múi giờ)
+  assert.equal(al(2000, 1, 1), '25/11/1999');
+  // mỗi tháng âm 29 hoặc 30 ngày, ngày tăng liên tục, sang tháng thì về mồng 1
+  let truoc = C.amLich(2020, 1, 1);
+  for (let n = C.jdn(2020, 1, 2); n < C.jdn(2031, 1, 1); n++) {
+    const t = C.ngayTuJdn(n), r = C.amLich(t.y, t.m, t.d);
+    if (r.ngay === 1) assert.ok(truoc.ngay === 29 || truoc.ngay === 30, `${t.d}/${t.m}/${t.y}`);
+    else assert.deepEqual([r.ngay, r.thang, r.nam, r.nhuan], [truoc.ngay + 1, truoc.thang, truoc.nam, truoc.nhuan], `${t.d}/${t.m}/${t.y}`);
+    truoc = r;
+  }
+  assert.deepEqual(C.ngayTuJdn(C.jdn(2026, 12, 16)), { y: 2026, m: 12, d: 16 });
+}
+
 console.log('calendar.test: OK');
