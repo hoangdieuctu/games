@@ -49,7 +49,7 @@
       <div class="seg" id="sLuc"><button data-v="now">Lúc gieo (bây giờ)</button><button data-v="chon">Chọn ngày giờ</button></div>
       <input type="datetime-local" id="iGio" aria-label="Ngày giờ gieo" hidden>
       <div class="lbl">Cách gieo</div>
-      <div class="seg" id="sCheDo"><button data-v="xu">Gieo ba đồng xu</button><button data-v="tay">Nhập tay từng hào</button></div>
+      <div class="seg" id="sCheDo"><button data-v="xu">Gieo xu</button><button data-v="tay">Nhập tay</button><button data-v="dan">Dán kết quả</button></div>
     </div>
 
     <div class="the" id="kXu" hidden>
@@ -68,6 +68,19 @@
       <div class="hang-nut">
         <button class="btn chinh" id="bAnTay">An quẻ</button>
         <button class="btn" id="bXoaTay">Xóa hết</button>
+      </div>
+    </div>
+    <div class="the" id="kDan" hidden>
+      <label class="lbl" for="iDan">Quẻ đã gieo sẵn ở nơi khác</label>
+      <textarea id="iDan" rows="3" spellcheck="false" placeholder="Ví dụ: 7 9 8 8 6 7"></textarea>
+      <p class="mo">Dán một trong ba dạng:<br>
+        • 6 số 6–9 từ hào sơ lên hào thượng: <b>7 9 8 8 6 7</b> (6 lão âm, 7 thiếu dương, 8 thiếu âm, 9 lão dương)<br>
+        • Tên quẻ kèm hào động: <b>Sơn Trạch Tổn động 2, 5</b> — hoặc quẻ chủ rồi quẻ biến: <b>Thuần Càn → Thiên Phong Cấu</b><br>
+        • Dữ liệu JSON đã sao chép từ bảng quẻ của ứng dụng này (giữ luôn câu hỏi và ngày giờ gieo)</p>
+      <div class="xem-truoc" id="xemDan" hidden></div>
+      <div class="hang-nut">
+        <button class="btn chinh" id="bAnDan">An quẻ</button>
+        <button class="btn" id="bXoaDan">Xóa</button>
       </div>
     </div>
     <p class="loi" id="loiGieo" hidden></p>

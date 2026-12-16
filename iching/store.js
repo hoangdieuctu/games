@@ -5,7 +5,7 @@
   const MAC_DINH = () => ({
     lichSu: [],                                                              // [{id, cauHoi, thoiGian, hao, tuyChon, ghiChu}], mới nhất đứng đầu
     caiDat: { tz: 420, doiNgay23: true, thoTruongSinh: 'than', amDong: 'vt' },   // amDong: 'vt' = Vượng hoặc Tướng, 'v' = chỉ Vượng
-    phien: { tab: 'gieo', dangXem: null, cauHoi: '', cheDo: 'xu', luc: 'now', gio: '', xu: [], tay: [null, null, null, null, null, null] },
+    phien: { tab: 'gieo', dangXem: null, cauHoi: '', cheDo: 'xu', luc: 'now', gio: '', xu: [], tay: [null, null, null, null, null, null], dan: '' },
   });
   function doc() {
     const s = MAC_DINH();

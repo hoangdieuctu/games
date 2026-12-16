@@ -35,7 +35,7 @@
   $('iHoi').addEventListener('input', () => { P.cauHoi = $('iHoi').value; luu(); });
   $('iGio').addEventListener('change', () => { P.gio = $('iGio').value; luu(); });
   seg('sLuc', 'luc', () => { $('iGio').hidden = P.luc !== 'chon'; if (P.luc === 'chon' && !P.gio) P.gio = gioHienTai(); $('iGio').value = P.gio; });
-  seg('sCheDo', 'cheDo', () => { $('kXu').hidden = P.cheDo !== 'xu'; $('kTay').hidden = P.cheDo !== 'tay'; baoLoi(''); });
+  seg('sCheDo', 'cheDo', () => { $('kXu').hidden = P.cheDo !== 'xu'; $('kTay').hidden = P.cheDo !== 'tay'; $('kDan').hidden = P.cheDo !== 'dan'; baoLoi(''); });
 
   // ba đồng xu: mặt ngửa có chữ, mặt sấp trơn
   const xuEl = [0, 1, 2].map(() => {
@@ -85,18 +85,41 @@
   $('bAnTay').addEventListener('click', () => anQue(P.tay.slice()));
   $('bXoaTay').addEventListener('click', () => { P.tay = [null, null, null, null, null, null]; luu(); veTay(); });
 
-  // An quẻ từ 6 hào vừa gieo / vừa nhập: lưu vào lịch sử rồi mở bảng quẻ.
-  function anQue(hao) {
+  // dán kết quả gieo sẵn: đọc thử ngay khi gõ để người dùng thấy ứng dụng hiểu thành quẻ nào
+  function veDan() {
+    const o = $('xemDan'); let kq = null, loi = '';
+    if (P.dan.trim()) { try { kq = Q.docKetQua(P.dan); } catch (e) { loi = e.message; } }
+    $('bAnDan').disabled = !kq; o.hidden = !kq && !loi; o.classList.toggle('loi', !!loi);
+    if (loi) return o.replaceChildren(loi);
+    if (!kq) return;
+    const chu = D.timQue(kq.hao.map(v => v % 2)), dong = kq.hao.map((v, i) => (v === 6 || v === 9 ? i + 1 : 0)).filter(Boolean);
+    const bien = dong.length && D.timQue(kq.hao.map(v => (v === 6 ? 1 : v === 9 ? 0 : v % 2)));
+    o.replaceChildren(
+      h('div', { class: 'chong nho' }, [5, 4, 3, 2, 1, 0].map(i => { const v = kq.hao[i]; return h('div', { class: 'dong-hao' }, h('span', { class: 'ten' }, TEN_HAO[i]), V.vach(v % 2 === 1, v === 6 || v === 9), h('span', { class: 'gt' }, `${TEN_GIA_TRI[v]}${dauDong(v)} · ${v}`)); })),
+      h('p', null, 'Đọc được: ', h('b', null, chu.ten), bien ? [' → ', h('b', null, bien.ten), ` (động hào ${dong.join(', ')})`] : ' (quẻ tĩnh)'),
+      kq.thoiGian && h('p', { class: 'mo' }, `Dùng ngày giờ gieo ghi trong dữ liệu: ${V.tenGio(kq.thoiGian)}${kq.tz == null ? '' : ' · ' + V.tenMuiGio(kq.tz)}.`),
+      kq.cauHoi && h('p', { class: 'mo' }, 'Câu hỏi trong dữ liệu: ' + kq.cauHoi));
+  }
+  $('iDan').value = P.dan;
+  $('iDan').addEventListener('input', () => { P.dan = $('iDan').value; luu(); veDan(); });
+  $('bXoaDan').addEventListener('click', () => { P.dan = $('iDan').value = ''; luu(); veDan(); });
+  $('bAnDan').addEventListener('click', () => { const kq = Q.docKetQua(P.dan); anQue(kq.hao, kq); });
+
+  // An quẻ từ 6 hào vừa gieo / vừa nhập / vừa dán: lưu vào lịch sử rồi mở bảng quẻ.
+  // san: phần có sẵn trong dữ liệu dán vào (ngày giờ gieo, múi giờ, câu hỏi) — được ưu tiên hơn ô chọn trên màn hình.
+  function anQue(hao, san = {}) {
     let thoiGian = C.bayGio(S.caiDat.tz);
-    if (P.luc === 'chon') {
+    if (san.thoiGian) thoiGian = san.thoiGian;
+    else if (P.luc === 'chon') {
       const m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec($('iGio').value);
       if (!m || +m[1] < 1900 || +m[1] > 2100) return baoLoi('Hãy chọn ngày giờ gieo trong khoảng năm 1900–2100.');
       thoiGian = { y: +m[1], m: +m[2], d: +m[3], h: +m[4], mi: +m[5] };
     }
-    const ban = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), cauHoi: P.cauHoi.trim(), thoiGian, hao, tuyChon: tuyChon(), ghiChu: '' };
+    const tc = tuyChon(); if (san.thoiGian && san.tz != null) tc.tz = san.tz;
+    const ban = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), cauHoi: P.cauHoi.trim() || san.cauHoi || '', thoiGian, hao, tuyChon: tc, ghiChu: '' };
     S.lichSu.unshift(ban);
-    Object.assign(P, { dangXem: ban.id, cauHoi: '', xu: [], tay: [null, null, null, null, null, null] });
-    $('iHoi').value = ''; baoLoi(''); datXu(null); veXu(); veTay();
+    Object.assign(P, { dangXem: ban.id, cauHoi: '', xu: [], tay: [null, null, null, null, null, null], dan: '' });
+    $('iHoi').value = $('iDan').value = ''; baoLoi(''); datXu(null); veXu(); veTay(); veDan();
     moTab('que');
   }
 
@@ -165,5 +188,5 @@
   if (!goc.requestFullscreen) $('bFull').hidden = true;
   $('bFull').addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : goc.requestFullscreen()));
 
-  veXu(); veTay(); moTab(P.tab);
+  veXu(); veTay(); veDan(); moTab(P.tab);
 })();

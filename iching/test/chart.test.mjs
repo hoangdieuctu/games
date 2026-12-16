@@ -171,4 +171,42 @@ for (const q of D.QUE) {
   assert.ok(Q.anQue({ hao: [7, 8, 7, 8, 9, 6] }).canChi.ngay.ten, 'bỏ trống thời gian = bây giờ');
 }
 
+// ── Đọc quẻ đã gieo sẵn (dán vào) ──
+{
+  const doc = t => Q.docKetQua(t).hao.join('');
+  // 1. sáu số từ hào sơ lên
+  assert.equal(doc('7 9 8 8 6 7'), '798867'); assert.equal(doc('798867'), '798867'); assert.equal(doc(' 7,9,8 - 8;6|7 \n'), '798867');
+  assert.equal(Q.anQue({ hao: Q.docKetQua('798867').hao, thoiGian: GIAP_THIN }).queChu.ten, 'Sơn Trạch Tổn');
+  // 2. tên quẻ + hào động
+  assert.equal(doc('Sơn Trạch Tổn động hào 2, 5'), '798867');
+  assert.equal(doc('quẻ Tổn, động 2 và 5'), '798867');
+  assert.equal(doc('son trach ton dong 2 5'), '798867');
+  assert.equal(doc('SƠN TRẠCH TỔN'), '778887');
+  assert.equal(doc('Thuần Càn'), '777777'); assert.equal(doc('Bát Thuần Càn tĩnh'), '777777'); assert.equal(doc('Càn'), '777777');
+  assert.equal(doc('Thuần Càn động hào sơ'), '977777'); assert.equal(doc('Thuần Càn động hào thượng và hào 3'), '779779');
+  assert.equal(doc('Lôi Hỏa Phong động 1'), D.QUE.find(q => q.ten === 'Lôi Hỏa Phong').hao.map((b, i) => (i ? (b ? 7 : 8) : b ? 9 : 6)).join(''));
+  assert.equal(doc('Phong Lôi Ích'), tinh('Phong Lôi Ích').join(''));   // "Phong" đứng đầu là tượng quái, không phải quẻ Phong
+  assert.equal(doc('Hỏa Thiên Đại Hữu'), tinh('Hỏa Thiên Đại Hữu').join('')); assert.equal(doc('đại hữu'), tinh('Hỏa Thiên Đại Hữu').join(''));
+  // quẻ chủ → quẻ biến
+  assert.equal(doc('Thuần Càn → Thiên Phong Cấu'), '977777');
+  assert.equal(doc('Sơn Trạch Tổn biến Phong Lôi Ích'), '798867');
+  assert.equal(doc('Thuần Khôn hóa Thuần Càn'), '666666');
+  assert.equal(doc('Tổn -> Tổn'), '778887');
+  // mọi quẻ đọc lại được bằng tên đầy đủ (có dấu) và phân biệt được với nhau
+  for (const q of D.QUE) assert.equal(doc(q.ten), q.hao.map(b => (b ? 7 : 8)).join(''), q.ten);
+  // 3. JSON: dữ liệu do chính ứng dụng sao chép ra, hoặc mảng 6 số
+  const q0 = Q.anQue({ hao: [7, 9, 8, 8, 6, 7], thoiGian: T(2024, 2, 10, 9, 5), cauHoi: 'Hỏi việc', tuyChon: { tz: 480 } });
+  assert.deepEqual(Q.docKetQua(JSON.stringify(q0)), { hao: [7, 9, 8, 8, 6, 7], thoiGian: T(2024, 2, 10, 9, 5), cauHoi: 'Hỏi việc', tz: 480 });
+  assert.deepEqual(Q.docKetQua('[7,9,8,8,6,7]'), { hao: [7, 9, 8, 8, 6, 7] });
+  assert.deepEqual(Q.docKetQua('{"hao":[6,6,6,9,9,9],"thoiGian":{"y":2024,"m":13,"d":1,"h":0,"mi":0}}'), { hao: [6, 6, 6, 9, 9, 9] });   // ngày giờ sai thì bỏ
+  // không hiểu thì báo lỗi rõ ràng, không đoán
+  const loi = (t, mau) => assert.throws(() => Q.docKetQua(t), mau, t);
+  loi('', /Chưa có gì/); loi('xin chào', /Không nhận ra/); loi('7 9 8 8 6', /Không nhận ra/); loi('7 9 8 8 6 5', /Không nhận ra/);
+  loi('{"hao":[1,2,3]}', /6 hào/); loi('{hỏng', /JSON không hợp lệ/); loi('{"hao":[{"chi":1}]}', /6 hào/);
+  loi('Thuần Càn động hào 7', /từ 1/);
+  loi('bi', /Thiên Địa Bĩ hoặc Sơn Hỏa Bí|Sơn Hỏa Bí hoặc Thiên Địa Bĩ/);   // không dấu thì Bĩ và Bí trùng nhau
+  loi('thuan can', /chưa rõ/);                                              // Thuần Càn hay Thuần Cấn
+  loi('Càn, Khôn, Ly', /hơn hai tên quẻ/);
+}
+
 console.log('chart.test: OK');

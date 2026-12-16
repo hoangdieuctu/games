@@ -92,6 +92,13 @@ input[type=datetime-local] { margin-top: 8px; }
 .dong-hao.moi { animation: hien .45s ease-out; }
 @keyframes hien { from { opacity: 0; transform: translateY(8px); } }
 
+/* dán kết quả gieo sẵn */
+.xem-truoc { margin-top: 10px; padding: 8px 10px; border: 1px dashed var(--vien); border-radius: 8px; background: #fff; }
+.xem-truoc.loi { border-color: #ecc4bd; font-size: 14px; }
+.chong.nho { margin: 0 0 6px; max-width: 300px; }
+.chong.nho .dong-hao { padding: 2px 0; }
+.seg button { line-height: 1.25; }
+
 /* nhập tay */
 .dong-tay { display: grid; grid-template-columns: 50px repeat(4, minmax(0, 1fr)); gap: 5px; align-items: center; margin-top: 6px; font-size: 13px; }
 .dong-tay .ten { color: var(--mo); }

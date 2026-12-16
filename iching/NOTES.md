@@ -43,6 +43,12 @@ node iching/test/chart.test.mjs
 - Ba đồng xu, 6 lần, từ hào sơ lên. Ngửa (mặt chữ) = 3, sấp = 2; tổng 6 lão âm (động), 7 thiếu dương, 8 thiếu âm, 9 lão dương (động).
 - Ngẫu nhiên lấy từ `crypto.getRandomValues`.
 
+**Nhận quẻ đã gieo sẵn** (`LHChart.docKetQua`, cách gieo "Dán kết quả")
+- Sáu số 6–9 từ hào sơ lên: `7 9 8 8 6 7` hoặc `798867`.
+- Tên quẻ kèm hào động: `Sơn Trạch Tổn động 2, 5`; chỉ tên quẻ là quẻ tĩnh; hoặc quẻ chủ rồi quẻ biến: `Thuần Càn → Thiên Phong Cấu` (hào động suy ra từ chỗ hai quẻ khác nhau).
+- JSON do nút "Sao chép dữ liệu quẻ" tạo ra: giữ cả câu hỏi, ngày giờ gieo, múi giờ.
+- Tên quẻ gõ đầy đủ hay chỉ tên riêng, có dấu hay không dấu. Không dấu mà trùng (Bĩ/Bí, Càn/Cấn, Khôn/Khốn, Ly/Lý, Tùy/Tụy) thì báo lại chứ không đoán.
+
 **Trạng thái hào**
 - Vượng suy theo hành tháng: đồng hành Vượng, tháng sinh hào Tướng, hào sinh tháng Hưu, hào khắc tháng Tù, tháng khắc hào Tử.
 - Lâm nguyệt, nguyệt phá (bị nguyệt kiến xung), nguyệt hợp; lâm nhật, nhật sinh, nhật khắc, nhật phù (đồng hành), nhật hợp, nhật xung.

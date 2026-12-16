@@ -120,5 +120,71 @@
     };
   }
 
-  root.LHChart = { MAC_DINH, gieoXu, anQue };
+  // ── Đọc một quẻ đã gieo sẵn ở nơi khác (người dùng dán vào) ──
+  // Nhận ba dạng, trả về { hao: [6 số 6–9 từ hào sơ], thoiGian?, cauHoi?, tz? }; không hiểu thì ném Error có lời giải thích:
+  //   1. Sáu số 6/7/8/9 từ hào sơ lên hào thượng: "7 9 8 8 6 7" hoặc "798867".
+  //   2. Tên quẻ kèm hào động: "Sơn Trạch Tổn động hào 2, 5", "Thuần Càn" (quẻ tĩnh); hoặc quẻ chủ rồi quẻ biến: "Thuần Càn → Thiên Phong Cấu".
+  //      Tên gõ đầy đủ hay chỉ tên riêng ("Tổn"), có dấu hay không dấu đều được; không dấu mà trùng nhau (Bĩ/Bí, Càn/Cấn…) thì báo lại.
+  //   3. JSON do nút "Sao chép dữ liệu quẻ" của ứng dụng này tạo ra (giữ luôn câu hỏi và ngày giờ gieo), hoặc mảng 6 số.
+  const boDau = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+  const chuanHoa = s => s.normalize('NFC').toLowerCase().replace(/\s/g, ' ');
+  const laChu = c => !!c && /[\p{L}\p{N}]/u.test(c);
+  const laHao = h => Array.isArray(h) && h.length === 6 && h.every(v => [6, 7, 8, 9].includes(v));
+
+  // Tìm tên quẻ trong chuỗi đã chuẩn hóa: lấy tên dài nhất ở vị trí sớm nhất, không chồng lên nhau.
+  function timTenQue(chu, khongDau) {
+    const bien = x => (khongDau ? boDau(chuanHoa(x)) : chuanHoa(x)), thay = {};
+    for (const q of D.QUE) {
+      const rieng = q.thuTu ? q.ten.split(' ').slice(2).join(' ') : q.ten.slice(6);
+      for (const dang of [q.ten, rieng].concat(q.thuTu ? [] : ['Bát thuần ' + rieng])) {
+        const d = bien(dang);
+        for (let i = chu.indexOf(d); i >= 0; i = chu.indexOf(d, i + 1)) {
+          if (laChu(chu[i - 1]) || laChu(chu[i + d.length])) continue;
+          const k = i + ':' + d.length; (thay[k] = thay[k] || { viTri: i, dai: d.length, que: [] }).que.push(q);
+        }
+      }
+    }
+    const chon = []; let het = 0;
+    for (const m of Object.values(thay).sort((a, b) => a.viTri - b.viTri || b.dai - a.dai)) if (m.viTri >= het) { chon.push(m); het = m.viTri + m.dai; }
+    return chon;
+  }
+
+  function docKetQua(vanBan) {
+    const goc = String(vanBan || '').trim();
+    if (!goc) throw new Error('Chưa có gì để đọc.');
+    if (goc[0] === '{' || goc[0] === '[') {
+      let o; try { o = JSON.parse(goc); } catch (e) { throw new Error('Dữ liệu JSON không hợp lệ.'); }
+      const hao = Array.isArray(o) ? o : o.haoGieo || o.hao;
+      if (!laHao(hao)) throw new Error('JSON cần có 6 hào (haoGieo), mỗi hào là 6, 7, 8 hoặc 9.');
+      const kq = { hao: hao.slice() }, t = o.thoiGian;
+      if (t && ['y', 'm', 'd', 'h', 'mi'].every(k => Number.isInteger(t[k])) && t.y >= 1900 && t.y <= 2100 && t.m >= 1 && t.m <= 12 && t.d >= 1 && t.d <= 31 && t.h >= 0 && t.h <= 23 && t.mi >= 0 && t.mi <= 59)
+        kq.thoiGian = { y: t.y, m: t.m, d: t.d, h: t.h, mi: t.mi };
+      if (typeof o.cauHoi === 'string' && o.cauHoi) kq.cauHoi = o.cauHoi.slice(0, 300);
+      if (o.tuyChon && Number.isInteger(o.tuyChon.tz) && Math.abs(o.tuyChon.tz) <= 840) kq.tz = o.tuyChon.tz;
+      return kq;
+    }
+    if (/^([6-9][\s,;.|/–-]*){6}$/.test(goc)) return { hao: goc.match(/[6-9]/g).map(Number) };
+
+    const chu = chuanHoa(goc), tron = boDau(chu);
+    let ten = timTenQue(chu, false);
+    if (!ten.length) ten = timTenQue(tron, true);
+    if (!ten.length) throw new Error('Không nhận ra. Hãy dán 6 số 6–9 từ hào sơ lên (ví dụ 7 9 8 8 6 7), hoặc tên quẻ kèm hào động (ví dụ: Sơn Trạch Tổn động 2, 5).');
+    if (ten.length > 2) throw new Error('Thấy hơn hai tên quẻ. Chỉ ghi quẻ chủ, hoặc quẻ chủ rồi quẻ biến.');
+    for (const m of ten) if (m.que.length > 1) throw new Error(`Tên quẻ chưa rõ, có thể là ${m.que.map(q => q.ten).join(' hoặc ')}. Hãy gõ có dấu hoặc gõ tên đầy đủ.`);
+    const chuQ = ten[0].que[0];
+    if (ten.length === 2) {
+      const b = ten[1].que[0];
+      return { hao: chuQ.hao.map((x, i) => (x === b.hao[i] ? (x ? 7 : 8) : x ? 9 : 6)) };
+    }
+    // một tên quẻ: các số 1–6 còn lại (và chữ "sơ", "thượng") là hào động
+    const con = tron.slice(0, ten[0].viTri) + ' '.repeat(ten[0].dai) + tron.slice(ten[0].viTri + ten[0].dai);
+    const so = con.match(/\d+/g) || [];
+    if (so.some(x => +x < 1 || +x > 6)) throw new Error('Hào động phải là số từ 1 (hào sơ) đến 6 (hào thượng).');
+    const dong = new Set(so.map(Number));
+    if (/(^|[^a-z])so($|[^a-z])/.test(con)) dong.add(1);
+    if (/(^|[^a-z])thuong($|[^a-z])/.test(con)) dong.add(6);
+    return { hao: chuQ.hao.map((x, i) => (dong.has(i + 1) ? (x ? 9 : 6) : x ? 7 : 8)) };
+  }
+
+  root.LHChart = { MAC_DINH, gieoXu, anQue, docKetQua };
 })(typeof window !== 'undefined' ? window : globalThis);
