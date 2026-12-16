@@ -149,6 +149,8 @@ Thang điểm lực sáu hào vẫn là thang tự đặt; nó chỉ còn dùng 
 - Nhận định chung = lực Dụng thần, cộng trừ theo Nguyên/Kỵ/Cừu thần động và lực hào Thế.
 - Ứng kỳ của Dụng thần: tuần không → điền thực hoặc xung không; nguyệt phá → thực phá hoặc hợp phá; nhập mộ → xung mộ; bị hợp → gặp xung; động → trị hoặc hợp; tĩnh → trị hoặc xung.
 
+- Ngày, tháng nên dè chừng (`ngayNenTranh`): ngày tháng thuộc hành Kỵ thần; mộ và tuyệt của Dụng thần khi Dụng thần yếu; ngày xung Dụng thần khi nó tĩnh mà yếu; hóa thoái thì kỵ trị kỵ xung. **Mục này tôi suy từ sinh khắc, không có sẵn trong sách** (sách chỉ có ứng kỳ), và không phải phép chọn ngày (trạch nhật).
+
 **Cần đối chiếu sách — phần này độ tin cậy thấp hơn phần an quẻ**
 1. **Thang điểm lực hào và ngưỡng nhận định là thang tự đặt** (ví dụ lâm nguyệt +3, nguyệt phá −3, hồi đầu khắc −3). Sách không chấm điểm; thang này chỉ để xếp mạnh yếu và có thể cho nhận định sai ở quẻ phức tạp.
 2. Thứ tự ưu tiên khi Dụng thần hiện hai nơi.

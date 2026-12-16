@@ -180,6 +180,25 @@
     return { loi: kq, chi: [...chi] };
   }
 
+  // Ngày, tháng nên dè chừng cho việc đang hỏi: lúc Dụng thần bị khắc, bị giam (mộ) hay hết khí (tuyệt), và lúc Kỵ thần nắm lệnh.
+  // LƯU Ý: đây là suy ra từ sinh khắc của quẻ, KHÔNG phải một chương của Tăng San Bốc Dịch (sách chỉ nói ứng kỳ: "kỵ trị kỵ xung" với thoái thần,
+  // và "phòng lúc thần khắc được sinh" khi đại thể xấu). Cũng không phải phép chọn ngày (trạch nhật) dùng chung cho mọi việc.
+  function ngayNenTranh(c) {
+    const x = c.x, q = c.q, H = x.hanh, kq = [], chi = new Set(), ts = q.tuyChon.thoTruongSinh;
+    const ten = ds => { ds.forEach(v => chi.add(v)); return ds.map(tenChi).join(', '); };
+    const chiHanh = h => D.CHI.map((_, i) => i).filter(i => D.CHI_HANH[i] === h);
+    const hKy = (H + 3) % 5, yeu = c.diem <= 0;
+    kq.push(`Ngày, tháng ${ten(chiHanh(hKy))} (${tenHanh(hKy)}, hành của Kỵ thần) khắc Dụng thần ${tenHanh(H)}`
+      + (c.kyCoLuc ? ': Kỵ thần trong quẻ đang có lực, gặp lúc nó nắm lệnh thì trở ngại nặng nhất.' : ': Kỵ thần trong quẻ không có lực nên chỉ cần dè chừng.'));
+    const mo = (12 - D.truongSinh(H, 0, ts) + 8) % 12, tuyet = (12 - D.truongSinh(H, 0, ts) + 9) % 12;
+    if (yeu) kq.push(`Dụng thần đang yếu: ngày, tháng ${ten([mo])} (mộ của ${tenHanh(H)}) và ${ten([tuyet])} (tuyệt) dễ làm việc bế tắc.`);
+    if (yeu && !c.dong && !x.trangThai.tuanKhong) kq.push(`Dụng thần tĩnh mà yếu: ngày ${ten([D.LUC_XUNG[x.chi]])} xung nó thì dễ vỡ (hưu tù bị xung là phá), dù đó cũng là lúc việc lộ ra.`);
+    const b = x.bien;
+    if (b && b.hoaThoai) kq.push(`Dụng thần hóa thoái thần: kỵ ngày, tháng ${ten([b.chi, D.LUC_XUNG[b.chi]])}.`);
+    if (!yeu) kq.push('Dụng thần đang có lực nên các ngày trên chỉ gây chậm trễ, không đến mức hỏng việc.');
+    return { loi: kq, chi: [...chi] };
+  }
+
   // Luận quẻ. q: object của LHChart.anQue; maLoaiViec: một `ma` trong LOAI_VIEC.
   function luan(q, maLoaiViec) {
     const viec = LOAI_VIEC.find(v => v.ma === maLoaiViec);
@@ -420,9 +439,11 @@
       kyHai: ky.coLuc && !thamSinh ? q.hao[ky.tieuBieu - 1] : null,
       theKhongNguyenDong: the.trangThai.tuanKhong && nguyenDong ? q.hao[nguyen.tieuBieu - 1] : null,
     });
+    const tranh = ngayNenTranh({ x: dungHao, dong: dungThan.dong, q, diem: dungDiem, kyCoLuc: ky.coLuc && !thamSinh });
 
     return {
       loaiViec: viec.ma, tenLoaiViec: viec.ten, dungThan, nguyenThan: nguyen, kyThan: ky, cuuThan: cuu,
+      ngayTranh: tranh.loi, ngayTranhChi: tranh.chi,   // ngày, tháng nên dè chừng (suy từ sinh khắc, không phải ứng kỳ của sách)
       lucHao: luc, ketLuan, loi, sinhKhac, theUng, ungKy: uk.loi, ungKyChi: uk.chi,   // ungKyChi: các chi nhắc tới trong gợi ý ứng kỳ, để tra ra ngày
     };
   }

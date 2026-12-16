@@ -262,6 +262,23 @@ const coLy = (r, viTri, mau) => r.lucHao[viTri - 1].lyDo.some(l => mau.test(l.ch
   uk(luan(tinh('Thuần Càn'), 'taiLoc'), /Việc gần thì ứng theo ngày, giờ; việc xa thì ứng theo tháng, năm\./);
 }
 
+// Ngày, tháng nên dè chừng
+{
+  const co = (r, mau) => assert.ok(r.ngayTranh.some(x => mau.test(x)), String(mau) + ' — ' + r.ngayTranh.join(' | '));
+  const THU = T(2024, 9, 20);
+  let r = luan(tinh('Thuần Càn'), 'taiLoc', THU);   // Dụng thần Dần Mộc, Kỵ thần Kim đang có lực
+  co(r, /^Ngày, tháng Thân, Dậu \(Kim, hành của Kỵ thần\) khắc Dụng thần Mộc: Kỵ thần trong quẻ đang có lực/);
+  co(r, /Dụng thần đang có lực nên các ngày trên chỉ gây chậm trễ/);
+  assert.deepEqual(r.ngayTranhChi.map(c => D.CHI[c]), ['Thân', 'Dậu']);
+  r = luan(tinh('Thuần Càn'), 'taiLoc', T(2024, 9, 17));   // tháng Dậu ngày Thân: Dần tĩnh, rất yếu
+  co(r, /Dụng thần đang yếu: ngày, tháng Mùi \(mộ của Mộc\) và Thân \(tuyệt\)/);
+  co(r, /Dụng thần tĩnh mà yếu: ngày Thân xung nó thì dễ vỡ/);
+  r = luan(dong('Thuần Đoài', 5), 'dungHD', T(2024, 2, 12));   // Dậu hóa Thân: thoái thần
+  co(r, /Dụng thần hóa thoái thần: kỵ ngày, tháng Thân, Dần\./);
+  r = luan(tinh('Thuần Càn'), 'taiLoc');   // tháng Dần: Kỵ thần Thân nguyệt phá, không có lực
+  co(r, /Kỵ thần trong quẻ không có lực nên chỉ cần dè chừng/);
+}
+
 // Mọi quẻ × mọi loại việc × vài thời điểm, tĩnh và động: luận được, đủ trường, lời luận không rỗng
 {
   const KL = ['Thuận lợi', 'Tương đối thuận', 'Còn giằng co, chưa rõ', 'Khó', 'Bất lợi'];
@@ -274,6 +291,7 @@ const coLy = (r, viTri, mau) => r.lucHao[viTri - 1].lyDo.some(l => mau.test(l.ch
         assert.ok(KL.includes(r.ketLuan.ten)); assert.equal(r.lucHao.length, 6); assert.ok(r.loi.length >= 3 && r.ungKy.length >= 1 && r.sinhKhac.length >= 1 && r.theUng.length >= 3);
         assert.ok(r.loi.every(l => l.chu && !/undefined|null|NaN/.test(l.chu)), q.ten + ' ' + v.ma + ': ' + r.loi.map(l => l.chu).join(' | '));
         assert.ok(r.ungKy.every(x => !/undefined|null|NaN/.test(x)));
+        assert.ok(r.ngayTranh.length >= 1 && r.ngayTranh.every(x => !/undefined|null|NaN/.test(x)) && r.ngayTranhChi.every(c => r.ngayTranh.join(' ').includes(D.CHI[c])));
         for (const l of [...r.sinhKhac, ...r.theUng]) assert.ok(l.chu && !/undefined|null|NaN/.test(l.chu), q.ten + ' ' + v.ma + ': ' + l.chu);
         assert.ok(Number.isInteger(r.ketLuan.diem) && Number.isInteger(r.dungThan.diem));
         assert.ok(r.dungThan.hao || r.dungThan.phucDuoiHao);
