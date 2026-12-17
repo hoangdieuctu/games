@@ -362,11 +362,11 @@ button:disabled { opacity: .4; cursor: default; }
 .actions button.debt-tab { min-width: 150px; }
 .actions button.debt-tab.on { background: #ffe58a; border-color: #ffd23f; }
 .actions .debt-opts { flex: 0 0 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; background: rgba(15,23,42,.86); border: 2px solid #f87171; border-radius: 14px; padding: 5px 8px 7px; box-shadow: 0 3px 10px rgba(0,0,0,.35); }
-.actions .debt-opts.auc { border-color: #fbbf24; }
+.actions .debt-opts.opt-auc { border-color: #fbbf24; }
 .actions .debt-opts .debt-cap { flex: 0 0 100%; text-align: center; color: #e2e8f0; font-weight: 700; font-size: 12.5px; }
 .actions .debt-opts button.opt { min-height: 32px; padding: 3px 12px; font-size: 13.5px; gap: 6px; box-shadow: 0 2px 0 rgba(0,0,0,.28), 0 4px 8px rgba(0,0,0,.3); }
 .actions .debt-opts button.opt small { font-size: 12.5px; font-weight: 800; opacity: 1; color: #15803d; }
-.actions .debt-opts.auc button.opt small { color: #b45309; }
+.actions .debt-opts.opt-auc button.opt small { color: #b45309; }
 
 .dock { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; padding: 6px 8px 10px; }
 .dock button {
@@ -5340,7 +5340,7 @@ function renderActions() {
       }
       if (debtTab.tab) {
         const mort = debtTab.tab === 'mort', row = document.createElement('div');
-        row.className = 'debt-opts ' + (mort ? 'mort' : 'auc');
+        row.className = 'debt-opts ' + (mort ? 'opt-mort' : 'opt-auc'); // không dùng .mort: lớp đó (dấu thế chấp trên bàn) tắt pointer-events
         const cap = document.createElement('div'); cap.className = 'debt-cap';
         cap.textContent = mort ? 'Chọn Biểu tượng để thế chấp — tiền nhận ngay:' : 'Chọn Biểu tượng để đem ra đấu giá — giá sàn:';
         row.appendChild(cap);
