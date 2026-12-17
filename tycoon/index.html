@@ -3031,6 +3031,7 @@ function drawOwnership() {
       el('rect', { x: r.x + TI + 2, y: r.y + TI + 2, width: r.w - 2 * TI - 4, height: r.h - 2 * TI - 4, fill: 'none', stroke: C.main, 'stroke-width': 4 }, tg);
       if (mono) drawMonopoly(tg, i, p.owner);
       if (q.t === 'tour') drawTourOwned(tg, i, p.owner);
+      else if (p.lv > 0) drawCityRent(i, p.owner, G);
     } else bg.style.fill = '';
     // đang thế chấp: phủ đỏ nhạt + viền đỏ nét đứt chạy quanh ô
     if (p.mort) el('rect', { class: 'mort-edge', x: r.x + TI + 7, y: r.y + TI + 7, width: r.w - 2 * TI - 14, height: r.h - 2 * TI - 14, rx: 4, fill: 'rgba(232,50,60,.16)', stroke: '#e8323c', 'stroke-width': 3.5, 'stroke-dasharray': '9 6' }, tg);
@@ -3152,6 +3153,15 @@ function drawTourOwned(g, i, owner) {
   // phí hiện tại (tăng theo số điểm chủ đang có và số lượt khách đã ghé)
   el('rect', { x: -18, y: 9, width: 36, height: 14, rx: 7, fill: C.main, stroke: '#fff', 'stroke-width': 1.5 }, t);
   txt(0, 16.5, 'fest-ribbon', fmt(rentBase(G, i)), t, { style: 'font-size:10px;letter-spacing:0' });
+}
+// thành phố đã có chủ: viên phí tham quan hiện tại (như điểm du lịch) đứng thẳng trên dải màu chủ ở mép ngoài ô,
+// không che dải nhà, tên ô hay quân; ô đang được nhắc lên thì viên phí dời theo
+function drawCityRent(i, owner, G) {
+  const C = col(owner), label = fmt(rentBase(G, i)), w = Math.max(30, label.length * 6.2 + 10);
+  const [X, Y] = proj(...toB(i, 0, CORNER / 2 - 5), G.lift === i ? -LIFT_H : 0), t = el('g', { transform: `translate(${X.toFixed(1)} ${Y.toFixed(1)})`, class: 'rent-pill' }, $('gOwnB'));
+  el('rect', { x: -w / 2, y: -7, width: w, height: 14, rx: 7, fill: C.main, stroke: '#fff', 'stroke-width': 1.5 }, t);
+  txt(0, .5, 'fest-ribbon', label, t, { style: 'font-size:10px;letter-spacing:0' });
+  el('title', {}, t).textContent = `Phí tham quan ${SQ[i].name}: ${label}`;
 }
 // ô đang mở lễ hội: nền vàng (tô ở drawOwnership), viền vàng và nhãn ×N trên dải nhà
 function drawFestival(g, i) {
