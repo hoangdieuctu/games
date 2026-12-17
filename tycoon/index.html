@@ -3154,7 +3154,7 @@ function drawTourOwned(g, i, owner) {
   el('rect', { x: -18, y: 9, width: 36, height: 14, rx: 7, fill: C.main, stroke: '#fff', 'stroke-width': 1.5 }, t);
   txt(0, 16.5, 'fest-ribbon', fmt(rentBase(G, i)), t, { style: 'font-size:10px;letter-spacing:0' });
 }
-// thành phố đã có chủ: phí tham quan hiện tại sơn lên thành nổi của ô — mặt bên dài nhìn thấy được (hàng gần: thành ngoài,
+// thành phố đã có chủ: phí tham quan hiện tại sơn lên thành nổi của ô — mặt bên ngắn nhìn thấy được (hàng gần: thành ngoài,
 // hàng xa: thành phía trong bàn) tô màu chủ, số trắng chạy dọc theo thành; nằm dưới chân ô nên quân đứng trên ô không che.
 // Bàn phẳng (điện thoại) không thấy thành ô: viên phí màu chủ đứng thẳng ở mép ngoài ô. Ô được nhắc lên thì dời theo.
 function drawCityRent(i, owner, G) {
@@ -3166,10 +3166,11 @@ function drawCityRent(i, owner, G) {
     el('rect', { x: -w / 2, y: -7, width: w, height: 14, rx: 7, fill: C.main, stroke: '#fff', 'stroke-width': 1.5 }, t);
     txt(0, .5, 'fest-ribbon', label, t, { style: 'font-size:10px;letter-spacing:0' });
   } else {
-    // cạnh dài nhất trong các cạnh quay về phía người xem (cùng phép chọn mặt với prismSides)
+    // cạnh ngắn trong các cạnh quay về phía người xem (cùng phép chọn mặt với prismSides): thành ngoài / thành phía trong bàn,
+    // không phải thành dài giáp ô kế bên (chữ sẽ đè lên ô đó)
     const P = tilePts(i, TI).map(p => proj(p[0], p[1], dz));
-    let a = null, b = null, L = 0;
-    P.forEach((p, k) => { const q = P[(k + 1) % P.length], d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (q[0] < p[0] && d > L) { a = p; b = q; L = d; } });
+    let a = null, b = null, L = Infinity;
+    P.forEach((p, k) => { const q = P[(k + 1) % P.length], d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (q[0] < p[0] && d < L) { a = p; b = q; L = d; } });
     if (!a) return;
     const pts = [a, b, [b[0], b[1] + SLAB], [a[0], a[1] + SLAB]].map(p => p.map(v => v.toFixed(1)).join(',')).join(' ');
     t = el('g', { class: 'rent-pill' }, gb);
