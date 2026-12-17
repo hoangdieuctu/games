@@ -146,6 +146,9 @@
       h('ul', { class: 'loi-luan' }, lg.sinhKhac.map(l => h('li', { class: l.loai }, l.chu))),
       h('p', { class: 'lbl' }, 'Thế và Ứng'),
       h('ul', { class: 'loi-luan' }, lg.theUng.map(l => h('li', { class: l.loai }, l.chu))),
+      h('p', { class: 'lbl' }, 'Lục thú (tượng phụ)'),
+      h('ul', { class: 'loi-luan' }, lg.lucThu.map(l => h('li', { class: l.loai }, l.chu))),
+      h('p', { class: 'mo' }, 'Lục thú chỉ tả dáng vẻ, tính chất của việc; cát hung vẫn theo Dụng thần và sinh khắc, nên mục này không tính vào nhận định.'),
       lg.banMenh && [
         h('p', { class: 'lbl' }, `Bản mệnh người hỏi — tuổi ${lg.banMenh.ten} (${D.HANH[lg.banMenh.hanh]})`),
         h('ul', { class: 'loi-luan' }, lg.banMenh.loi.map(l => h('li', { class: l.loai }, l.chu))),

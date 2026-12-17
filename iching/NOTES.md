@@ -155,6 +155,8 @@ Thang điểm lực sáu hào vẫn là thang tự đặt; nó chỉ còn dùng 
 
 - Thọ nguyên (loại việc `thoNguyen`, Dụng thần là hào Thế): ngoài phần luận chung còn có mục riêng ở `luanGiai.thoNguyen` — lực hào Thế, Nguyên thần là nguồn nuôi thọ, Kỵ thần động, Thế không / phá / mộ / hóa khắc / hóa mộ tuyệt / tiến thoái, Quan Quỷ hay Tử Tôn trì Thế, Quan Quỷ động khắc Thế, Tử Tôn động, và các năm nên giữ gìn (lấy từ `ngayNenTranh`, hiểu theo năm). Nhận định hiện là "Gốc thọ vững / khá / trung bình / yếu". **Cố ý không suy số tuổi hay năm mất.** Viết theo hiểu biết chung, **chưa đối chiếu chương Thọ nguyên của Tăng San Bốc Dịch**.
 
+- Lục thú (`xetLucThu`, kết quả ở `luanGiai.lucThu`): tả tính chất việc theo thú lâm Dụng thần, hào Thế, Kỵ thần có lực và các hào động; thêm bảng thú gặp lục thân (`THU_THAN`, ví dụ Bạch Hổ lâm Quan Quỷ, Huyền Vũ lâm Huynh Đệ) cho hào động, Dụng thần, và mọi hào Quan Quỷ khi xem bệnh, xem thọ. **Không cộng trừ vào nhận định** (sách ch. 18: lục thú không định cát hung). Lời tượng viết theo hiểu biết chung, chưa đối chiếu nguyên văn.
+
 **Cần đối chiếu sách — phần này độ tin cậy thấp hơn phần an quẻ**
 1. **Thang điểm lực hào và ngưỡng nhận định là thang tự đặt** (ví dụ lâm nguyệt +3, nguyệt phá −3, hồi đầu khắc −3). Sách không chấm điểm; thang này chỉ để xếp mạnh yếu và có thể cho nhận định sai ở quẻ phức tạp.
 2. Thứ tự ưu tiên khi Dụng thần hiện hai nơi.
@@ -162,6 +164,6 @@ Thang điểm lực sáu hào vẫn là thang tự đặt; nó chỉ còn dùng 
 4. Câu chữ về quan hệ Dụng thần – Thế, Thế – Ứng, gián hào, quẻ lục xung/lục hợp; và quy ước "bên tác động đang tĩnh thì mới là thế, chưa thành việc".
 5. Quy tắc ứng kỳ: mới là gợi ý chi ngày/tháng, chưa xét xa gần (ngày, tháng hay năm).
 6. Điều kiện "tiến chưa tiến, thoái chưa thoái" (đang lấy: hào biến không/phá, hào động hưu tù hay vượng tướng).
-7. Chưa xét: độc phát, độc tĩnh, tam hình, lục hại, phản ngâm, phục ngâm, hóa mộ, hóa tuyệt, hợp xứ phùng xung, xung trung phùng hợp theo nhật nguyệt, lục thú.
+7. Chưa xét: độc phát, độc tĩnh, tam hình, lục hại, phản ngâm, phục ngâm, hóa mộ, hóa tuyệt, hợp xứ phùng xung, xung trung phùng hợp theo nhật nguyệt.
 
 Muốn thêm lớp sinh lời bằng AI sau này: chỉ cần đọc `q.luanGiai` (đã có đủ Dụng thần, lực hào, lý do) và viết lại thành văn; phần tính vẫn nằm ở `interpret.js`.

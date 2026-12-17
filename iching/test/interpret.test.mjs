@@ -332,6 +332,28 @@ const coLy = (r, viTri, mau) => r.lucHao[viTri - 1].lyDo.some(l => mau.test(l.ch
   assert.ok(soTT > 0 && soMuc.size >= 3);
 }
 
+// Lục thú (tượng phụ): tả tính chất việc theo thú lâm Dụng thần, Thế, Kỵ thần, hào động; không đổi nhận định
+{
+  const co = (r, mau) => assert.ok(r.lucThu.some(l => mau.test(l.chu)), String(mau) + ' không có trong: ' + r.lucThu.map(l => l.chu).join(' | '));
+  // ngày Giáp Thìn: Thanh Long khởi hào sơ → hào 1..6 = Thanh Long, Chu Tước, Câu Trần, Đằng Xà, Bạch Hổ, Huyền Vũ
+  let r = luan(tinh('Thuần Càn'), 'taiLoc');   // Thê Tài Dần hào 2: Chu Tước; Thế hào 6: Huyền Vũ
+  co(r, /^Chu Tước lâm Dụng thần \(hào 2\)/); co(r, /^Huyền Vũ lâm Thế \(hào 6\)/);
+  r = luan(tinh('Thuần Càn'), 'banThan');
+  co(r, /^Huyền Vũ lâm Dụng thần \(hào 6\)/); co(r, /Dụng thần cũng là hào Thế/);
+  r = luan(dong('Thuần Càn', 4), 'taiLoc');    // hào 4 Quan Quỷ Ngọ động lâm Đằng Xà
+  co(r, /Hào 4 Quan Quỷ động lâm Đằng Xà/); co(r, /Đằng Xà lâm Quan Quỷ \(hào 4, động\): kinh sợ/);
+  assert.equal(r.ketLuan.diem, luan(dong('Thuần Càn', 4), 'taiLoc').ketLuan.diem);
+  r = luan(tinh('Thuần Càn'), 'benh', T(2024, 2, 16));   // ngày Canh Tuất: Bạch Hổ khởi hào sơ → hào 4 (Quan Quỷ Ngọ) lâm Chu Tước... xem bệnh xét cả Quan Quỷ tĩnh
+  const quy = Q.anQue({ hao: tinh('Thuần Càn'), thoiGian: T(2024, 2, 16) }).hao[3];
+  co(r, new RegExp(quy.tenLucThu + ' lâm Quan Quỷ \\(hào 4, (tĩnh|ám động)\\)'));
+  const thieu = Q.anQue({ hao: tinh('Thiên Phong Cấu'), thoiGian: GIAP_THIN }).lucThanThieu[0];   // quẻ Cấu thiếu một lục thân: Dụng thần phải lấy phục thần
+  r = luan(tinh('Thiên Phong Cấu'), ['dungHD', 'dungTT', 'dungTAI', 'dungQUAN', 'dungPM'][thieu]);
+  assert.equal(r.dungThan.hao, null); co(r, /Dụng thần đang phục nên không mang lục thú/);
+  // cầu công danh: Quan Quỷ là Dụng thần thì không đọc theo nghĩa xấu của "thú lâm Quan Quỷ"
+  r = L.luan(Q.anQue({ hao: [9, 7, 7, 9, 7, 8], thoiGian: T(2026, 12, 17, 10) }), 'congDanh');
+  assert.ok(!r.lucThu.some(l => /lâm Quan Quỷ \(hào 2/.test(l.chu)));
+}
+
 // Mọi quẻ × mọi loại việc × vài thời điểm, tĩnh và động: luận được, đủ trường, lời luận không rỗng
 {
   const KL = ['Thuận lợi', 'Tương đối thuận', 'Còn giằng co, chưa rõ', 'Khó', 'Bất lợi'];
@@ -347,6 +369,7 @@ const coLy = (r, viTri, mau) => r.lucHao[viTri - 1].lyDo.some(l => mau.test(l.ch
         assert.ok(r.ngayTranh.length >= 1 && r.ngayTranh.every(x => !/undefined|null|NaN/.test(x)) && r.ngayTranhChi.every(c => r.ngayTranh.join(' ').includes(D.CHI[c])));
         for (const l of [...r.sinhKhac, ...r.theUng]) assert.ok(l.chu && !/undefined|null|NaN/.test(l.chu), q.ten + ' ' + v.ma + ': ' + l.chu);
         assert.ok(Number.isInteger(r.ketLuan.diem) && Number.isInteger(r.dungThan.diem));
+        assert.ok(r.lucThu.length >= 2 && r.lucThu.every(l => l.chu && ['tot', 'xau', 'thuong'].includes(l.loai) && !/undefined|null|NaN/.test(l.chu)), q.ten + ' ' + v.ma + ': ' + r.lucThu.map(l => l.chu).join(' | '));
         const b = L.luan(que, v.ma, { namSinh: 1960 + n % 60 }).banMenh;
         assert.ok(b.loi.length >= 2 && b.loi.every(l => l.chu && ['tot', 'xau', 'thuong'].includes(l.loai) && !/undefined|null|NaN/.test(l.chu)), q.ten + ' ' + v.ma + ': ' + b.loi.map(l => l.chu).join(' | '));
         assert.ok(r.dungThan.hao || r.dungThan.phucDuoiHao);

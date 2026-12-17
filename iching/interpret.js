@@ -200,6 +200,45 @@
     return { loi: kq, chi: [...chi] };
   }
 
+  // Lục thú (tượng phụ): chỉ tả dáng vẻ, tính chất của việc; KHÔNG định cát hung và không cộng trừ vào nhận định (Tăng San Bốc Dịch ch. 18).
+  // Thứ tự theo D.LUC_THU: Thanh Long, Chu Tước, Câu Trần, Đằng Xà, Bạch Hổ, Huyền Vũ. Lời tượng viết theo hiểu biết chung, chưa đối chiếu nguyên văn.
+  const TUONG_THU = [
+    { viec: 'việc có vẻ vui, danh chính ngôn thuận, hay dính tới hỷ sự, tiền của', minh: 'mình đang vui vẻ, hòa nhã, giữ thể diện', dong: 'biến chuyển mang tin vui, hỷ sự', ky: 'trở ngại đến từ ham vui, tửu sắc, hoặc vui quá hóa hỏng' },
+    { viec: 'việc dính tới lời nói, giấy tờ, tin tức, tranh luận', minh: 'mình nóng ruột, nói nhiều, đang chờ tin', dong: 'có tin tức, văn thư, lời qua tiếng lại', ky: 'trở ngại đến từ khẩu thiệt, thị phi, giấy tờ' },
+    { viec: 'việc chậm, ì, hay dính tới đất đai, nhà cửa, việc cũ', minh: 'mình chậm chắc, do dự, đang bị ràng buộc', dong: 'có vướng mắc kéo dài, chuyện đất đai hoặc công quyền', ky: 'trở ngại đến từ sự trì trệ, thủ tục, tranh chấp đất đai' },
+    { viec: 'việc quanh co, hư hư thực thực, nhiều lo nghĩ', minh: 'mình đa nghi, bất an, hay nghĩ quẩn', dong: 'có chuyện kinh sợ, kỳ lạ, vướng víu khó gỡ', ky: 'trở ngại đến từ lo sợ hão, dối trá, dây dưa' },
+    { viec: 'việc gấp và gắt, dễ dính tới va chạm, bệnh tật, tang thương', minh: 'mình cứng rắn, nóng nảy, dễ làm quá tay', dong: 'biến chuyển nhanh và mạnh, đề phòng thương tổn, tang sự', ky: 'trở ngại hung và đến nhanh: tai nạn, bệnh tật, tranh đấu' },
+    { viec: 'việc có phần khuất tất, kín đáo, chưa minh bạch', minh: 'mình giấu ý, tính toán ngầm, hoặc đang mờ mịt', dong: 'có chuyện ám muội, đề phòng mất mát, lừa gạt', ky: 'trở ngại đến từ trộm cắp, lừa dối, tiểu nhân ngầm hại' },
+  ];
+  // Lục thú gặp lục thân: [thú, lục thân, loại, lời]
+  const THU_THAN = [
+    [0, TAI, 'tot', 'tiền của đến trong vui vẻ, chính đáng'], [0, TT, 'tot', 'phúc lộc, vui về con cháu; xem bệnh là gặp thuốc hay thầy giỏi'], [0, QUAN, 'tot', 'hỷ sự về công danh, chức vị'],
+    [1, QUAN, 'xau', 'khẩu thiệt, kiện tụng, rắc rối giấy tờ với cửa quan'], [1, PM, 'thuong', 'văn thư, tin tức, giấy tờ đang chuyển'],
+    [2, QUAN, 'thuong', 'vướng công quyền, đất đai; bệnh thì dây dưa lâu khỏi'],
+    [3, QUAN, 'xau', 'kinh sợ, ác mộng, chuyện quái lạ, lo âu triền miên'],
+    [4, QUAN, 'xau', 'hung: đề phòng bệnh nặng, thương tích, tang sự, hình phạt'], [4, HD, 'xau', 'tranh đoạt gay gắt, phá tài'], [4, PM, 'thuong', 'đề phòng việc buồn về bề trên, hư hỏng nhà xe'],
+    [5, QUAN, 'xau', 'đề phòng trộm cắp, kẻ gian, việc ám muội'], [5, TAI, 'thuong', 'tiền của khuất tất hoặc dễ hao ngầm'], [5, HD, 'xau', 'đề phòng bị lừa, mất của vì người quen'],
+  ];
+  // c: { q, dungHao, phuc, the, kyHao: hào Kỵ thần có lực (hoặc null), laBenh, dungLaLucThan: Dụng thần chọn theo lục thân (không phải Thế / Ứng) }
+  function xetLucThu(c) {
+    const q = c.q, loi = [], noi = (loai, chu) => loi.push({ loai, chu }), daNoi = new Set();
+    const dung = c.phuc ? null : c.dungHao, ten = x => x.tenLucThu, T = x => TUONG_THU[x.lucThu];
+    if (dung) { noi('thuong', `${ten(dung)} lâm Dụng thần (hào ${dung.viTri}): ${T(dung).viec}.`); daNoi.add(dung.viTri); }
+    else noi('thuong', `Dụng thần đang phục nên không mang lục thú; phi thần hào ${c.phuc.phi} lâm ${ten(q.hao[c.phuc.phi - 1])}: bề ngoài ${T(q.hao[c.phuc.phi - 1]).viec}.`);
+    if (!daNoi.has(c.the.viTri)) { noi('thuong', `${ten(c.the)} lâm Thế (hào ${c.the.viTri}): ${T(c.the).minh}.`); daNoi.add(c.the.viTri); }
+    else noi('thuong', `Dụng thần cũng là hào Thế: ${T(c.the).minh}.`);
+    if (c.kyHao && !daNoi.has(c.kyHao.viTri)) { noi('thuong', `${ten(c.kyHao)} lâm Kỵ thần (hào ${c.kyHao.viTri} ${c.kyHao.tenLucThan}): ${T(c.kyHao).ky}.`); daNoi.add(c.kyHao.viTri); }
+    for (const x of q.hao) if ((x.dong || x.amDong) && !daNoi.has(x.viTri)) noi('thuong', `Hào ${x.viTri} ${x.tenLucThan} ${x.dong ? 'động' : 'ám động'} lâm ${ten(x)}: ${T(x).dong}.`);
+    // lục thú gặp lục thân: xét hào động, ám động, Dụng thần; xem bệnh, xem thọ thì xét thêm mọi hào Quan Quỷ
+    for (const x of q.hao) {
+      if (!(x.dong || x.amDong || x === dung || (c.laBenh && x.lucThan === QUAN))) continue;
+      const m = THU_THAN.find(v => v[0] === x.lucThu && v[1] === x.lucThan);
+      // lục thân đang được cầu (Dụng thần chọn theo lục thân) thì không đọc theo nghĩa xấu của nó, ví dụ cầu công danh mà Chu Tước lâm Quan Quỷ
+      if (m && !(x === dung && c.dungLaLucThan && m[2] === 'xau')) noi(m[2], `${ten(x)} lâm ${x.tenLucThan} (hào ${x.viTri}${x.dong ? ', động' : x.amDong ? ', ám động' : ', tĩnh'}): ${m[3]}${x.dong || x.amDong ? '' : ' — hào tĩnh nên mới là dấu hiệu'}.`);
+    }
+    return loi;
+  }
+
   // Bản mệnh người hỏi: địa chi năm sinh (tuổi) đem so với quẻ, với năm tháng ngày gieo, hào động và Dụng thần.
   // LƯU Ý: phép tham khảo thêm theo cách dùng chung của Bốc Phệ, CHƯA đối chiếu Tăng San Bốc Dịch (sách lấy Dụng thần làm chính);
   // vì vậy KHÔNG cộng trừ vào nhận định chung. c: { q, luc, nam: năm sinh âm lịch, dungHao, laBenh }
@@ -537,6 +576,7 @@
     const banMenh = Number.isInteger(tuy.namSinh) ? xetBanMenh({ q, luc, nam: tuy.namSinh, dungHao, laBenh: viec.ma === 'benh' || viec.ma === 'thoNguyen' }) : null;
 
     return {
+      lucThu: xetLucThu({ q, dungHao, phuc, the, dungLaLucThan: dungKieu === 'lucThan', kyHao: ky.coLuc && !thamSinh ? q.hao[ky.tieuBieu - 1] : null, laBenh: viec.ma === 'benh' || viec.ma === 'thoNguyen' }),   // tượng phụ, không tính vào nhận định
       banMenh, thoNguyen,   // thoNguyen: chỉ có khi loại việc là 'thoNguyen'
       loaiViec: viec.ma, tenLoaiViec: viec.ten, dungThan, nguyenThan: nguyen, kyThan: ky, cuuThan: cuu,
       ngayTranh: tranh.loi, ngayTranhChi: tranh.chi,   // ngày, tháng nên dè chừng (suy từ sinh khắc, không phải ứng kỳ của sách)
