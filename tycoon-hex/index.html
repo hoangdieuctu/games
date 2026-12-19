@@ -4493,6 +4493,7 @@ const busMs = n => Math.max(BUS_STEP_MS * 2, Math.abs(n) * BUS_STEP_MS);
 const easeInOut = t => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 // khói xả sau đuôi xe: chấm xám phồng to, bay lên rồi tan
 function exhaust(x, y, bus) {
+  if (bus.parentNode !== $('gFx')) return; // xe đã bị gỡ (hẹn giờ kết thúc chạy trước khung hình cuối, vd. tab chạy nền)
   const r = 3.5 + Math.random() * 2, c = el('circle', { cx: x, cy: y, r, fill: Math.random() < 0.5 ? '#c9ced4' : '#9aa3ad', class: 'fx' });
   $('gFx').insertBefore(c, bus);
   const dx = (Math.random() - 0.5) * 8;
@@ -4552,8 +4553,10 @@ async function rideBus(s, from, n, tok, onStart) {
     if (now - lastPuff > 60 && t < 0.97) { lastPuff = now; exhaust(x + face * 17, y + 4 + bob, bus); }
   };
   await new Promise(res => {
-    const t0 = performance.now(), stop = setTimeout(res, ms + 300);
+    const t0 = performance.now(), stop = setTimeout(() => { over = true; res(); }, ms + 300);
+    let over = false; // hẹn giờ dự phòng đã kết thúc trước (vd. tab chạy nền): dừng vẽ, xe / máy bay đã được gỡ
     const frame = now => {
+      if (over) return;
       if (tok !== animTok) { clearTimeout(stop); return res(); }
       const t = Math.min(1, (now - t0) / ms);
       put(now, t);
@@ -4611,8 +4614,10 @@ async function ridePlane(s, from, to, tok, onMid) {
     }
   };
   await new Promise(res => {
-    const t0 = performance.now(), stop = setTimeout(res, PLANE_MS + 300);
+    const t0 = performance.now(), stop = setTimeout(() => { over = true; res(); }, PLANE_MS + 300);
+    let over = false; // hẹn giờ dự phòng đã kết thúc trước (vd. tab chạy nền): dừng vẽ, xe / máy bay đã được gỡ
     const frame = now => {
+      if (over) return;
       if (tok !== animTok) { clearTimeout(stop); return res(); }
       const t = Math.min(1, (now - t0) / PLANE_MS);
       put(now, t);
@@ -5465,7 +5470,7 @@ function liftActions(box) {
 }
 function renderActions() {
   const box = $('actions');
-  box.innerHTML = ''; $('parL').innerHTML = ''; $('parR').innerHTML = '';
+  box.innerHTML = ''; box.style.marginTop = ''; $('parL').innerHTML = ''; $('parR').innerHTML = ''; // liftActions có thể đã nhích khung lên
   if (G.phase !== 'play' || busy() || pending) return;
   const t = G.turn, P = G.pl[t];
   if (!canAct(t)) return;
@@ -5550,7 +5555,7 @@ function renderActions() {
         cap.textContent = k === 'loan' ? `Chọn số tiền vay — phải trả lại (lãi tăng dần, ${LOAN_ROUNDS} vòng):` : k === 'mort' ? `Chọn Biểu tượng để thế chấp — tiền nhận ngay, chuộc lại trong ${MORT_ROUNDS} vòng:` : `Chọn Biểu tượng để đem ra đấu giá ${AUC_MS / 1000} giây — giá sàn:`;
         row.appendChild(cap);
         if (k === 'loan') {
-          const fit = LOAN_PKGS.find(a => a >= short); // gói nhỏ nhất đủ trả nợ: tô nổi
+          const fit = short > 0 ? LOAN_PKGS.find(a => a >= short) : -1; // gói nhỏ nhất đủ trả nợ: tô nổi
           for (const a of loanList) {
             const b = btn(fmt(a), 'opt' + (a === fit ? ' fit' : ''), () => act('borrow', { amt: a }));
             const sm = document.createElement('small'); sm.textContent = `trả ${fmt(loanOwed({ amt: a, from: G.round }, G.round))}+`; b.appendChild(sm);
