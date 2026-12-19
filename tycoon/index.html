@@ -4322,6 +4322,7 @@ const easeInOut = t => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 // khói xả sau đuôi xe: chấm xám phồng to, bay lên rồi tan
 function exhaust(x, y, bus) {
   const r = 3.5 + Math.random() * 2, c = el('circle', { cx: x, cy: y, r, fill: Math.random() < 0.5 ? '#c9ced4' : '#9aa3ad', class: 'fx' });
+  if (bus.parentNode !== $('gFx')) return; // xe đã bị gỡ
   $('gFx').insertBefore(c, bus);
   const dx = (Math.random() - 0.5) * 8;
   c.animate([{ transform: 'translate(0,0) scale(.6)', opacity: .85 }, { transform: `translate(${dx}px,-14px) scale(2.6)`, opacity: 0 }], { duration: 650 + Math.random() * 250, easing: 'ease-out', fill: 'forwards' });
@@ -4380,8 +4381,10 @@ async function rideBus(s, from, n, tok, onStart) {
     if (now - lastPuff > 60 && t < 0.97) { lastPuff = now; exhaust(x + face * 17, y + 4 + bob, bus); }
   };
   await new Promise(res => {
-    const t0 = performance.now(), stop = setTimeout(res, ms + 300);
+    const t0 = performance.now(), stop = setTimeout(() => { over = true; res(); }, ms + 300);
+    let over = false; // hẹn giờ dự phòng đã kết thúc trước (vd. tab chạy nền): dừng vẽ, xe / máy bay đã được gỡ
     const frame = now => {
+      if (over) return;
       if (tok !== animTok) { clearTimeout(stop); return res(); }
       const t = Math.min(1, (now - t0) / ms);
       put(now, t);
@@ -4439,8 +4442,10 @@ async function ridePlane(s, from, to, tok, onMid) {
     }
   };
   await new Promise(res => {
-    const t0 = performance.now(), stop = setTimeout(res, PLANE_MS + 300);
+    const t0 = performance.now(), stop = setTimeout(() => { over = true; res(); }, PLANE_MS + 300);
+    let over = false; // hẹn giờ dự phòng đã kết thúc trước (vd. tab chạy nền): dừng vẽ, xe / máy bay đã được gỡ
     const frame = now => {
+      if (over) return;
       if (tok !== animTok) { clearTimeout(stop); return res(); }
       const t = Math.min(1, (now - t0) / PLANE_MS);
       put(now, t);

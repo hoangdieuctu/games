@@ -3339,17 +3339,25 @@ function drawTourOwned(g, i, owner) {
   txt(0, -2, 'sq-icon', tourIcon(i), t, { style: 'font-size:17px' });
   // phí hiện tại (tăng theo số điểm chủ đang có và số lượt khách đã ghé): drawRentOut, viên tiền ngoài mép ô như thành phố
 }
+// viên phí ngoài mép ô: bề rộng theo chữ, và vị trí trên màn hình — [X, Y, ux, uy, nửa bề dài theo hướng ra ngoài]
+const rentPillW = label => Math.max(30, label.length * 6.2 + 10);
+function rentOutAt(i, w, dz = 0) {
+  const r = rectOf(i), edge = r.y + r.h;
+  // hướng ra ngoài bàn trên màn hình; lùi ra đủ xa để cả viên phí nằm ngoài mép ô
+  const [ex, ey] = proj(...toB(i, 0, edge), dz), [fx, fy] = proj(...toB(i, 0, edge + 10), dz);
+  const dl = Math.hypot(fx - ex, fy - ey) || 1, ux = (fx - ex) / dl, uy = (fy - ey) / dl, half = Math.abs(ux) * w / 2 + Math.abs(uy) * 7;
+  const off = 4 + half + (uy > 0 ? SLAB : 0); // phía gần người xem: chừa thành ô
+  return [ex + ux * off, ey + uy * off, ux, uy, half];
+}
+// ô đang hiện viên phí ngoài mép (nút 💲 bật, có chủ: điểm du lịch hoặc thành phố đã có nhà)
+const hasRentOut = (G, i) => showRent && isProp(i) && G.props[i].owner >= 0 && (SQ[i].t === 'tour' || G.props[i].lv > 0);
 // ô đã có chủ (thành phố có nhà / điểm du lịch): phí tham quan hiện tại là viên tiền màu chủ đặt ngay ngoài mép ngoài ô,
 // trên mặt bàn — không đè tên ô, nhà, biểu tượng hay nhãn lễ hội. Ô được nhắc lên thì dời theo.
 function drawRentOut(i, owner) {
   if (!showRent) return;
   const G = viewG(), C = col(owner), label = fmt(rentBase(G, i)), dz = G.lift === i ? -LIFT_H : 0;
-  const w = Math.max(30, label.length * 6.2 + 10), r = rectOf(i), edge = r.y + r.h;
-  // hướng ra ngoài bàn trên màn hình; lùi ra đủ xa để cả viên phí nằm ngoài mép ô
-  const [ex, ey] = proj(...toB(i, 0, edge), dz), [fx, fy] = proj(...toB(i, 0, edge + 10), dz);
-  const dl = Math.hypot(fx - ex, fy - ey) || 1, ux = (fx - ex) / dl, uy = (fy - ey) / dl;
-  const off = 4 + Math.abs(ux) * w / 2 + Math.abs(uy) * 7 + (uy > 0 ? SLAB : 0); // phía gần người xem: chừa thành ô
-  const t = el('g', { transform: `translate(${(ex + ux * off).toFixed(1)} ${(ey + uy * off).toFixed(1)})`, class: 'rent-pill' }, $('gOwnB'));
+  const w = rentPillW(label), [X, Y] = rentOutAt(i, w, dz);
+  const t = el('g', { transform: `translate(${X.toFixed(1)} ${Y.toFixed(1)})`, class: 'rent-pill' }, $('gOwnB'));
   el('rect', { x: -w / 2, y: -7, width: w, height: 14, rx: 7, fill: C.main, stroke: '#fff', 'stroke-width': 1.5 }, t);
   txt(0, .5, 'fest-ribbon', label, t, { style: 'font-size:10px;letter-spacing:0' });
   el('title', {}, t).textContent = `Phí tham quan ${SQ[i].name}: ${label}`;
@@ -4038,7 +4046,7 @@ $('bMusic').onclick = () => {
 $('bMute').onclick = () => { muted = !muted; store.set('typhu6.mute', muted); syncMute(); if (!muted) audio(); };
 // ẩn / hiện phí tham quan trên bàn
 function syncRentBtn() { $('bRent').classList.toggle('off', !showRent); $('bRent').title = showRent ? 'Ẩn phí tham quan' : 'Hiện phí tham quan'; }
-$('bRent').onclick = () => { showRent = !showRent; store.set('typhu6.rent', showRent); syncRentBtn(); if (G) drawOwnership(); };
+$('bRent').onclick = () => { showRent = !showRent; store.set('typhu6.rent', showRent); syncRentBtn(); if (G) { drawOwnership(); paintSteps(); } };
 syncRentBtn();
 syncMute();
 
@@ -5257,7 +5265,7 @@ function paintSteps() {
   else if (canRoll()) { const t = G.turn, P = G.pl[t]; v = { t, pos: P.pos, mult: !P.jail && P.rolls < RACER_ROLLS && hasSkill(G, t, 'racer') ? 2 : 1 }; }
   // cùng một dãy số như đang hiện (paint() gọi lại liên tục, lúc bấm tung...) thì giữ nguyên,
   // vẽ lại sẽ chạy lại hiệu ứng nảy làm dãy số chớp tắt
-  const key = v ? [v.t, v.pos, v.mult, MODE, K].join() : '';
+  const key = v ? [v.t, v.pos, v.mult, MODE, K, showRent].join() : '';
   stepsShown = v;
   if (key === stepsKey && (key || !gs.firstChild)) return;
   stepsKey = key;
@@ -5268,7 +5276,11 @@ function paintSteps() {
     const i = (P.pos + k * mult) % N, r = rectOf(i), far = k === 1 && mult === 1; // tổng 1 không ra được
     el('rect', { x: r.x + TI, y: r.y + TI, width: r.w - 2 * TI, height: r.h - 2 * TI, rx: 5, fill: c, 'fill-opacity': far ? .05 : .13, stroke: c, 'stroke-opacity': .5, 'stroke-width': 2, 'pointer-events': 'none' }, tileG(tint, i));
     const o = 16, [fx, fy] = toB(i, 0, (r.y + r.h) * (isCorner(i) ? CSCALE : 1) + o);
-    const [x, y] = proj(fx, fy), b = el('g', { transform: `translate(${x} ${y})`, opacity: far ? .45 : 1 }, gs);
+    let [x, y] = proj(fx, fy);
+    // ô đang có viên phí ngoài mép (bàn nổi): số bước đứng xa hơn, ngay sau viên phí, để không che số phí
+    const VG = viewG();
+    if (MODE !== 'flat' && hasRentOut(VG, i)) { const [X, Y, ux, uy, half] = rentOutAt(i, rentPillW(fmt(rentBase(VG, i)))); x = X + ux * (half + 15); y = Y + uy * (half + 15); }
+    const b = el('g', { transform: `translate(${x} ${y})`, opacity: far ? .45 : 1 }, gs);
     const pop = el('g', { class: 'step-badge', style: `animation-delay:${k * 35}ms` }, b);
     const big = MODE === 'flat'; // điện thoại: bàn bị thu nhỏ một nửa nên số to hơn
     el('circle', { r: big ? 14 : 12, fill: c, stroke: '#fff', 'stroke-width': 2.5 }, pop);
