@@ -878,18 +878,25 @@ html.is-phone body{overflow:hidden}
     <div id="lbHostCtl">
       <div class="label">Thời lượng ván</div>
       <div class="seg" id="lbLen"></div>
+      <p class="rule" id="lbLenHint"></p>
       <div class="label">Tiền khởi đầu</div>
       <div class="seg" id="lbCash"></div>
+      <p class="rule" id="lbCashHint"></p>
       <div class="label">Sự kiện chung</div>
       <div class="seg" id="lbEv"></div>
+      <p class="rule" id="lbEvHint"></p>
       <div class="label">Thế chấp Biểu tượng</div>
       <div class="seg" id="lbMort"></div>
+      <p class="rule" id="lbMortHint"></p>
       <div class="label">Đấu giá Biểu tượng</div>
       <div class="seg" id="lbAuc"></div>
+      <p class="rule" id="lbAucHint"></p>
       <div class="label">Vay ngân hàng</div>
       <div class="seg" id="lbLoan"></div>
+      <p class="rule" id="lbLoanHint"></p>
       <div class="label">Nhân vật</div>
       <div class="seg" id="lbCharMode"></div>
+      <p class="rule" id="lbCharModeHint"></p>
       <label class="check"><input type="checkbox" id="lbFill"> Cho máy chơi các ghế còn trống</label>
       <div class="row"><button id="lbCancel">Huỷ phòng</button><button class="go" id="lbStart">Bắt đầu</button></div>
       <p class="rule center" id="lbHint"></p>
@@ -1554,7 +1561,7 @@ const aucHint = k => (AUC_MODES.find(x => x.key === k) || AUC_MODES[1]).hint;
 const mortHint = k => (MORT_MODES.find(x => x.key === k) || MORT_MODES[1]).hint;
 // chơi online: chủ phòng cho mỗi người tự chọn nhân vật, hoặc chia ngẫu nhiên (G.charRand) — vào ván mới biết mình là ai
 let charMode = store.get('typhu6.charmode', 'pick');
-const CHAR_MODES = [{ key: 'pick', label: 'Tự chọn' }, { key: 'rand', label: '🎲 Ngẫu nhiên' }];
+const CHAR_MODES = [{ key: 'pick', label: 'Tự chọn', hint: 'Mỗi người tự chọn nhân vật của mình ở mục Nhân vật của bạn; không ai trùng ai.' }, { key: 'rand', label: '🎲 Ngẫu nhiên', hint: 'Bắt đầu ván thì chia nhân vật ngẫu nhiên cho mọi người, không ai trùng ai; trong phòng chờ chưa ai biết mình là nhân vật nào.' }];
 const nameOf = k => (k === 0 ? (store.get('typhu6.name', '') || '').trim() || 'Bạn' : (localNames[k] || '').trim() || 'Người ' + COLORS[k].name);
 const roundsOf = key => (LENS.find(x => x.key === key) || LENS[1]).rounds;
 const TAX_POS = ALL.find(i => SQ[i].t === 'tax');
@@ -6405,13 +6412,17 @@ function guestMsg(d) {
 }
 
 // ── phòng chờ ──
+// dòng giải thích dưới mỗi lựa chọn: ván mới (suXxx → suXxxHint) và phòng chờ online (lbXxx → lbXxxHint)
+const segHint = (box, text) => { const h = $(box.id + 'Hint'); if (h) h.textContent = text; };
 function renderLenSeg(box) {
   box.innerHTML = '';
-  for (const L of LENS) box.appendChild(btn(L.label + ` · ${L.rounds} vòng`, gameLen === L.key ? 'on' : '', () => { gameLen = L.key; store.set('typhu6.len', gameLen); renderLenSeg(box); if (box.id === 'suLen') $('suLenHint').textContent = lenHint(gameLen); }));
+  for (const L of LENS) box.appendChild(btn(L.label + ` · ${L.rounds} vòng`, gameLen === L.key ? 'on' : '', () => { gameLen = L.key; store.set('typhu6.len', gameLen); renderLenSeg(box); }));
+  segHint(box, lenHint(gameLen));
 }
 function renderCashSeg(box) {
   box.innerHTML = '';
-  for (const C of CASHES) box.appendChild(btn(C.label, cashMode === C.key ? 'on' : '', () => { cashMode = C.key; store.set('typhu6.cash', cashMode); renderCashSeg(box); if (box.id === 'suCash') $('suCashHint').textContent = C.hint; }));
+  for (const C of CASHES) box.appendChild(btn(C.label, cashMode === C.key ? 'on' : '', () => { cashMode = C.key; store.set('typhu6.cash', cashMode); renderCashSeg(box); }));
+  segHint(box, cashHint(cashMode));
 }
 function renderCharModeSeg(box) {
   box.innerHTML = '';
@@ -6421,6 +6432,7 @@ function renderCharModeSeg(box) {
     if (net.on && net.host && G && G.phase === 'lobby') { G.charRand = M.key === 'rand'; commit({ type: 'lobby' }); }
     renderCharModeSeg(box);
   }));
+  segHint(box, (CHAR_MODES.find(M => M.key === cur) || CHAR_MODES[0]).hint);
 }
 function renderEvSeg(box) {
   box.innerHTML = '';
@@ -6429,8 +6441,8 @@ function renderEvSeg(box) {
     evMode = M.key; store.set('typhu6.events', evMode);
     if (net.on && net.host && G && G.phase === 'lobby') { G.noEv = M.key === 'off'; commit({ type: 'lobby' }); }
     renderEvSeg(box);
-    if (box.id === 'suEv') $('suEvHint').textContent = M.hint;
   }));
+  segHint(box, (EV_MODES.find(M => M.key === cur) || EV_MODES[0]).hint);
 }
 function renderMortSeg(box) {
   box.innerHTML = '';
@@ -6439,8 +6451,8 @@ function renderMortSeg(box) {
     mortMode = M.key; store.set('typhu6.mort', mortMode);
     if (net.on && net.host && G && G.phase === 'lobby') { G.mortOn = M.key === 'on'; commit({ type: 'lobby' }); }
     renderMortSeg(box);
-    if (box.id === 'suMort') $('suMortHint').textContent = M.hint;
   }));
+  segHint(box, (MORT_MODES.find(M => M.key === cur) || MORT_MODES[0]).hint);
 }
 function renderLoanSeg(box) {
   box.innerHTML = '';
@@ -6449,8 +6461,8 @@ function renderLoanSeg(box) {
     loanMode = M.key; store.set('typhu6.loan', loanMode);
     if (net.on && net.host && G && G.phase === 'lobby') { G.loanOn = M.key === 'on'; commit({ type: 'lobby' }); }
     renderLoanSeg(box);
-    if (box.id === 'suLoan') $('suLoanHint').textContent = M.hint;
   }));
+  segHint(box, (LOAN_MODES.find(M => M.key === cur) || LOAN_MODES[0]).hint);
 }
 function renderAucSeg(box) {
   box.innerHTML = '';
@@ -6459,8 +6471,8 @@ function renderAucSeg(box) {
     aucMode = M.key; store.set('typhu6.auc', aucMode);
     if (net.on && net.host && G && G.phase === 'lobby') { G.aucOn = M.key === 'on'; commit({ type: 'lobby' }); }
     renderAucSeg(box);
-    if (box.id === 'suAuc') $('suAucHint').textContent = M.hint;
   }));
+  segHint(box, (AUC_MODES.find(M => M.key === cur) || AUC_MODES[0]).hint);
 }
 const cashHint = k => (CASHES.find(x => x.key === k) || CASHES[2]).hint;
 function openLobby() {
