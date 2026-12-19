@@ -4868,7 +4868,7 @@ function stepText(st) {
     case 'charmFree': return `🌹 Lãng Tử ${w} được ${who(st.o)} mời vào chơi, khỏi trả ${fmt(st.amt)} ở ${nm(st.i)}`;
     case 'useFree': return `🎫 ${w} dùng vé miễn phí, khỏi trả ${fmt(st.amt)} ở ${nm(st.i)}`;
     case 'hack': return `💻 Hacker ${w} chiếm luôn ${nm(st.i)} của ${other(st.o)} — không mất đồng nào!`;
-    case 'rob': if (st.robin) return `🏹 Hiệp Đạo ${w} lấy ${fmt(st.amt)} (8%) của ${other(st.v)} — người giàu nhất!`; return `🦹 ${w} cướp ${fmt(st.amt)} (15%) của ${other(st.v)}!`;
+    case 'rob': if (st.robin) return `🏹 Hiệp Đạo ${w} lấy ${fmt(st.amt)} (${pct(ROBIN_RATE)}%) của ${other(st.v)} — người giàu nhất!`; return `🦹 ${w} cướp ${fmt(st.amt)} (${pct(ROB_RATE)}%) của ${other(st.v)}!`;
     case 'bonus': return `🐒 Ngộ Không ${w} ra đôi, nhận thưởng ${fmt(st.amt)}`;
     case 'interest': return st.ev ? `🏦 Ngân Hàng Chia Lãi: ${w} nhận ${fmt(st.amt)}` : `🏦 Chủ Ngân Hàng ${w} nhận lãi ${fmt(st.amt)}`;
     case 'homePay': return `🔑 ${w} về ${nm(st.i)} của mình, ngân hàng trả giá vốn ${fmt(st.amt)}`;
