@@ -359,8 +359,8 @@ button:disabled { opacity: .4; cursor: default; }
 /* lời nhắc đang chọn ô để làm gì (dòng trạng thái đã ẩn nên nhắc ngay trên nút) */
 .actions .act-break { flex: 0 0 100%; height: 0; }
 .actions .act-hint { flex: 0 0 100%; text-align: center; font-weight: 800; font-size: 14px; line-height: 1.3; color: #fff; background: rgba(15,23,42,.82); border: 2px solid #ffd23f; border-radius: 12px; padding: 5px 12px; box-shadow: 0 3px 10px rgba(0,0,0,.35); }
-/* bước nợ: hai nút chức năng Thế chấp / Đấu giá; bấm một nút mở hàng chọn Biểu tượng (chip nhỏ) ngay bên dưới */
-.actions button.debt-tab { min-width: 150px; }
+/* bước nợ: các nút chức năng (Vay /) Thế chấp / Đấu giá; bấm một nút mở hàng chọn (chip nhỏ) ngay bên dưới */
+.actions button.debt-tab { min-width: 120px; }
 .actions button.debt-tab.on { background: #ffe58a; border-color: #ffd23f; }
 .actions .debt-opts { flex: 0 0 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; background: rgba(15,23,42,.86); border: 2px solid #f87171; border-radius: 14px; padding: 5px 8px 7px; box-shadow: 0 3px 10px rgba(0,0,0,.35); }
 .actions .debt-opts.opt-auc { border-color: #fbbf24; }
@@ -368,6 +368,9 @@ button:disabled { opacity: .4; cursor: default; }
 .actions .debt-opts button.opt { min-height: 32px; padding: 3px 12px; font-size: 13.5px; gap: 6px; box-shadow: 0 2px 0 rgba(0,0,0,.28), 0 4px 8px rgba(0,0,0,.3); }
 .actions .debt-opts button.opt small { font-size: 12.5px; font-weight: 800; opacity: 1; color: #15803d; }
 .actions .debt-opts.opt-auc button.opt small { color: #b45309; }
+.actions .debt-opts.opt-loan { border-color: #4ade80; }
+.actions .debt-opts.opt-loan button.opt small { color: #1d4ed8; }
+.actions .debt-opts button.opt.fit { background: #dcfce7; border-color: #2e9d4f; }
 
 .dock { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; padding: 6px 8px 10px; }
 .dock button {
@@ -5489,17 +5492,16 @@ function renderActions() {
       act('bankrupt');
     });
     box.appendChild(b);
-    // dòng 2: vay ngân hàng (các gói vay)
-    const loanBtns = [];
-    if (canBorrow(G, t)) for (const a of LOAN_PKGS) loanBtns.push(btn(`🏦 Vay ${fmt(a)}`, a >= short && !LOAN_PKGS.some(b => b < a && b >= short) ? 'primary' : '', () => act('borrow', { amt: a }), false, `trả ${fmt(loanOwed({ amt: a, from: G.round }, G.round))}+ · ${LOAN_ROUNDS} vòng`));
-    if (loanBtns.length) { const br = document.createElement('div'); br.className = 'act-break'; box.append(br, ...loanBtns); }
-    // dòng 2: hai chức năng riêng — Thế chấp / Đấu giá Biểu tượng; bấm một nút mới mở hàng chọn Biểu tượng bên dưới
+    // dòng 2: ba chức năng riêng — Vay / Thế chấp / Đấu giá; bấm một nút mới mở hàng chọn bên dưới (gói vay hoặc Biểu tượng)
+    const loanList = canBorrow(G, t) ? LOAN_PKGS : [];
     const mortList = CITIES.filter(i => canMortgage(G, t, i)), aucList = CITIES.filter(i => canAuction(G, t, i));
+    const lists = { loan: loanList, mort: mortList, auc: aucList };
     if (debtTab.key !== G.turnNo) debtTab = { key: G.turnNo, tab: null }; // khoản nợ mới: đóng hết
-    if (debtTab.tab === 'mort' && !mortList.length || debtTab.tab === 'auc' && !aucList.length) debtTab.tab = null;
+    if (debtTab.tab && !lists[debtTab.tab].length) debtTab.tab = null;
     const tabs = [
-      mortList.length && { k: 'mort', label: '🔒 Thế chấp', sub: `nhận ${MORT_RATE * 100}% vốn · chuộc lại sau` },
-      aucList.length && { k: 'auc', label: '🔨 Đấu giá', sub: `sàn ${AUC_FLOOR * 100}% vốn · ${AUC_MS / 1000} giây` },
+      loanList.length && { k: 'loan', label: '🏦 Vay', sub: `tối đa ${fmt(LOAN_PKGS[LOAN_PKGS.length - 1])}` },
+      mortList.length && { k: 'mort', label: '🔒 Thế chấp', sub: `nhận ${MORT_RATE * 100}% vốn` },
+      aucList.length && { k: 'auc', label: '🔨 Đấu giá', sub: `sàn ${AUC_FLOOR * 100}% vốn` },
     ].filter(Boolean);
     if (tabs.length) {
       const br = document.createElement('div'); br.className = 'act-break'; box.appendChild(br);
@@ -5508,16 +5510,27 @@ function renderActions() {
         const b = btn(`${x.label} ${on ? '▴' : '▾'}`, 'debt-tab' + (on ? ' on' : ''), () => { debtTab.tab = on ? null : x.k; renderActions(); }, false, x.sub);
         box.appendChild(b);
       }
-      if (debtTab.tab) {
-        const mort = debtTab.tab === 'mort', row = document.createElement('div');
-        row.className = 'debt-opts ' + (mort ? 'opt-mort' : 'opt-auc'); // không dùng .mort: lớp đó (dấu thế chấp trên bàn) tắt pointer-events
+      const k = debtTab.tab;
+      if (k) {
+        const row = document.createElement('div');
+        row.className = 'debt-opts opt-' + k; // không dùng .mort: lớp đó (dấu thế chấp trên bàn) tắt pointer-events
         const cap = document.createElement('div'); cap.className = 'debt-cap';
-        cap.textContent = mort ? 'Chọn Biểu tượng để thế chấp — tiền nhận ngay:' : 'Chọn Biểu tượng để đem ra đấu giá — giá sàn:';
+        cap.textContent = k === 'loan' ? `Chọn số tiền vay — phải trả lại (lãi tăng dần, ${LOAN_ROUNDS} vòng):` : k === 'mort' ? `Chọn Biểu tượng để thế chấp — tiền nhận ngay, chuộc lại trong ${MORT_ROUNDS} vòng:` : `Chọn Biểu tượng để đem ra đấu giá ${AUC_MS / 1000} giây — giá sàn:`;
         row.appendChild(cap);
-        for (const i of mort ? mortList : aucList) {
-          const b = btn(SQ[i].name, 'opt', () => act(mort ? 'mortgage' : 'auction', { i }));
-          const sm = document.createElement('small'); sm.textContent = mort ? `+${fmt(mortAmt(G, i))}` : fmt(aucFloor(G, i)); b.appendChild(sm);
-          row.appendChild(b);
+        if (k === 'loan') {
+          const fit = LOAN_PKGS.find(a => a >= short); // gói nhỏ nhất đủ trả nợ: tô nổi
+          for (const a of loanList) {
+            const b = btn(fmt(a), 'opt' + (a === fit ? ' fit' : ''), () => act('borrow', { amt: a }));
+            const sm = document.createElement('small'); sm.textContent = `trả ${fmt(loanOwed({ amt: a, from: G.round }, G.round))}+`; b.appendChild(sm);
+            row.appendChild(b);
+          }
+        } else {
+          const mort = k === 'mort';
+          for (const i of mort ? mortList : aucList) {
+            const b = btn(SQ[i].name, 'opt', () => act(mort ? 'mortgage' : 'auction', { i }));
+            const sm = document.createElement('small'); sm.textContent = mort ? `+${fmt(mortAmt(G, i))}` : fmt(aucFloor(G, i)); b.appendChild(sm);
+            row.appendChild(b);
+          }
         }
         box.appendChild(row);
       }
