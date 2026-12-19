@@ -280,6 +280,10 @@ button:disabled { opacity: .4; cursor: default; }
 }
 .pl-props i.m { opacity: .35; }
 .pl .badge { font-size: 11px; font-weight: 800; white-space: nowrap; background: rgba(255,210,63,.2); color: #ffd23f; border-radius: 999px; padding: 0 7px; }
+/* đang nợ ngân hàng: nhãn đỏ; còn 1 vòng là đến hạn thì nhấp nháy */
+.pl .badge.loan { background: rgba(248,113,113,.22); color: #fca5a5; }
+.pl .badge.loan.due { background: #e8323c; color: #fff; animation: pulse-due 1.2s ease-in-out infinite; }
+@keyframes pulse-due { 50% { opacity: .55; } }
 /* đếm ngược trước khi máy đánh thay (trên thẻ người tới lượt); 10 giây cuối đỏ nhấp nháy */
 .pl .cd { flex: 0 0 auto; font-size: 11px; font-weight: 900; line-height: 18px; padding: 0 6px; border-radius: 999px; white-space: nowrap; background: rgba(0,0,0,.45); color: #ffd23f; border: 1px solid rgba(255,255,255,.2); }
 .pl .cd.urgent { background: var(--red); color: #fff; border-color: #fff; animation: cdblink .5s ease-in-out infinite alternate; }
@@ -5333,6 +5337,13 @@ function renderPlayers() {
       d.appendChild(gs);
     }
     const props = document.createElement('div'); props.className = 'pl-props';
+    // khoản vay ngân hàng đang nợ: số phải trả nếu trả ngay (gốc + lãi hiện tại) và số vòng còn lại
+    if (P.loan && !out) {
+      const owe = loanOwed(P.loan, G.round), left = P.loan.due - G.round, b = document.createElement('span');
+      b.className = 'badge loan' + (left <= 1 ? ' due' : ''); b.textContent = `🏦 nợ ${fmt(owe)} · ${left > 0 ? `còn ${left} vòng` : 'đến hạn'}`;
+      b.title = `Nợ ngân hàng: gốc ${fmt(P.loan.amt)}, lãi ${mortPct(loanRate(P.loan, G.round))} — trả ngay hết ${fmt(owe)}`;
+      props.appendChild(b);
+    }
     if (P.jail && !out) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = `🏝️ Côn Đảo · còn ${Math.max(1, 4 - P.jail)} lượt`; props.appendChild(b); }
     if (P.bus && !out) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = '🚌 lượt sau đi xe'; props.appendChild(b); }
     if (P.fly && !P.bus && !out) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = '✈️ lượt sau bay tới điểm du lịch'; props.appendChild(b); }
