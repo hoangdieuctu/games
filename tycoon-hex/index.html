@@ -3211,7 +3211,7 @@ function drawOwnership() {
       el('rect', { x: r.x + TI + 2, y: r.y + TI + 2, width: r.w - 2 * TI - 4, height: r.h - 2 * TI - 4, fill: 'none', stroke: C.main, 'stroke-width': 4 }, tg);
       if (mono) drawMonopoly(tg, i, p.owner);
       if (q.t === 'tour') drawTourOwned(tg, i, p.owner);
-      else if (p.lv > 0) drawCityRent(i, p.owner, G);
+      if (q.t === 'tour' || p.lv > 0) drawCityRent(i, p.owner, G); // phí tham quan sơn lên thành ô (thành phố và điểm du lịch)
     } else bg.style.fill = '';
     // đang thế chấp: phủ đỏ nhạt + viền đỏ nét đứt chạy quanh ô
     if (p.mort) el('rect', { class: 'mort-edge', x: r.x + TI + 7, y: r.y + TI + 7, width: r.w - 2 * TI - 14, height: r.h - 2 * TI - 14, rx: 4, fill: 'rgba(232,50,60,.16)', stroke: '#e8323c', 'stroke-width': 3.5, 'stroke-dasharray': '9 6' }, tg);
@@ -3330,11 +3330,9 @@ function drawTourOwned(g, i, owner) {
   }
   el('circle', { cx: 0, cy: -2, r: 14, fill: '#fff', stroke: C.main, 'stroke-width': 3.5 }, t);
   txt(0, -2, 'sq-icon', tourIcon(i), t, { style: 'font-size:17px' });
-  // phí hiện tại (tăng theo số điểm chủ đang có và số lượt khách đã ghé)
-  el('rect', { x: -18, y: 9, width: 36, height: 14, rx: 7, fill: C.main, stroke: '#fff', 'stroke-width': 1.5 }, t);
-  txt(0, 16.5, 'fest-ribbon', fmt(rentBase(G, i)), t, { style: 'font-size:10px;letter-spacing:0' });
+  // phí hiện tại (tăng theo số điểm chủ đang có và số lượt khách đã ghé): drawCityRent sơn lên thành ô như thành phố
 }
-// thành phố đã có chủ: phí tham quan hiện tại sơn lên thành nổi của ô — một trong hai thành ngắn (thành ngoài / thành phía trong bàn)
+// thành phố / điểm du lịch đã có chủ: phí tham quan hiện tại sơn lên thành nổi của ô — một trong hai thành ngắn (thành ngoài / thành phía trong bàn)
 // đang quay về phía người xem, tô màu chủ, số trắng chạy dọc theo thành; nằm dưới chân ô nên quân đứng trên ô không che.
 // Không dùng thành dài giáp ô kế bên (chữ sẽ đè lên ô đó): ô nào không thấy thành ngắn (một số cạnh xiên của bàn lục giác)
 // thì dùng viên phí màu chủ đứng ngay ngoài mép ngoài ô; bàn phẳng (điện thoại): viên phí ở mép ngoài ô. Ô được nhắc lên thì dời theo.
