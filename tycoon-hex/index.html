@@ -755,6 +755,7 @@ html.is-phone body{overflow:hidden}
   <span class="room-tag" id="roomTag" hidden></span>
   <button class="mute" id="bEmo" aria-label="Biểu tượng cảm xúc" hidden>😊</button>
   <button class="mute" id="bVoice" aria-label="Trò chuyện bằng giọng nói" hidden>🎤</button>
+  <button class="mute" id="bRent" aria-label="Ẩn/hiện phí tham quan trên bàn" title="Ẩn/hiện phí tham quan">💲</button>
   <button class="mute" id="bMusic" aria-label="Bật/tắt nhạc nền">🎵</button>
   <button class="mute" id="bMute" aria-label="Bật/tắt âm thanh">🔊</button>
   <button class="mute" id="bFull" aria-label="Toàn màn hình" hidden></button>
@@ -1533,6 +1534,8 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
 };
+// hiện phí tham quan ngoài mép ô (nút 💲 trên thanh trên, mỗi máy tự chọn)
+let showRent = store.get('typhu6.rent', true);
 const rand6 = () => 1 + (crypto.getRandomValues(new Uint8Array(1))[0] % 6);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const STEP_MS = 160;
@@ -3192,7 +3195,7 @@ function renderCenter() {
 function drawOwnership() {
   const G = viewG(); // đang hoạt hoạ: vẽ theo trạng thái đang hiển thị
   const g = $('gOwn'), gb = $('gOwnB'), gm = $('gMort'); // gMort: biển thế chấp, nằm trên toà nhà
-  const key = G ? JSON.stringify([G.pl.map(p => p.char), SEATS.map(colIdx), G.gold, G.lift, G.ev && G.ev.id, PROPS.map(i => { const p = shownProp(i); return [p.owner, p.lv, p.fest, p.visits, effectOn(G, i, 'plague'), effectOn(G, i, 'blackout'), p.mort ? p.mort.due - G.round : null]; })]) : '';
+  const key = G ? JSON.stringify([showRent, G.pl.map(p => p.char), SEATS.map(colIdx), G.gold, G.lift, G.ev && G.ev.id, PROPS.map(i => { const p = shownProp(i); return [p.owner, p.lv, p.fest, p.visits, effectOn(G, i, 'plague'), effectOn(G, i, 'blackout'), p.mort ? p.mort.due - G.round : null]; })]) : '';
   if (key === ownKey) return;
   ownKey = key;
   g.innerHTML = ''; gb.innerHTML = ''; gm.innerHTML = '';
@@ -3211,6 +3214,7 @@ function drawOwnership() {
       el('rect', { x: r.x + TI + 2, y: r.y + TI + 2, width: r.w - 2 * TI - 4, height: r.h - 2 * TI - 4, fill: 'none', stroke: C.main, 'stroke-width': 4 }, tg);
       if (mono) drawMonopoly(tg, i, p.owner);
       if (q.t === 'tour') drawTourOwned(tg, i, p.owner);
+      if (q.t === 'tour' || p.lv > 0) drawRentOut(i, p.owner); // phí tham quan: viên tiền ngay ngoài mép ngoài ô
     } else bg.style.fill = '';
     // đang thế chấp: phủ đỏ nhạt + viền đỏ nét đứt chạy quanh ô
     if (p.mort) el('rect', { class: 'mort-edge', x: r.x + TI + 7, y: r.y + TI + 7, width: r.w - 2 * TI - 14, height: r.h - 2 * TI - 14, rx: 4, fill: 'rgba(232,50,60,.16)', stroke: '#e8323c', 'stroke-width': 3.5, 'stroke-dasharray': '9 6' }, tg);
@@ -3329,9 +3333,22 @@ function drawTourOwned(g, i, owner) {
   }
   el('circle', { cx: 0, cy: -2, r: 14, fill: '#fff', stroke: C.main, 'stroke-width': 3.5 }, t);
   txt(0, -2, 'sq-icon', tourIcon(i), t, { style: 'font-size:17px' });
-  // phí hiện tại (tăng theo số điểm chủ đang có và số lượt khách đã ghé)
-  el('rect', { x: -18, y: 9, width: 36, height: 14, rx: 7, fill: C.main, stroke: '#fff', 'stroke-width': 1.5 }, t);
-  txt(0, 16.5, 'fest-ribbon', fmt(rentBase(G, i)), t, { style: 'font-size:10px;letter-spacing:0' });
+  // phí hiện tại (tăng theo số điểm chủ đang có và số lượt khách đã ghé): drawRentOut, viên tiền ngoài mép ô như thành phố
+}
+// ô đã có chủ (thành phố có nhà / điểm du lịch): phí tham quan hiện tại là viên tiền màu chủ đặt ngay ngoài mép ngoài ô,
+// trên mặt bàn — không đè tên ô, nhà, biểu tượng hay nhãn lễ hội. Ô được nhắc lên thì dời theo.
+function drawRentOut(i, owner) {
+  if (!showRent) return;
+  const G = viewG(), C = col(owner), label = fmt(rentBase(G, i)), dz = G.lift === i ? -LIFT_H : 0;
+  const w = Math.max(30, label.length * 6.2 + 10), r = rectOf(i), edge = r.y + r.h;
+  // hướng ra ngoài bàn trên màn hình; lùi ra đủ xa để cả viên phí nằm ngoài mép ô
+  const [ex, ey] = proj(...toB(i, 0, edge), dz), [fx, fy] = proj(...toB(i, 0, edge + 10), dz);
+  const dl = Math.hypot(fx - ex, fy - ey) || 1, ux = (fx - ex) / dl, uy = (fy - ey) / dl;
+  const off = 4 + Math.abs(ux) * w / 2 + Math.abs(uy) * 7 + (uy > 0 ? SLAB : 0); // phía gần người xem: chừa thành ô
+  const t = el('g', { transform: `translate(${(ex + ux * off).toFixed(1)} ${(ey + uy * off).toFixed(1)})`, class: 'rent-pill' }, $('gOwnB'));
+  el('rect', { x: -w / 2, y: -7, width: w, height: 14, rx: 7, fill: C.main, stroke: '#fff', 'stroke-width': 1.5 }, t);
+  txt(0, .5, 'fest-ribbon', label, t, { style: 'font-size:10px;letter-spacing:0' });
+  el('title', {}, t).textContent = `Phí tham quan ${SQ[i].name}: ${label}`;
 }
 // ô đang mở lễ hội: nền vàng (tô ở drawOwnership), viền vàng và nhãn ×N trên dải nhà
 function drawFestival(g, i) {
@@ -4015,6 +4032,10 @@ $('bMusic').onclick = () => {
   syncMute(); if (musicOn) audio();
 };
 $('bMute').onclick = () => { muted = !muted; store.set('typhu6.mute', muted); syncMute(); if (!muted) audio(); };
+// ẩn / hiện phí tham quan trên bàn
+function syncRentBtn() { $('bRent').classList.toggle('off', !showRent); $('bRent').title = showRent ? 'Ẩn phí tham quan' : 'Hiện phí tham quan'; }
+$('bRent').onclick = () => { showRent = !showRent; store.set('typhu6.rent', showRent); syncRentBtn(); if (G) drawOwnership(); };
+syncRentBtn();
 syncMute();
 
 // ── hoạt hoạ ──
