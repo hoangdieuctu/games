@@ -978,7 +978,7 @@ html.is-phone body{overflow:hidden}
       </ul></section>
       <section><h3>📍 Ô đặc biệt</h3><ul class="rules">
         <li><b>Côn Đảo</b>: kẹt 3 lượt; ra bằng tung đôi, $100 hoặc thẻ ra tù.</li>
-        <li><b>Bến Xe</b>: lượt sau đi tới ô bất kỳ ($40). <b>Đại Nhạc Hội</b>: $40 mở lễ hội.</li>
+        <li><b>Bến Xe</b>: lượt sau đi tới ô bất kỳ ($40); đổ đôi vào thì đi xe ngay. <b>Đại Nhạc Hội</b>: $40 mở lễ hội.</li>
         <li><b>Thuế</b> 10% tài sản vào <b>Quỹ Thuế</b>; thẻ Quỹ Thuế lấy cả quỹ.</li>
         <li><b>Sòng bài</b>: cược $100 Chẵn/Lẻ (×2) hoặc Đôi (×6).</li>
         <li><b>Cơ Hội</b>: rút thẻ (xem dưới).</li>
@@ -1874,7 +1874,14 @@ function land(s, steps) {
       else steps.push({ k: 'festNone', s, why: opts.length ? 'cash' : 'none' });
       break;
     }
-    case 'bus': P.bus = true; G.again = false; steps.push({ k: 'busStop', s }); break;
+    case 'bus': {
+      P.bus = true;
+      // đổ đôi vào Bến Xe (đang được tung tiếp): đi xe ngay trong lượt này thay cho lần tung thêm;
+      // không đi thì bỏ vé và vẫn được tung tiếp. Không đủ tiền vé thì giữ vé cho lượt sau như thường
+      if (G.again && P.cash >= busFee(s)) { steps.push({ k: 'busStop', s, now: true }); setPick(s, 'bus', pickOpts(s, 'bus'), true); }
+      else { G.again = false; steps.push({ k: 'busStop', s }); }
+      break;
+    }
     case 'start': {
       if (P.laps < 1) break;
       const opts = CITIES.filter(j => G.props[j].owner === s && G.props[j].lv < maxLevel(G, s, j) && P.cash >= levelCost(j, G.props[j].lv + 1, G, s));
@@ -4763,7 +4770,7 @@ async function animateStep(st, tok) {
     case 'free': { const [x, y] = tokenXY(ISLAND_POS, s, true); floatText(x, y - 36, st.how === 'card' ? '🎫 🔓' : '🔓', '#23324a'); if (st.how === 'pay' && st.fee) cardMoney(s, -st.fee); if (st.how === 'pay' && st.fee) playCoin(false); else playPop(); await sleep(ms); return; }
     case 'released': { const [x, y] = tokenXY(ISLAND_POS, s, true); floatText(x, y - 18, '🔓 tự do', '#23324a'); playPop(); await sleep(ms); return; }
     case 'triple': { const [x, y] = tokenPt(s); pow(x, y - 34, '3 ĐÔI!', '#e8323c'); await sleep(ms); return; }
-    case 'busStop': { const [x, y] = tokenPt(s); floatText(x, y - 20, '🚌 vé xe', '#1e7a3c', 1000, 20); playPop(); await sleep(ms); return; }
+    case 'busStop': { const [x, y] = tokenPt(s); floatText(x, y - 20, st.now ? '🚌 đi xe ngay' : '🚌 vé xe', '#1e7a3c', 1000, 20); playPop(); await sleep(ms); return; }
     case 'busGo': { const [x, y] = tokenPt(s); floatText(x, y - 36, '🚌', '#1e7a3c', 1000, 22); if (st.fee) cardMoney(s, -st.fee); if (st.fee) playCoin(false); await sleep(ms); return; }
     case 'pay': {
       const [x, y] = tokenPt(s);
@@ -5071,7 +5078,7 @@ function stepText(st) {
     case 'stay': return st.left > 0 ? `${w} không ra đôi, ở lại Côn Đảo · còn ${st.left} lượt` : `${w} không ra đôi, lượt sau sẽ được thả`;
     case 'free': return st.how === 'pay' ? (st.fee ? `${w} nộp ${fmt(st.fee)} rời Côn Đảo` : `${w} rời Côn Đảo miễn phí`) : st.how === 'card' ? `${w} dùng thẻ ra tù` : `${w} tung được đôi — rời Côn Đảo! 🎉`;
     case 'released': return st.ev ? `🕊️ Đại Xá: ${w} được thả khỏi Côn Đảo` : `${w} đã ở Côn Đảo đủ 3 lượt, được thả`;
-    case 'busStop': return `🚌 ${w} tới Bến Xe — lượt sau được đi tới ô bất kỳ`;
+    case 'busStop': return st.now ? `🚌 ${w} đổ đôi vào Bến Xe — được đi xe ngay tới ô bất kỳ` : `🚌 ${w} tới Bến Xe — lượt sau được đi tới ô bất kỳ`;
     case 'busGo': return `🚌 ${w} bắt xe đi ${nm(st.i)}${st.fee ? ' (vé ' + fmt(st.fee) + ')' : ''}`;
     case 'busNoCash': return `${w} không đủ tiền mua vé xe`;
     case 'offer': return SQ[st.i].t === 'tour' ? `${tourIcon(st.i)} ${w} đến ${nm(st.i)} — điểm du lịch chưa có chủ` : `${w} đến ${nm(st.i)} — đất trống, có thể mua`;
@@ -5370,7 +5377,7 @@ function renderPlayers() {
       props.appendChild(b);
     }
     if (P.jail && !out) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = `🏝️ Côn Đảo · còn ${Math.max(1, 4 - P.jail)} lượt`; props.appendChild(b); }
-    if (P.bus && !out) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = '🚌 lượt sau đi xe'; props.appendChild(b); }
+    if (P.bus && !out && !(G.step === 'pick' && G.pick && G.pick.kind === 'bus' && G.turn === s)) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = '🚌 lượt sau đi xe'; props.appendChild(b); }
     if (P.fly && !P.bus && !out) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = '✈️ lượt sau bay tới điểm du lịch'; props.appendChild(b); }
     if (P.char === 'insurer' && !G.pl[s].insured && !out) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = '☂️ còn bảo hiểm phá sản'; props.appendChild(b); }
     if (x.afk && !out) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = '⏳ vắng mặt · máy đánh thay'; props.appendChild(b); }
@@ -5640,7 +5647,7 @@ const SPECIAL = {
   island: { icon: '🏝️', color: '#23324a', desc: () => `Kẹt 3 lượt. Ra sớm bằng tung đôi, nộp ${fmt(JAIL_FEE)} hoặc dùng thẻ ra tù.` },
   festival: { icon: '🎤', color: '#0ea5e9', desc: () => `Trả ${fmt(FEST_FEE)} mở lễ hội ở một thành phố hoặc điểm du lịch của mình: phí tham quan ×2 mỗi lần mở.` },
   tax: { icon: '💸', color: '#8a5a00', desc: () => `Nộp ${TAX_RATE * 100}% tổng tài sản vào Quỹ Thuế (đang có ${fmt(G.pot || 0)}).` },
-  bus: { icon: '🚌', color: '#1e7a3c', desc: () => `Lượt sau được đi tới ô bất kỳ (vé ${fmt(BUS_FEE)}).` },
+  bus: { icon: '🚌', color: '#1e7a3c', desc: () => `Lượt sau được đi tới ô bất kỳ (vé ${fmt(BUS_FEE)}). Đổ đôi vào đây thì được đi xe ngay.` },
   casino: { icon: '🎰', color: '#8e44ad', desc: () => `Đặt ${fmt(CASINO_BET)} đoán Chẵn/Lẻ (×2) hoặc Đôi (×6).` },
 };
 function openProp(i) { if (!G || !SQ[i]) return; propOpen = i; renderProp(); $('propSheet').hidden = false; playTap(); }
