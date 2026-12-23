@@ -1376,12 +1376,21 @@ function botBuyLevel(G, s, i, from) {
   if (!best && from === 0 && cumCost(i, 0, 1, G, s) <= P.cash - 100) best = 1; // mua đất rẻ thì cứ mua
   return best;
 }
-function botWantsTakeover(G, s, i) {
-  const price = takeoverPrice(G, i, s), P = G.pl[s], q = SQ[i];
-  if (P.cash - price < 300) return false;
+// phí tham quan cao nhất s có thể phải trả khi vào ô i của người khác (tính cả nhân phí của chủ, vé miễn phí / phiếu giảm đang giữ), như payRent
+function botRentMax(G, s, i) {
+  const o = G.props[i].owner, H = G.pl[s].hold;
+  let amt = rentFor(G, i, s) * (hasSkill(G, o, 'gambler') ? 2 : 1);
+  if (phoenixOn(G, o)) amt = r10(amt * PHOENIX_MULT);
+  if (amt < 100) return amt;
+  return H.free > 0 ? 0 : H.half > 0 ? r10(amt / 2) : amt;
+}
+// extra: tiền còn phải trả trước khi mua lại (vé xe, phí tham quan) khi máy đang tính đường tới đó
+function botWantsTakeover(G, s, i, extra = 0) {
+  const price = takeoverPrice(G, i, s), cash = G.pl[s].cash - extra, q = SQ[i];
+  if (cash - price < 300) return false;
   const completes = GROUP_IDX[q.g].every(j => j === i || G.props[j].owner === s);
   const breaks = ownsGroup(G, G.props[i].owner, q.g);
-  return completes || breaks || price <= P.cash * 0.35;
+  return completes || breaks || price <= cash * 0.35;
 }
 function botPickTarget(G, s, kind, opts) {
   if (!opts.length) return -1;
@@ -1412,14 +1421,15 @@ function botPickTarget(G, s, kind, opts) {
         if (q.t === 'tour') return p.owner < 0 && P.cash >= tourPrice(G, s, i) + 200 ? 50 + 40 * countOwned(G, s, TOURS) : -1;
         if (p.owner < 0) return P.cash >= levelCost(i, 1, G, s) + 200 ? 30 + q.base / 10 + (GROUP_IDX[q.g].every(j => j === i || G.props[j].owner === s) ? 80 : 0) : -1;
         if (p.owner === s) return p.lv < maxLevel(G, s, i) && P.cash >= levelCost(i, p.lv + 1, G, s) + 200 ? 20 + q.base / 20 + (ownsGroup(G, s, q.g) ? 30 : 0) : -1;
-        return canTakeover(G, s, i) && botWantsTakeover(G, s, i) ? 25 + (GROUP_IDX[q.g].every(j => j === i || G.props[j].owner === s) ? 90 : 0) : -1;
+        return canTakeover(G, s, i) && botWantsTakeover(G, s, i, botRentMax(G, s, i) + (kind === 'bus' ? busFee(s) : 0)) ? 25 + (GROUP_IDX[q.g].every(j => j === i || G.props[j].owner === s) ? 90 : 0) : -1;
       }
     }
     return 0;
   };
   let best = -1, bv = -Infinity;
-  for (const i of opts) { const v = score(i) + Math.random() * 3; if (v > bv) { bv = v; best = i; } }
-  return bv < 0 ? -1 : best;
+  // điểm âm = không nên chọn: loại trước khi cộng phần ngẫu nhiên, không thì -1 thành số dương (hết tiền vẫn đi xe vào đất người khác)
+  for (const i of opts) { const c = score(i), v = c + Math.random() * 3; if (c >= 0 && v > bv) { bv = v; best = i; } }
+  return best;
 }
 // điểm của một thẻ Cơ Hội với s (Gián Điệp chọn thẻ cao hơn)
 function botCardScore(G, s, c) {
