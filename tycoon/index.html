@@ -1303,6 +1303,8 @@ const countOwned = (G, s, list) => list.filter(i => G.props[i].owner === s).leng
 const groupsOwned = (G, s) => GROUPS.filter((g, k) => ownsGroup(G, s, k)).length;
 const landmarks = (G, s) => CITIES.filter(i => G.props[i].owner === s && G.props[i].lv === 5).length; // Biểu tượng (cấp 5), mẫu chung cho mọi thành phố
 const effectOn = (G, i, key) => G.props[i][key] > G.turnNo; // dịch bệnh / mất điện còn hiệu lực
+// số vòng còn lại của dịch bệnh / mất điện (hạn tính theo lượt: mỗi vòng = mỗi người còn chơi đi một lượt)
+const effectLeft = (G, i, key) => Math.max(1, Math.ceil((G.props[i][key] - G.turnNo) / Math.max(1, active(G).length)));
 // phí tham quan cơ bản của ô i (chưa tính kỹ năng của người trả)
 const TOUR_UP = 0.5;
 function rentBase(G, i) {
@@ -3080,7 +3082,7 @@ function renderCenter() {
 function drawOwnership() {
   const G = viewG(); // đang hoạt hoạ: vẽ theo trạng thái đang hiển thị
   const g = $('gOwn'), gb = $('gOwnB'), gm = $('gMort'); // gMort: biển thế chấp, nằm trên toà nhà
-  const key = G ? JSON.stringify([G.pl.map(p => p.char), SEATS.map(colIdx), G.gold, G.lift, G.ev && G.ev.id, PROPS.map(i => { const p = shownProp(i); return [p.owner, p.lv, p.fest, p.visits, effectOn(G, i, 'plague'), effectOn(G, i, 'blackout'), p.mort ? p.mort.due - G.round : null]; })]) : '';
+  const key = G ? JSON.stringify([G.pl.map(p => p.char), SEATS.map(colIdx), G.gold, G.lift, G.ev && G.ev.id, PROPS.map(i => { const p = shownProp(i); return [p.owner, p.lv, p.fest, p.visits, effectOn(G, i, 'plague') && effectLeft(G, i, 'plague'), effectOn(G, i, 'blackout') && effectLeft(G, i, 'blackout'), p.mort ? p.mort.due - G.round : null]; })]) : '';
   if (key === ownKey) return;
   ownKey = key;
   g.innerHTML = ''; gb.innerHTML = ''; gm.innerHTML = '';
@@ -3119,7 +3121,9 @@ function drawOwnership() {
       const pin = el('g', { transform: `translate(${X} ${Y - (k + mk) * 29})` }, gb), in_ = el('g', { class: 'fx-badge' }, pin);
       el('rect', { x: -17, y: -13, width: 34, height: 26, rx: 13, fill: f.bg, stroke: f.ring, 'stroke-width': 2.5 }, in_);
       txt(-6, 0, 'fx-ico', f.ico, in_, { style: 'font-size:13px' });
-      txt(8, .5, 'fx-tag', f.tag, in_, { fill: f.ring });
+      const tag = typeof f.tag === 'function' ? f.tag(G, i) : f.tag; // dịch bệnh / mất điện: số vòng còn lại
+      txt(8, .5, 'fx-tag', tag, in_, { fill: f.ring });
+      if (f.tip) el('title', {}, pin).textContent = f.tip(tag);
     });
   }
   if (G.lift >= 0) { const t = g.querySelector(`[data-i="${G.lift}"]`); if (t) g.appendChild(t); } // lớp chủ đất của ô nhắc lên cũng vẽ đè
@@ -3151,8 +3155,8 @@ function drawMortTag(gm, i, m, G) {
 }
 // dịch bệnh: phủ sọc chéo xanh độc + viền xanh đứt; mất điện: phủ tối cả ô + viền vàng đứt (như ô tắt đèn)
 const FX = [
-  { key: 'plague', ico: '☣️', tag: '0', bg: '#14532d', ring: '#4ade80', fill: 'url(#plagueHatch)', line: '#16a34a' },
-  { key: 'blackout', ico: '⚡', tag: '½', bg: '#111827', ring: '#facc15', fill: 'rgba(15,23,42,.5)', line: '#facc15' },
+  { key: 'plague', ico: '☣️', tag: (G, i) => effectLeft(G, i, 'plague'), tip: n => `Dịch bệnh · không thu phí · còn ${n} vòng`, bg: '#14532d', ring: '#4ade80', fill: 'url(#plagueHatch)', line: '#16a34a' },
+  { key: 'blackout', ico: '⚡', tag: (G, i) => effectLeft(G, i, 'blackout'), tip: n => `Mất điện · phí còn nửa · còn ${n} vòng`, bg: '#111827', ring: '#facc15', fill: 'rgba(15,23,42,.5)', line: '#facc15' },
 ];
 // biển hiệu ô được nhắc lên (chỉ biển, không viền)
 const LIFT_FX = { key: 'lift', ico: '🏗️', tag: '×' + LIFT_MULT, bg: '#78350f', ring: '#fbbf24', pinOnly: true };
@@ -5604,8 +5608,8 @@ function renderProp() {
   if (q.t === 'city') {
     if (G.gold.includes(i)) flags.insertAdjacentHTML('beforeend', '<span>⭐ đất vàng · phí ×2</span>');
     if (p.owner >= 0 && ownsGroup(G, p.owner, q.g)) flags.insertAdjacentHTML('beforeend', '<span>🎨 đủ nhóm màu · phí ×2</span>');
-    if (effectOn(G, i, 'plague')) flags.insertAdjacentHTML('beforeend', '<span class="bad">☣️ dịch bệnh · không thu phí</span>');
-    if (effectOn(G, i, 'blackout')) flags.insertAdjacentHTML('beforeend', '<span class="bad">🔌 mất điện · phí còn nửa</span>');
+    if (effectOn(G, i, 'plague')) flags.insertAdjacentHTML('beforeend', `<span class="bad">☣️ dịch bệnh · không thu phí · còn ${effectLeft(G, i, 'plague')} vòng</span>`);
+    if (effectOn(G, i, 'blackout')) flags.insertAdjacentHTML('beforeend', `<span class="bad">🔌 mất điện · phí còn nửa · còn ${effectLeft(G, i, 'blackout')} vòng</span>`);
     if (p.lv === 5) flags.insertAdjacentHTML('beforeend', '<span>🗼 Biểu tượng · không bị mua lại, ép bán, phá cấp hay đổi</span>');
     if (p.mort) { const sp = document.createElement('span'); sp.className = 'bad'; sp.textContent = `🔒 đang thế chấp cho ngân hàng · chuộc lại ${fmt(mortBack(p.mort, G.round))} (lãi ${mortPct(mortRate(p.mort, G.round))}${p.mort.due - G.round > 1 ? ', vòng sau ' + mortPct(mortRate(p.mort, G.round + 1)) : ''}) · còn ${Math.max(0, p.mort.due - G.round)} vòng`; flags.appendChild(sp); }
   }
