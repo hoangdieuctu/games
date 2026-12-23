@@ -2321,11 +2321,17 @@ function roundEvent(steps) {
   if (e.id === 'amnesty') for (const s of active(G)) if (G.pl[s].jail) { G.pl[s].jail = 0; steps.push({ k: 'released', s, ev: true }); }
 }
 // tặng tiền: không cần tới lượt, chỉ cần cả hai còn trong ván
+function canGift(s, to, amt) {
+  if (!G || G.phase !== 'play' || !Number.isInteger(to) || to === s || !GIFTS.includes(amt)) return false;
+  if (!G.seats[s] || !G.seats[to] || G.pl[s].out || G.pl[to].out) return false;
+  // đang đặt cược / chọn ô phải trả tiền thì giữ lại đủ tiền cho việc đó, không thì ván bị kẹt
+  const need = G.turn !== s ? 0 : G.step === 'casino' ? CASINO_BET : G.step === 'pick' && G.pick ? (G.pick.kind === 'bus' ? busFee(s) : G.pick.kind === 'festival' ? festFee(s) : 0) : 0;
+  return G.pl[s].cash - amt >= need;
+}
 function doGift(s, to, amt) {
-  if (!G || G.phase !== 'play' || !Number.isInteger(to) || to === s || !GIFTS.includes(amt)) return;
-  if (!G.seats[s] || !G.seats[to] || G.pl[s].out || G.pl[to].out || G.pl[s].cash < amt) return;
+  if (!canGift(s, to, amt)) return;
   G.pl[s].cash -= amt; G.pl[to].cash += amt;
-  commit({ type: 'turn', s, steps: [{ k: 'gift', s, to, amt }] });
+  commit({ type: 'turn', side: true, s, steps: [{ k: 'gift', s, to, amt }] });
 }
 function doJailPay(s) {
   if (!okTurn(s, ['jail']) || G.pl[s].cash < jailFee(s)) return;
@@ -2344,7 +2350,8 @@ function commit(ev) {
   if (!net.on) store.set('typhu.game', G.phase === 'play' ? G : null);
   // vẽ lỗi (một bước lạ, ván lưu từ bản cũ...) thì vẫn phải cho máy đi tiếp, không được treo ván
   safeShow(G, ev);
-  drive(ev);
+  // việc bên lề của người không tới lượt: không đụng tới đồng hồ của người đang đi / máy đang chờ đánh
+  if (!ev.side || ev.s === G.turn) drive();
 }
 function safeShow(ng, ev) {
   try { show(ng, ev); }
@@ -2353,33 +2360,30 @@ function safeShow(ng, ev) {
 
 // chạy lượt máy (và đánh thay người rớt mạng / vắng mặt)
 let driveT = 0, afkT = 0;
-function drive(ev) {
+function drive() {
   clearTimeout(driveT); clearTimeout(afkT);
   aucTick();
   if (!isController() || !G || G.phase !== 'play') return;
   const s = G.turn;
-  if (seatAuto(s)) { driveT = setTimeout(() => botAct(s), animMs(ev) + 850); return; }
+  if (seatAuto(s)) { driveT = setTimeout(() => botAct(s), animLeft() + 850); return; }
   // người tới lượt: hoạt hoạ xong mà quá AFK_MS không thao tác gì (không có thay đổi mới) thì máy đánh thay hết lượt
-  const seq = G.seq;
   afkT = setTimeout(() => {
-    if (!G || G.phase !== 'play' || G.seq !== seq || G.turn !== s || !G.seats[s] || seatAuto(s) || G.pl[s].out) return;
+    if (!G || G.phase !== 'play' || G.turn !== s || !G.seats[s] || seatAuto(s) || G.pl[s].out) return;
     G.seats[s].afk = true;
-    commit({ type: 'turn', s, steps: [{ k: 'afk', s }] });
-  }, animMs(ev) + AFK_MS);
+    commit({ type: 'turn', s, side: true, steps: [{ k: 'afk', s }] });
+  }, animLeft() + AFK_MS);
 }
 // người vắng mặt quay lại: ngắt máy đánh thay, tự chơi tiếp
 function doBack(s) {
   if (!G || G.phase !== 'play' || !G.seats[s] || !G.seats[s].afk) return;
   G.seats[s].afk = false;
-  clearTimeout(driveT);
-  commit({ type: 'turn', s, steps: [{ k: 'back', s }] });
+  commit({ type: 'turn', side: true, s, steps: [{ k: 'back', s }] });
 }
 // người chơi tự bấm 💤 cho máy đánh thay ngay (không chờ AFK_MS), tới khi bấm quay lại
 function doAway(s) {
   if (!G || G.phase !== 'play' || !G.seats[s] || G.seats[s].type !== 'human' || G.seats[s].afk || G.pl[s].out) return;
   G.seats[s].afk = true;
-  clearTimeout(afkT);
-  commit({ type: 'turn', s, steps: [{ k: 'afk', s, self: true }] });
+  commit({ type: 'turn', side: true, s, steps: [{ k: 'afk', s, self: true }] });
 }
 // ghế của mình có thể bấm 💤 cho máy đánh thay
 function myAwaySeat() {
@@ -2487,8 +2491,8 @@ function localMe() {
 }
 function giftTo(to, amt) {
   const me = localMe();
-  if (me < 0 || busy() || pending) return;
-  if (net.on && !net.host) { sendIntent({ t: 'gift', to, amt }); return; }
+  if (me < 0) return;
+  if (net.on && !net.host) { netSend({ t: 'gift', to, amt }); return; }
   doGift(me, to, amt);
 }
 let pingLast = 0;
@@ -4060,8 +4064,34 @@ function revealStep(st) {
   }
 }
 const busy = () => animating;
+// việc bên lề (ev.side: tặng tiền, nhờ máy đánh thay, quay lại, vào thay máy, nối lại): không phải nước đi của ván nên không cắt hoạt hoạ
+// đang chạy, không khoá nút, không huỷ thao tác người chơi đang làm dở; chỉ cập nhật số liệu và chạy hiệu ứng nhỏ đè lên
+let animEnd = 0; // lúc hoạt hoạ của nước đi gần nhất chạy xong (ước tính)
+const animLeft = () => Math.max(0, animEnd - Date.now());
+function showSide(ng, ev) {
+  G = ng; shownSnap = snapOf(ng);
+  aucSync(); logSteps(ev);
+  const steps = Array.isArray(ev.steps) ? ev.steps : [];
+  for (const st of steps) {
+    for (const [s, v] of moneyDelta(st)) { if (viewCash) viewCash[s] += v; cashFx[s] = { v, t: Date.now() }; }
+    if (!animating) statusEv = stepText(st) || statusEv;
+  }
+  if (ev.s === G.turn) afkArm();
+  sideRefresh();
+  for (const st of steps) animateStep(st, animTok).catch(() => {});
+}
+// đang nhấn giữ (nút ĐỔ, nút mua...) mà vẽ lại thì nút bị thay, mất cú bấm: chờ nhấc tay rồi mới vẽ
+let ptrDown = false, sideDirty = false;
+function sideRefresh() {
+  if (ptrDown) { sideDirty = true; return; }
+  sideDirty = false;
+  if (animating) { renderPlayers(); renderButtons(); } else paint(); // đang hoạt hoạ: chạy xong sẽ tự vẽ lại đủ
+}
+document.addEventListener('pointerdown', () => { ptrDown = true; }, true);
+for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, () => { ptrDown = false; if (sideDirty) setTimeout(() => { if (sideDirty) sideRefresh(); }, 80); }, true);
 function show(ng, ev) {
-  G = ng; pending = false;
+  if (ev && ev.side && G && shownSnap) { showSide(ng, ev); return; }
+  G = ng; pending = false; animEnd = Date.now() + animMs(ev);
   aucSync();
   const base = shownSnap; shownSnap = snapOf(ng);
   const tok = ++animTok;
@@ -4078,7 +4108,7 @@ function show(ng, ev) {
   if (ev && Array.isArray(ev.steps) && ev.steps.length) { initView(ev.steps, ev.type === 'start' ? null : base); viewTurn = Number.isInteger(st0.s) && st0.k !== 'join' ? st0.s : -1; animating = true; paint(true); animateSteps(ev, tok); }
   else paint();
   if (ev && ev.won) setTimeout(() => { if (tok === animTok && G.phase === 'over') showResult(); }, animMs(ev) + 600);
-  afkArm(ev); keepAwake();
+  afkArm(); keepAwake();
   syncLobby();
 }
 // đang hoạt hoạ thì vẫn coi là lượt của người đang đi, quân tới nơi rồi mới chuyển sang người kế
@@ -5244,12 +5274,12 @@ function renderPlayers() {
 // ── đếm ngược trước khi máy đánh thay: thẻ người tới lượt hiện ⏳ còn N giây, 10 giây cuối hiện số to giữa bàn (nếu là lượt mình) ──
 // mọi máy tự tính mốc như bộ điều khiển (hoạt hoạ xong + AFK_MS kể từ lúc nhận trạng thái)
 let afkAt = 0;
-function afkArm(ev) {
+function afkArm() {
   afkAt = 0;
   if (!G || G.phase !== 'play') return;
   const x = G.seats[G.turn];
   if (!x || x.type !== 'human' || seatAuto(G.turn) || G.pl[G.turn].out) return;
-  afkAt = Date.now() + animMs(ev) + AFK_MS;
+  afkAt = Date.now() + animLeft() + AFK_MS;
 }
 function renderAfkCd() {
   const big = $('afkCd');
@@ -5280,7 +5310,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   keepAwake();
   // tab vừa hiện lại: trình duyệt hãm bộ đếm giờ lúc ẩn tab nên lượt máy có thể còn treo → cho máy đi tiếp ngay
-  if (isController() && G && G.phase === 'play' && !busy() && seatAuto(G.turn)) drive(null);
+  if (isController() && G && G.phase === 'play' && !busy() && seatAuto(G.turn)) drive();
 });
 const canRoll = () => G.phase === 'play' && canAct(G.turn) && (G.step === 'roll' || G.step === 'jail') && !busy() && !pending;
 function renderDice() {
@@ -5611,7 +5641,7 @@ function renderPlayerSheet() {
   if (G.phase === 'play' && me >= 0 && me !== s && !P.out && !G.pl[me].out) {
     const gh = document.createElement('div'); gh.className = 'label'; gh.textContent = `🎁 Tặng tiền cho ${who(s)} · bạn có ${fmt(G.pl[me].cash)}`; panel.appendChild(gh);
     const row = document.createElement('div'); row.className = 'gift-row';
-    for (const amt of GIFTS) row.appendChild(btn(fmt(amt), '', () => { $('plSheet').hidden = true; giftTo(s, amt); }, G.pl[me].cash < amt || busy() || pending));
+    for (const amt of GIFTS) row.appendChild(btn(fmt(amt), '', () => { $('plSheet').hidden = true; giftTo(s, amt); }, !canGift(me, s, amt)));
     panel.appendChild(row);
   }
   const h = document.createElement('div'); h.className = 'label'; h.textContent = 'Đất đang có · chạm để xem'; panel.appendChild(h);
@@ -5992,7 +6022,7 @@ async function hostOnline(tries = 0, keep = null) {
     }, HB_MS);
     history.replaceState(null, '', location.pathname + location.search + '#room=' + code);
     if (G.phase === 'lobby') openLobby();
-    else { syncLobby(); if (keep && keep.renamed) openLobby(); drive(null); }
+    else { syncLobby(); if (keep && keep.renamed) openLobby(); drive(); }
     if (keep) toast(keep.renamed ? `Mã phòng cũ không mở lại được — phòng mới ${showCode(code)}, gửi lại mã cho bạn bè nhé` : `Đã mở lại phòng ${showCode(code)} — chờ bạn bè nối lại`, 6000);
     saveHost(); renderButtons();
   });
@@ -6082,7 +6112,8 @@ function hostMsg(c, d) {
       }
     }
     try { c.send({ t: 'welcome', seat: s }); } catch (e) {}
-    if (joined && G.phase === 'play') commit({ type: 'turn', s: joined.s, steps: [{ k: 'join', s: joined.s, bot: joined.bot }] });
+    if (joined && G.phase === 'play') commit({ type: 'turn', side: true, s: joined.s, steps: [{ k: 'join', s: joined.s, bot: joined.bot }] });
+    else if (G.phase !== 'lobby') commit({ type: 'turn', side: true, s, steps: [] }); // nối lại giữa ván
     else commit({ type: 'lobby' });
     return;
   }
@@ -6725,7 +6756,7 @@ function newLocalGame() {
 function resumeLocal() {
   clearTimeout(driveT);
   const saved = store.get('typhu.game', null);
-  if (saved && validState(dropFence(saved)) && saved.phase === 'play') { G = saved; delete G.offer; for (const x of G.seats) if (x) x.afk = false; statusEv = ''; show(G, null); drive(null); }
+  if (saved && validState(dropFence(saved)) && saved.phase === 'play') { G = saved; delete G.offer; for (const x of G.seats) if (x) x.afk = false; statusEv = ''; show(G, null); drive(); }
   else newLocalGame();
 }
 
