@@ -141,6 +141,8 @@ button:disabled { opacity: .4; cursor: default; }
 .sq-name { font: 800 15px 'Baloo 2', system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; pointer-events: none; fill: var(--ink); letter-spacing: .3px; }
 .sq-side { font-size: 12.5px; }
 .sq-price { font: 700 10px 'Baloo 2', system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; pointer-events: none; fill: var(--muted); }
+.lv-num { font: 700 17px 'Baloo 2', system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+@media (max-height: 560px), (max-width: 700px) { .lv-badge { transform: scale(1.3); } }
 .sq-big { font: 800 11.5px 'Baloo 2', system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; pointer-events: none; letter-spacing: .4px; }
 .sq-icon { text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .pot-box { pointer-events: none; }
@@ -3528,8 +3530,11 @@ function drawBuilding(g, lv, cx, cy, owner, charId, i, mine) {
       break;
     }
   }
-  el('circle', { cx: 11, cy: 10, r: 5, fill: main, stroke: '#fff', 'stroke-width': 1.3 }, B);
-  txt(11, 10.5, 'sq-price', lv, B, { fill: '#fff', style: 'font-size:7px;font-weight:900' });
+  // số cấp: huy hiệu trắng viền mảnh màu chủ, số tông đậm của màu chủ; màn hình nhỏ thì phóng to thêm (.lv-badge)
+  const lb = el('g', { class: 'lv-badge' }, el('g', { transform: 'translate(13 9)' }, B));
+  el('circle', { cy: .8, r: 11.6, fill: 'rgba(20,32,58,.28)' }, lb); // bóng nhẹ
+  el('circle', { r: 11, fill: '#fff', stroke: main, 'stroke-width': 1.8 }, lb);
+  txt(0, .8, 'lv-num', lv, lb, { fill: mix(main, '#000', .55) });
 }
 // rào chắn đứng giữa ô: hai chân, hai thanh ngang sọc đỏ trắng, đèn báo trên nóc
 function drawBars() {
