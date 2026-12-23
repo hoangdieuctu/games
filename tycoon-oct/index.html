@@ -493,6 +493,14 @@ button:disabled { opacity: .4; cursor: default; }
 }
 @keyframes pop { from { transform: scale(.9); opacity: 0; } }
 .panel h2 { font-size: 24px; font-weight: 800; text-align: center; margin-bottom: 12px; }
+.jail-panel { max-width: 380px; text-align: center; }
+.jail-panel p { font-size: 15px; font-weight: 600; color: var(--muted); margin-bottom: 14px; }
+.jail-cd { min-height: 20px; margin-top: 10px; font-size: 14px; font-weight: 700; color: var(--muted); }
+.jail-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.jail-opts button { padding: 14px 8px; border-radius: 14px; background: #eef3f9; border: 2px solid #b9c7d8; color: var(--ink); }
+.jail-opts button.out { background: #eaf7ee; border-color: #2e9d4f; color: #1d6b35; }
+.jail-opts b { display: block; font-size: 17px; font-weight: 800; line-height: 1.25; }
+.jail-opts small { display: block; margin-top: 4px; font-size: 13px; font-weight: 600; line-height: 1.3; opacity: .8; }
 .panel .label { font-size: 14px; font-weight: 700; color: var(--muted); margin: 12px 0 6px; }
 .seg { display: flex; background: #eef2f7; border-radius: 12px; padding: 3px; gap: 3px; flex: 1; }
 .seg button { flex: 1; border-radius: 9px; padding: 5px 2px; font-weight: 700; font-size: 14px; color: var(--muted); }
@@ -910,6 +918,15 @@ html.is-phone body{overflow:hidden}
 </div>
 
 <!-- kết quả -->
+<div class="overlay" id="jailSheet" hidden>
+  <div class="panel jail-panel">
+    <h2>🏝️ <span id="jailWho"></span> đang ở Côn Đảo</h2>
+    <p id="jailNote"></p>
+    <div class="jail-opts"><button class="out" id="jailOut"><b></b><small></small></button><button id="jailStay"><b>🎲 Ở lại, tung đôi</b><small></small></button></div>
+    <div class="jail-cd" id="jailCd"></div>
+  </div>
+</div>
+
 <div class="overlay" id="resultSheet" hidden>
   <div class="panel">
     <div class="result-emoji" id="rEmoji"></div>
@@ -4327,6 +4344,7 @@ function show(ng, ev) {
   if (evPeek) { clearTimeout(evPeek.t); evPeek = null; $('diceStage').classList.remove('hide'); } // đang xem thẻ sự kiện thì dọn đi
   $('gCard').innerHTML = ''; $('gSpy').innerHTML = ''; spyKey = '';
   if (ev && ev.type === 'start') {
+    jailSeen = '';
     statusEv = `Bắt đầu! ${who(G.turn)} đi trước.`;
     for (const id of ['resultSheet', 'lobbySheet', 'propSheet', 'charSheet', 'plSheet', 'loanSheet', 'logSheet']) $(id).hidden = true;
   }
@@ -5304,7 +5322,7 @@ function paint(skipTokens) {
     if (G.seats[s]) { setTokenFace(s, G.pl[s].char); setTokenColor(s); setTokenName(s); }
     if (!skipTokens) placeToken(s, G.pl[s].pos, G.pl[s].jail > 0);
   }
-  paintPicks(); renderSpy(); renderAuc();
+  renderJail(); paintPicks(); renderSpy(); renderAuc();
   renderPlayers(); renderDice(); renderStatus(); renderActions(); renderButtons(); renderCenter();
   if (!$('propSheet').hidden) renderProp();
   if (!$('plSheet').hidden) renderPlayerSheet();
@@ -5543,6 +5561,7 @@ function renderAfkCd() {
   const card = document.querySelector('#players .pl.turn'), cd = card && card.querySelector('.cd');
   if (cd) { cd.hidden = !on; if (on) { const t = `⏳ ${left}s`; if (cd.textContent !== t) cd.textContent = t; cd.classList.toggle('urgent', left <= 10); } }
   const mine = on && left <= 10 && canAct(G.turn);
+  $('jailCd').textContent = on ? `⏳ còn ${left} giây` : ''; // bảng ra tù che số giữa bàn
   big.hidden = !mine;
   if (mine && big.textContent !== String(left)) big.textContent = left;
 }
@@ -5567,7 +5586,28 @@ document.addEventListener('visibilitychange', () => {
   // tab vừa hiện lại: trình duyệt hãm bộ đếm giờ lúc ẩn tab nên lượt máy có thể còn treo → cho máy đi tiếp ngay
   if (isController() && G && G.phase === 'play' && !busy() && seatAuto(G.turn)) drive();
 });
-const canRoll = () => G.phase === 'play' && canAct(G.turn) && (G.step === 'roll' || G.step === 'jail') && !busy() && !pending;
+const canRoll = () => G.phase === 'play' && canAct(G.turn) && (G.step === 'roll' || G.step === 'jail') && !busy() && !pending && !jailAsk();
+// tới lượt mà đang ở Côn Đảo: hỏi ra tù hay ở lại trước, chọn xong mới tung / vay tiền... (mỗi lượt hỏi một lần, chỉ trên máy người chơi)
+let jailSeen = '';
+const jailKey = () => G.turn + ':' + G.turnNo;
+const jailTurn = () => G.phase === 'play' && G.step === 'jail' && canAct(G.turn) && !busy() && !pending;
+const jailAsk = () => jailTurn() && jailSeen !== jailKey();
+function renderJail() {
+  const t = G.turn, P = G.pl[t], fee = jailTurn() ? jailFee(t) : 0;
+  // không có thẻ, không đủ tiền nộp thì chỉ còn cách tung đôi: khỏi hỏi
+  if (jailAsk() && !P.hold.jail && P.cash < fee) jailSeen = jailKey();
+  const on = jailAsk(), card = fee > 0 && P.hold.jail > 0; // có thẻ thì dùng thẻ, khỏi tốn tiền
+  $('jailSheet').hidden = !on;
+  if (!on) return;
+  $('jailWho').textContent = cap(net.on || G.seats.filter(x => x && x.type === 'human').length === 1 ? 'bạn' : who(t));
+  $('jailNote').textContent = `Ra ngay để đi tiếp, hay ở lại? Còn tối đa ${4 - P.jail} lượt ở đảo.`;
+  const out = $('jailOut');
+  out.querySelector('b').textContent = '🔓 Ra tù';
+  out.querySelector('small').textContent = card ? `dùng thẻ ra tù (có ${P.hold.jail})` : fee ? `nộp ${fmt(fee)}` : 'miễn phí';
+  out.onclick = () => act(card ? 'jailcard' : 'jailpay');
+  $('jailStay').querySelector('small').textContent = 'ra đôi thì được đi, không thì mất lượt';
+}
+$('jailStay').onclick = () => { jailSeen = jailKey(); playTap(); paint(); };
 function renderDice() {
   const dice = $('dice');
   dice.style.setProperty('--c', G.phase === 'play' && G.seats[G.turn] ? col(G.turn).main : '#ccd');
@@ -5631,7 +5671,7 @@ function liftActions(box) {
 function renderActions() {
   const box = $('actions');
   box.innerHTML = ''; box.style.marginTop = ''; $('parL').innerHTML = ''; $('parR').innerHTML = ''; // liftActions có thể đã nhích khung lên
-  if (G.phase !== 'play' || busy() || pending) return;
+  if (G.phase !== 'play' || busy() || pending || jailAsk()) return;
   const t = G.turn, P = G.pl[t];
   if (!canAct(t)) return;
   if (G.step === 'visit') {
